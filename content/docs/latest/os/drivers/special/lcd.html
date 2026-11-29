@@ -311,7 +311,12 @@ by similar logics, thus this driver can be extended.</p>
 </section>
 <section id="oleds">
 <h3>OLEDs<a class="headerlink" href="#oleds" title="Permalink to this heading"></a></h3>
-<ul>
+<ul id="co5300">
+<li><p><code class="docutils literal notranslate"><span class="pre">co5300.c</span></code></p>
+<p>Chipone CO5300 AMOLED controller connected through a QSPI (4-line SPI)
+bus, e.g. on 480x480 round and square AMOLED panels.  See
+<a class="reference internal" href="#co5300-qspi"><span class="std std-ref">CO5300 QSPI AMOLED</span></a> below.</p>
+</li>
 <li><p><code class="docutils literal notranslate"><span class="pre">p14201.c</span></code></p>
 <p>Driver for RiT P14201 series display with SD1329 IC controller.
 Based on the SD1329 controller.  This OLED is used with
@@ -351,6 +356,66 @@ boards/arm/sam34/sam4l-xplained
 </div>
 </li>
 </ul>
+</section>
+<section id="co5300-qspi-amoled">
+<span id="co5300-qspi"></span><h3>CO5300 QSPI AMOLED<a class="headerlink" href="#co5300-qspi-amoled" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">drivers/lcd/co5300.c</span></code> is the first LCD driver that uses the QSPI
+interface (<code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">qspi_dev_s</span></code>, <code class="docutils literal notranslate"><span class="pre">include/nuttx/spi/qspi.h</span></code>).  It is
+enabled with <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_CO5300</span></code> and created with:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;nuttx/lcd/co5300.h&gt;</span>
+
+<span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">lcd_dev_s</span><span class="w"> </span><span class="o">*</span><span class="n">co5300_lcdinitialize</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">qspi_dev_s</span><span class="w"> </span><span class="o">*</span><span class="n">qspi</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>The returned <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">lcd_dev_s</span></code> can be used with the LCD character driver
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_DEV</span></code>, <code class="docutils literal notranslate"><span class="pre">/dev/lcdN</span></code>) or with the framebuffer front end
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_FRAMEBUFFER</span></code>, <code class="docutils literal notranslate"><span class="pre">/dev/fbN</span></code>).</p>
+<p>Bus protocol:</p>
+<ul class="simple">
+<li><p>Commands are sent with QSPI opcode <code class="docutils literal notranslate"><span class="pre">0x02</span></code> and the DCS command in bits
+15-8 of a 24-bit address, followed by the parameters, all on one line
+(<code class="docutils literal notranslate"><span class="pre">QSPI_COMMAND()</span></code>).</p></li>
+<li><p>Pixels are sent with QSPI opcode <code class="docutils literal notranslate"><span class="pre">0x32</span></code>, address <code class="docutils literal notranslate"><span class="pre">0x002c00</span></code>
+(<code class="docutils literal notranslate"><span class="pre">RAMWR</span></code>) for the first transfer of a window and <code class="docutils literal notranslate"><span class="pre">0x003c00</span></code>
+(<code class="docutils literal notranslate"><span class="pre">RAMWRC</span></code>) for the following ones, single-line address and quad data
+(<code class="docutils literal notranslate"><span class="pre">QSPI_MEMORY()</span></code> with <code class="docutils literal notranslate"><span class="pre">QSPIMEM_QUADDATA</span></code>).  Large areas are split in
+transfers of <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_CO5300_BUFSIZE</span></code> bytes.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_CO5300_TXTHREAD</span></code> the transfer buffer is split in two
+halves and a kernel thread sends one half while the caller fills the
+other one.  <code class="docutils literal notranslate"><span class="pre">putarea()</span></code> then returns once the last part is queued, so
+that e.g. LVGL renders the next area while it is sent.  Commands wait
+until all queued pixels are sent.  A transfer error is reported by the
+next call that writes to the panel.</p></li>
+</ul>
+<p>Requirements on the board and the QSPI controller:</p>
+<ul class="simple">
+<li><p>The board resets the panel with its RESET pin before calling
+<code class="docutils literal notranslate"><span class="pre">co5300_lcdinitialize()</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">QSPI_COMMAND()</span></code> transfers must use one line for address and data.  On
+ESP32-S3 call <code class="docutils literal notranslate"><span class="pre">esp32s3_qspibus_set_attr(qspi,</span> <span class="pre">0,</span> <span class="pre">1,</span> <span class="pre">1)</span></code> after
+<code class="docutils literal notranslate"><span class="pre">esp32s3_qspibus_initialize()</span></code>; <code class="docutils literal notranslate"><span class="pre">CONFIG_ESP32S3_SPI_IO_QIO</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_ESP32S3_SPI_DMA</span></code> must be enabled and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_ESP32S3_SPI_DMA_BUFSIZE</span></code> must not be smaller than
+<code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_CO5300_BUFSIZE</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">QSPI_ALLOC()</span></code> must return DMA-capable memory.  Pixels are copied and
+byte-swapped into this buffer, so the source buffer may be anywhere,
+including PSRAM.</p></li>
+</ul>
+<p>Only RGB565 is supported.  <code class="docutils literal notranslate"><span class="pre">setcontrast()</span></code> sets the brightness (DCS
+<code class="docutils literal notranslate"><span class="pre">0x51</span></code>); <code class="docutils literal notranslate"><span class="pre">setpower(0)</span></code> turns the display off and puts the panel to
+sleep, any other value turns it on and, if <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_MAXPOWER</span></code> &gt; 1,
+also scales the brightness.  The orientation is set in hardware through
+the standard MADCTL bits: <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_CO5300_MIRRORX</span></code> and <code class="docutils literal notranslate"><span class="pre">MIRRORY</span></code>
+mirror the image (both together rotate it by 180 degrees), and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_CO5300_MIRRORV</span></code> exchanges rows and columns, which combined
+with one mirror option rotates it by 90 degrees.</p>
+<p>The panel needs windows with even start and size.  The driver reports
+this through <code class="docutils literal notranslate"><span class="pre">getareaalign()</span></code> (<code class="docutils literal notranslate"><span class="pre">LCDDEVIO_GETAREAALIGN</span></code>).  Because the
+panel cannot be read back, unaligned areas can only be fixed by the driver
+with <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_CO5300_SHADOWBUF</span></code>, which keeps a copy of the display RAM
+(<code class="docutils literal notranslate"><span class="pre">XRES</span> <span class="pre">*</span> <span class="pre">YRES</span> <span class="pre">*</span> <span class="pre">2</span></code> bytes, e.g. 450 KiB for 480x480) and widens the area
+from it.  Without it, callers should align their areas (e.g. an LVGL
+rounder callback).</p>
 </section>
 <section id="segment-lcds-slcds">
 <h3>Segment LCDS (SLCDs)<a class="headerlink" href="#segment-lcds-slcds" title="Permalink to this heading"></a></h3>

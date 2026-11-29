@@ -222,7 +222,7 @@
 <p>NuttX supports IP packet filter (firewall) compatible with Linux’s iptables and
 netfilter. It is a stateless packet filter that can be used to filter packets
 based on source and destination IP addresses, source and destination ports,
-protocol, and interface.</p>
+protocol, TCP flags, and interface. A rule can also have a rate limit.</p>
 <section id="workflow">
 <h2>Workflow<a class="headerlink" href="#workflow" title="Permalink to this heading"></a></h2>
 <p>Similar to Linux’s iptables, NuttX’s IP packet filter defines chains at similar
@@ -286,6 +286,11 @@ Options:
 <span class="w">                       </span>port<span class="o">[</span>:port<span class="o">]</span><span class="w">      </span>Destination<span class="w"> </span>port
 <span class="o">[</span>!<span class="o">]</span><span class="w"> </span>--icmp-type<span class="w">        </span><span class="nb">type</span><span class="w">             </span>ICMP<span class="w"> </span><span class="nb">type</span>
 <span class="o">[</span>!<span class="o">]</span><span class="w"> </span>--icmpv6-type<span class="w">      </span><span class="nb">type</span><span class="w">             </span>ICMPv6<span class="w"> </span><span class="nb">type</span>
+<span class="o">[</span>!<span class="o">]</span><span class="w"> </span>--tcp-flags<span class="w">        </span>mask<span class="w"> </span>comp<span class="w">        </span>TCP<span class="w"> </span>flags<span class="w"> </span><span class="o">(</span>SYN,ACK,FIN,RST,URG,PSH,ALL,NONE<span class="o">)</span>
+<span class="o">[</span>!<span class="o">]</span><span class="w"> </span>--syn<span class="w">                               </span>TCP<span class="w"> </span>SYN<span class="w"> </span><span class="o">(</span>--tcp-flags<span class="w"> </span>SYN,RST,ACK,FIN<span class="w"> </span>SYN<span class="o">)</span>
+<span class="w">    </span>--match<span class="w">         </span>-m<span class="w"> </span>limit<span class="w">            </span>Match<span class="w"> </span>a<span class="w"> </span>packet<span class="w"> </span>rate
+<span class="w">    </span>--limit<span class="w">            </span>rate<span class="o">[</span>/unit<span class="o">]</span><span class="w">      </span>Packets<span class="w"> </span>per<span class="w"> </span>s,<span class="w"> </span>m,<span class="w"> </span>h<span class="w"> </span>or<span class="w"> </span>d<span class="w"> </span><span class="o">(</span>default:<span class="w"> </span><span class="m">3</span>/hour<span class="o">)</span>
+<span class="w">    </span>--limit-burst<span class="w">      </span>number<span class="w">           </span>Packets<span class="w"> </span>that<span class="w"> </span>can<span class="w"> </span>come<span class="w"> </span>at<span class="w"> </span>once<span class="w"> </span><span class="o">(</span>default:<span class="w"> </span><span class="m">5</span><span class="o">)</span>
 </pre></div>
 </div>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>&gt;<span class="w"> </span>iptables<span class="w"> </span>-P<span class="w"> </span>FORWARD<span class="w"> </span>DROP
@@ -328,6 +333,21 @@ ACCEPT<span class="w">        </span>tcp<span class="w">   </span>eth0<span clas
 
 Chain<span class="w"> </span>OUTPUT<span class="w"> </span><span class="o">(</span>policy<span class="w"> </span>ACCEPT<span class="o">)</span>
 target<span class="w">        </span>prot<span class="w">  </span>idev<span class="w">  </span>odev<span class="w">  </span><span class="nb">source</span><span class="w">              </span>destination
+</pre></div>
+</div>
+<p>A rule can match TCP flags (<code class="docutils literal notranslate"><span class="pre">--tcp-flags</span></code>, <code class="docutils literal notranslate"><span class="pre">--syn</span></code>) and can have a rate
+limit (<code class="docutils literal notranslate"><span class="pre">-m</span> <span class="pre">limit</span></code>). The filter keeps one token bucket per rule: the rule
+matches at most <code class="docutils literal notranslate"><span class="pre">--limit</span></code> packets on average, and up to <code class="docutils literal notranslate"><span class="pre">--limit-burst</span></code>
+packets at once. A packet over the rate does not match the rule, and the next
+rule of the chain applies. The bucket is full again after each change of the
+table. The limit works alone or after a TCP, UDP or ICMP match.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>&gt;<span class="w"> </span>iptables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-p<span class="w"> </span>tcp<span class="w"> </span>--syn<span class="w"> </span>-m<span class="w"> </span>limit<span class="w"> </span>--limit<span class="w"> </span><span class="m">5</span>/s<span class="w"> </span>--limit-burst<span class="w"> </span><span class="m">10</span><span class="w"> </span>-j<span class="w"> </span>ACCEPT
+&gt;<span class="w"> </span>iptables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-p<span class="w"> </span>tcp<span class="w"> </span>--syn<span class="w"> </span>-j<span class="w"> </span>DROP
+&gt;<span class="w"> </span>iptables<span class="w"> </span>-L<span class="w"> </span>INPUT
+Chain<span class="w"> </span>INPUT<span class="w"> </span><span class="o">(</span>policy<span class="w"> </span>ACCEPT<span class="o">)</span>
+target<span class="w">        </span>prot<span class="w">  </span>idev<span class="w">  </span>odev<span class="w">  </span><span class="nb">source</span><span class="w">              </span>destination
+ACCEPT<span class="w">        </span>tcp<span class="w">   </span>any<span class="w">   </span>any<span class="w">   </span>anywhere<span class="w">            </span>anywhere<span class="w">           </span>tcp<span class="w"> </span>spts:0:65535<span class="w"> </span>dpts:0:65535<span class="w"> </span>flags:0x17/0x02<span class="w"> </span>limit:<span class="w"> </span>avg<span class="w"> </span><span class="m">5</span>/second<span class="w"> </span>burst<span class="w"> </span><span class="m">10</span>
+DROP<span class="w">          </span>tcp<span class="w">   </span>any<span class="w">   </span>any<span class="w">   </span>anywhere<span class="w">            </span>anywhere<span class="w">           </span>tcp<span class="w"> </span>spts:0:65535<span class="w"> </span>dpts:0:65535<span class="w"> </span>flags:0x17/0x02
 </pre></div>
 </div>
 </section>

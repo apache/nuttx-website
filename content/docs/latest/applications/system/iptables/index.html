@@ -395,6 +395,31 @@ The <code class="docutils literal notranslate"><span class="pre">!</span></code>
 <dt><code class="docutils literal notranslate"><span class="pre">[!]</span> <span class="pre">--icmp-type</span> <span class="pre">type</span></code></dt><dd><p>ICMP type specification. Can be a numeric type (0-255). Only valid
 with <code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">icmp</span></code>. The <code class="docutils literal notranslate"><span class="pre">!</span></code> argument inverts the match.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">[!]</span> <span class="pre">--tcp-flags</span> <span class="pre">mask</span> <span class="pre">comp</span></code></dt><dd><p>TCP flags specification. <code class="docutils literal notranslate"><span class="pre">mask</span></code> is a comma separated list of the
+flags to examine. <code class="docutils literal notranslate"><span class="pre">comp</span></code> is the list of the flags of <code class="docutils literal notranslate"><span class="pre">mask</span></code> that
+must be set; the other flags of <code class="docutils literal notranslate"><span class="pre">mask</span></code> must be clear. The flags
+are <code class="docutils literal notranslate"><span class="pre">SYN</span></code>, <code class="docutils literal notranslate"><span class="pre">ACK</span></code>, <code class="docutils literal notranslate"><span class="pre">FIN</span></code>, <code class="docutils literal notranslate"><span class="pre">RST</span></code>, <code class="docutils literal notranslate"><span class="pre">URG</span></code> and <code class="docutils literal notranslate"><span class="pre">PSH</span></code>, in upper
+or lower case; <code class="docutils literal notranslate"><span class="pre">ALL</span></code> and <code class="docutils literal notranslate"><span class="pre">NONE</span></code> are also accepted. Only valid
+with <code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">tcp</span></code>. The <code class="docutils literal notranslate"><span class="pre">!</span></code> argument inverts the match.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">[!]</span> <span class="pre">--syn</span></code></dt><dd><p>Match only TCP packets with SYN set and ACK, RST and FIN clear (the
+first packet of a connection). The same as
+<code class="docutils literal notranslate"><span class="pre">--tcp-flags</span> <span class="pre">SYN,RST,ACK,FIN</span> <span class="pre">SYN</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-m,</span> <span class="pre">--match</span> <span class="pre">limit</span></code></dt><dd><p>Add a rate limit to the rule: the rule matches at most <code class="docutils literal notranslate"><span class="pre">--limit</span></code>
+packets on average, with bursts of up to <code class="docutils literal notranslate"><span class="pre">--limit-burst</span></code> packets.
+Over the rate, the rule does not match and the next rule applies.
+The limit can be used alone or with a TCP, UDP or ICMP match. Each
+rule has its own count, which starts again when the table changes.
+The <code class="docutils literal notranslate"><span class="pre">!</span></code> argument is not accepted before <code class="docutils literal notranslate"><span class="pre">-m</span></code>, <code class="docutils literal notranslate"><span class="pre">--limit</span></code> and
+<code class="docutils literal notranslate"><span class="pre">--limit-burst</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">--limit</span> <span class="pre">rate[/second|/minute|/hour|/day]</span></code></dt><dd><p>Average rate of the limit match (default: <code class="docutils literal notranslate"><span class="pre">3/hour</span></code>). The unit can
+be abbreviated (<code class="docutils literal notranslate"><span class="pre">5/s</span></code>); without a unit, the rate is per second.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">--limit-burst</span> <span class="pre">number</span></code></dt><dd><p>Number of packets that can match at once, from 1 to 10000 (default:
+<code class="docutils literal notranslate"><span class="pre">5</span></code>).</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">!</span></code></dt><dd><p>Inverts the following match criterion.</p>
 </dd>
 </dl>
@@ -433,6 +458,14 @@ with <code class="docutils literal notranslate"><span class="pre">-p</span> <spa
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>nsh&gt; iptables -A INPUT ! -p tcp -j ACCEPT
 </pre></div>
 </div>
+<p>Accept at most 5 new TCP connections per second (bursts of 10), and drop
+the other SYN packets:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>nsh&gt; iptables -A INPUT -p tcp --syn -m limit --limit 5/s --limit-burst 10 -j ACCEPT
+nsh&gt; iptables -A INPUT -p tcp --syn -j DROP
+</pre></div>
+</div>
+<p>A rule with a limit is long: set <code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_LINELEN</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_MAXARGUMENTS</span></code> large enough for it.</p>
 </section>
 </section>
 
