@@ -229,6 +229,42 @@ object.</p></li>
 change of the times, mode or owner updates <code class="docutils literal notranslate"><span class="pre">st_ctime</span></code>.</p></li>
 </ul>
 </section>
+<section id="links">
+<h2>Links<a class="headerlink" href="#links" title="Permalink to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_FS_LINKS</span></code> enabled, TMPFS supports <code class="docutils literal notranslate"><span class="pre">link()</span></code>, <code class="docutils literal notranslate"><span class="pre">symlink()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">readlink()</span></code> and <code class="docutils literal notranslate"><span class="pre">lstat()</span></code>.</p>
+<p>Hard links share the same file object, contents and <code class="docutils literal notranslate"><span class="pre">st_ino</span></code>.  The
+<code class="docutils literal notranslate"><span class="pre">st_nlink</span></code> field reports the number of directory entries referring to that
+object.  A regular file or symbolic link may have up to <code class="docutils literal notranslate"><span class="pre">LINK_MAX</span></code> names
+within one mounted volume.  Directories cannot be hard linked.  Removing a
+name does not release the data while another name, open file or mapping still
+refers to it.  <code class="docutils literal notranslate"><span class="pre">statfs()</span></code> counts a shared file object once, while each name
+still consumes memory.  <code class="docutils literal notranslate"><span class="pre">FIOC_FILEPATH</span></code> can return any surviving alias;
+it returns <code class="docutils literal notranslate"><span class="pre">ENOENT</span></code> after the last name is removed.</p>
+<p>A symbolic link stores its target text without changing it.  Relative targets
+are interpreted from the directory containing the name used to access the
+link, including <code class="docutils literal notranslate"><span class="pre">.</span></code> and <code class="docutils literal notranslate"><span class="pre">..</span></code> within the volume.  Absolute targets are
+resolved through the VFS and must refer to the same TMPFS mount.  Following a
+target on another mount, or a relative <code class="docutils literal notranslate"><span class="pre">..</span></code> outside the volume, is not
+supported and returns <code class="docutils literal notranslate"><span class="pre">EXDEV</span></code>.  Target text is limited to <code class="docutils literal notranslate"><span class="pre">SYMLINK_MAX</span></code>
+bytes, and a lookup follows at most <code class="docutils literal notranslate"><span class="pre">SYMLOOP_MAX</span></code> symbolic links before
+returning <code class="docutils literal notranslate"><span class="pre">ELOOP</span></code>.</p>
+<p>Absolute targets use the existing VFS path normalization, including its
+handling of <code class="docutils literal notranslate"><span class="pre">..</span></code> before TMPFS resolves symbolic links.  This does not
+provide full POSIX resolution for absolute paths combining links and <code class="docutils literal notranslate"><span class="pre">..</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">stat()</span></code> and normal opens follow symbolic links.  <code class="docutils literal notranslate"><span class="pre">lstat()</span></code> describes the
+link itself, and <code class="docutils literal notranslate"><span class="pre">readlink()</span></code> copies its stored target without adding a NUL
+terminator.  <code class="docutils literal notranslate"><span class="pre">O_NOFOLLOW</span></code> rejects a final symbolic link with <code class="docutils literal notranslate"><span class="pre">ELOOP</span></code>;
+<code class="docutils literal notranslate"><span class="pre">O_CREAT</span> <span class="pre">|</span> <span class="pre">O_EXCL</span></code> treats an existing link, including a dangling one, as
+<code class="docutils literal notranslate"><span class="pre">EEXIST</span></code>.  An ordinary <code class="docutils literal notranslate"><span class="pre">O_CREAT</span></code> can create a missing target when its
+parent directory exists and permits creation.  Unlinking or renaming a link
+acts on the link itself.  <code class="docutils literal notranslate"><span class="pre">lchmod()</span></code>, <code class="docutils literal notranslate"><span class="pre">lchown()</span></code> and <code class="docutils literal notranslate"><span class="pre">lutimens()</span></code> likewise
+change the link’s metadata.</p>
+<p>With permissions enabled, resolution checks search access on every traversed
+directory, including those in the target path.  Creation checks write and
+search access on the resolved parent directory.  Reading the stored target
+or examining the link’s metadata does not require access to the target.</p>
+</section>
 </section>
 
 

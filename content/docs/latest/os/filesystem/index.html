@@ -148,6 +148,7 @@
 <li class="toctree-l2 current"><a class="reference internal" href="../index.html#file-systems-and-networking">File systems and networking</a><ul class="current">
 <li class="toctree-l3 current"><a class="current reference internal" href="#">NuttX File System</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#virtual-file-system-vfs">Virtual File System (VFS)</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#ioctl-argument-sizes">Ioctl Argument Sizes</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#how-vfs-works">How VFS works</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#vfs-interface">VFS Interface</a></li>
 </ul>
@@ -239,6 +240,34 @@ be able to co-exist together by exposing a blueprint that each file system
 needs to implement. This also allows the file system to be free from worry
 about the device driver implementations for storage devices, as they also
 expose a unified way of accessing the underlying devices.</p>
+<section id="ioctl-argument-sizes">
+<h3>Ioctl Argument Sizes<a class="headerlink" href="#ioctl-argument-sizes" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ssize_t</span> <span class="pre">ioctl_arglen(int</span> <span class="pre">cmd,</span> <span class="pre">unsigned</span> <span class="pre">long</span> <span class="pre">arg)</span></code> is declared in
+<code class="docutils literal notranslate"><span class="pre">&lt;nuttx/fs/ioctl.h&gt;</span></code> and implemented in <code class="docutils literal notranslate"><span class="pre">fs/vfs/fs_ioctl.c</span></code>.  It describes
+the argument received at a device ioctl entry point, excluding any transport
+header:</p>
+<ul class="simple">
+<li><p>A positive result is the number of bytes in the contiguous buffer pointed
+to by <code class="docutils literal notranslate"><span class="pre">arg</span></code>.</p></li>
+<li><p>Zero means the argument is an immediate value or is unused.  No argument
+buffer should be copied.</p></li>
+<li><p>A negative result is a negated errno: <code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code> for an unsupported
+command, <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> for a missing variable-size header or string, or
+<code class="docutils literal notranslate"><span class="pre">-EOVERFLOW</span></code> when the size cannot be represented by <code class="docutils literal notranslate"><span class="pre">ssize_t</span></code>.</p></li>
+</ul>
+<p>Variable-size commands require an accessible input header containing the
+length, or a NUL-terminated string.  The helper checks size arithmetic; it
+does not validate pointer accessibility, buffer capacity, or the availability
+of an ioctl on a particular device.  The caller must provide the complete
+input and output buffer described by the command.</p>
+<p>Requests needing nested-pointer marshalling, such as configdata, SMART
+sector I/O and MMC commands, remain transport-specific.  Unknown
+driver-private commands are not inferred from their command number.</p>
+<p>RPMSG clients call <code class="docutils literal notranslate"><span class="pre">ioctl_arglen()</span></code> directly for flat
+arguments, while retaining local operations and specialized handling for
+non-flat requests.  The remote device remains responsible for accepting
+or rejecting the command.</p>
+</section>
 <section id="how-vfs-works">
 <h3>How VFS works<a class="headerlink" href="#how-vfs-works" title="Permalink to this heading"></a></h3>
 <p>Threads are controllable sequences of instruction execution with their own

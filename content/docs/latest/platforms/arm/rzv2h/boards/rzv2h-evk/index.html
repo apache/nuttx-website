@@ -919,8 +919,8 @@ nsh&gt; i2c reset -b 17
 </div>
 </section>
 </section>
-<section id="pwm">
-<h2>PWM<a class="headerlink" href="#pwm" title="Permalink to this heading"></a></h2>
+<section id="pwm-gpt">
+<h2>PWM (GPT)<a class="headerlink" href="#pwm-gpt" title="Permalink to this heading"></a></h2>
 <p>The RZV2H-EVK exposes GPT-based PWM output on channels 0 through 15.</p>
 <section id="pin-assignments">
 <h3>Pin Assignments<a class="headerlink" href="#pin-assignments" title="Permalink to this heading"></a></h3>
@@ -1458,7 +1458,197 @@ clock.</p>
 <p>The system clock is seeded from the RTC at boot. If the RTC has never been
 started it falls back to the build-time default date and the boot log prints
 <code class="docutils literal notranslate"><span class="pre">rzv2h_rtc:</span> <span class="pre">RTC</span> <span class="pre">not</span> <span class="pre">set;</span> <span class="pre">using</span> <span class="pre">build-time</span> <span class="pre">default</span> <span class="pre">date</span></code>. See the Real-Time
-Clock (RTC) section above for configuration and NSH usage.</p>
+Clock (RTC) section above for configuration and NSH usage.
+OpenAMP
+========</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">nsh-openamp</span></code> configuration runs NuttX on CR8_0 as the remote side of the
+RZ/V Multi-OS v3.3.0 Linux RPMsg sample. It enables the RPTUN lower
+half, channel 1, and the <code class="docutils literal notranslate"><span class="pre">rpmsg-service-1</span></code> echo endpoint. The MHU-B
+notification uses channel 3 (FSP IRQ 314); the resource-table entry is
+at <code class="docutils literal notranslate"><span class="pre">0x42f00070</span></code>, the two VRings are at <code class="docutils literal notranslate"><span class="pre">0x43100000</span></code> and
+<code class="docutils literal notranslate"><span class="pre">0x43150000</span></code>, and RPMsg buffers start at <code class="docutils literal notranslate"><span class="pre">0x43500000</span></code>.
+Only one RPMsg channel is active in NuttX at a time.</p>
+<p>The Linux peer must reserve <code class="docutils literal notranslate"><span class="pre">0x42f00000--0x42f01fff</span></code> for the
+resource table/MHU shared memory and <code class="docutils literal notranslate"><span class="pre">0x43000000--0x437fffff</span></code>
+for RPMsg, with matching MHU routing. A mismatched Linux image may
+fail to notify NuttX or corrupt shared memory.</p>
+</section>
+<section id="configuration-and-build">
+<h3>Configuration and build<a class="headerlink" href="#configuration-and-build" title="Permalink to this heading"></a></h3>
+<p>From the NuttX source directory:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>$ tools/configure.sh rzv2h-evk:nsh-openamp
+$ make -j4
+</pre></div>
+</div>
+<p>The defconfig selects <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_RPTUN=y</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_RPTUN_CHANNEL1=y</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_RPTUN_ECHO=y</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RPMSG_LOCAL_CPUNAME=&quot;cr8-0&quot;</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_UBOOT_IMAGE=y</span></code>. It uses SCI2 for the 115200-8N1
+NuttShell console. The build creates <code class="docutils literal notranslate"><span class="pre">nuttx_uboot.bin</span></code> in the
+NuttX build directory. It contains the initialized SRAM image and starts
+with a load copy of the vectors.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>SCI peripheral and pin ownership must not conflict between NuttX on
+CR8_0 and Linux on CA55. For the tested EVK pairing, SCI2 (TX on
+<code class="docutils literal notranslate"><span class="pre">P5_4</span></code>, RX on <code class="docutils literal notranslate"><span class="pre">P5_5</span></code>) was checked as non-conflicting. This check is
+specific to that Linux image and device tree. If the Linux image, DTB,
+overlays, or console assignment changes, verify that Linux does not
+enable SCI2 or remux these pins; otherwise the NuttX console may fail.</p>
+</div>
+</section>
+<section id="procedure">
+<h3>Procedure<a class="headerlink" href="#procedure" title="Permalink to this heading"></a></h3>
+<section id="build-the-linux-image">
+<h4>Build the Linux image<a class="headerlink" href="#build-the-linux-image" title="Permalink to this heading"></a></h4>
+<p>The Linux side runs the Multi-OS v3.3.0 RPMsg peer. Download the
+<a class="reference external" href="https://www.renesas.com/en/document/sws/rzv-multi-os-package-v330">RZV Multi-OS Package v3.3.0</a> and
+integrate it into the RZ/V2H AI SDK Yocto build as described in section
+“3.2 Integration of Multi-OS Package related stuff” of the
+RZ/V2H Multi-OS quick start guide (r01qs0077ej0330-rzv2h-multi-os-pkg.pdf), available from the download link above.
+Starting CR8_0 from U-Boot needs SRAM region access, so keep this line
+enabled in <code class="docutils literal notranslate"><span class="pre">meta-rz-features/meta-rz-multi-os/meta-rzv2h/conf/layer.conf</span></code>
+(newer packages spell it <code class="docutils literal notranslate"><span class="pre">MACHINE_FEATURES:append</span> <span class="pre">=</span> <span class="pre">&quot;</span> <span class="pre">RZ_SRAM_REGION_ACCESS&quot;</span></code>):</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>MACHINE_FEATURES_append = " SRAM_REGION_ACCESS"
+</pre></div>
+</div>
+<p>After the build, the following artifacts are in the Yocto deploy
+directory (<code class="docutils literal notranslate"><span class="pre">build/tmp/deploy/images</span></code>):</p>
+<ul class="simple">
+<li><p>Boot loader: <code class="docutils literal notranslate"><span class="pre">bl2_bp_spi-rzv2h-evk-ver1.srec</span></code> and
+<code class="docutils literal notranslate"><span class="pre">fip-rzv2h-evk-ver1.srec</span></code></p></li>
+<li><p>Flash Writer: <code class="docutils literal notranslate"><span class="pre">Flash_Writer_SCIF_RZV2H_DEV_INTERNAL_MEMORY.mot</span></code></p></li>
+<li><p>SD card image: <code class="docutils literal notranslate"><span class="pre">core-image-weston-rzv2h-evk-ver1.wic.gz</span></code> and
+<code class="docutils literal notranslate"><span class="pre">core-image-weston-rzv2h-evk-ver1.wic.bmap</span></code></p></li>
+</ul>
+<p>Write the boot loader with Flash Writer as described in the AI SDK guide.</p>
+</section>
+<section id="prepare-the-sd-card">
+<h4>Prepare the SD card<a class="headerlink" href="#prepare-the-sd-card" title="Permalink to this heading"></a></h4>
+<p>Write the SD card image by following “Write the Linux files to SD card”
+in the AI SDK guide. Then copy <code class="docutils literal notranslate"><span class="pre">nuttx_uboot.bin</span></code> from the NuttX build
+directory to <code class="docutils literal notranslate"><span class="pre">boot/</span></code> on the card’s second (ext4) partition:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>$ sudo mkdir -p /mnt/sd
+$ sudo mount /dev/sdb2 /mnt/sd
+$ sudo cp nuttx_uboot.bin /mnt/sd/boot
+$ sync
+$ sudo umount /mnt/sd
+</pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Replace <code class="docutils literal notranslate"><span class="pre">/dev/sdb</span></code> with the device name of your microSD card. Check
+it with <code class="docutils literal notranslate"><span class="pre">lsblk</span></code> before mounting or writing anything.</p>
+</div>
+<p>Insert the card into the EVK’s SD2 slot. The U-Boot commands below
+assume its second partition is <code class="docutils literal notranslate"><span class="pre">mmc</span> <span class="pre">0:2</span></code>.</p>
+</section>
+<section id="start-nuttx-and-linux-from-u-boot">
+<h4>Start NuttX and Linux from U-Boot<a class="headerlink" href="#start-nuttx-and-linux-from-u-boot" title="Permalink to this heading"></a></h4>
+<p>Connect a terminal (115200-8N1) to the U-Boot console on CN12, power on
+the board, and press any key within 3 seconds to stop autoboot. Back up
+the existing environment and check
+<code class="docutils literal notranslate"><span class="pre">printenv</span> <span class="pre">sd0load</span> <span class="pre">bootimage</span> <span class="pre">prodsd0bootargs</span></code>. Enter each <code class="docutils literal notranslate"><span class="pre">setenv</span></code>
+command as <strong>one line</strong>; quoting preserves the semicolons:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>=&gt; setenv cr80start 'dcache off; mw.l 0x10420D24 0x04000000; mw.l 0x10420600 0xE000E000; mw.l 0x10420604 0x00030003; mw.l 0x10420908 0x1FFF0000; mw.l 0x10420C44 0x003F0000; mw.l 0x10420C14 0x00000000; mw.l 0x10420908 0x10001000; mw.l 0x10420C48 0x00000020; mw.l 0x10420908 0x1FFF1FFF; mw.l 0x10420C48 0x00000000; mw.l 0x12040000 0xe51ff004; mw.l 0x12040004 0x08180000; ext4load mmc 0:2 0x08180000 boot/nuttx_uboot.bin; mw.l 0x10420C14 0x00000003; dcache on'
+=&gt; run cr80start
+=&gt; setenv prodsd0bootargs 'setenv bootargs rw rootwait earlycon root=/dev/mmcblk0p2 clk_ignore_unused'
+=&gt; run sd0load
+=&gt; run bootimage
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">cr80start</span></code> runs these commands in order. The step numbers refer to
+<code class="docutils literal notranslate"><span class="pre">release_reset_cr8()</span></code> in the Renesas Multi-OS v3.3.0 CM33 sample
+(<code class="docutils literal notranslate"><span class="pre">src/cr8_start.c</span></code>).</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dcache</span> <span class="pre">off</span></code></p></td>
+<td><p>Turn off the U-Boot data cache so the writes below reach memory directly</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420D24</span> <span class="pre">0x04000000</span></code></p></td>
+<td><p>Release the CR8 bus module stop</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420600</span> <span class="pre">0xE000E000</span></code>, <code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420604</span> <span class="pre">0x00030003</span></code></p></td>
+<td><p>Turn on CR8 clocks: CR8_0_PERIPHCLK, ACLK, ATCLK0 (CLKON_0) and TSCLK, DBGCLK (CLKON_1)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420908</span> <span class="pre">0x1FFF0000</span></code></p></td>
+<td><p>Assert CR8 resets (CPG_RST_2)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420C44</span> <span class="pre">0x003F0000</span></code></p></td>
+<td><p>Step 2: set CPG_LP_CR8_CTL3 request bits</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420C14</span> <span class="pre">0x00000000</span></code></p></td>
+<td><p>Step 3: CPG_CR8_CONFIG1 = 0, “Disable fetch” (CPU halted)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420908</span> <span class="pre">0x10001000</span></code></p></td>
+<td><p>Step 4: release CR8_0_NMISCRESET (RSTB12)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420C48</span> <span class="pre">0x00000020</span></code></p></td>
+<td><p>Step 6: write RESET_TRIG</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420908</span> <span class="pre">0x1FFF1FFF</span></code></p></td>
+<td><p>Step 8: release all CR8 resets</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420C48</span> <span class="pre">0x00000000</span></code></p></td>
+<td><p>Step 10: clear RESET_TRIG</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x12040000</span> <span class="pre">0xe51ff004</span></code></p></td>
+<td><p>Load the program into ITCM (<code class="docutils literal notranslate"><span class="pre">copy_cr8_prog()</span></code>; the reset vector at 0x12040000 is 0x42040000 in the CM33 view): ITCM word 0 = <code class="docutils literal notranslate"><span class="pre">ldr</span> <span class="pre">pc,</span> <span class="pre">[pc,</span> <span class="pre">#-4]</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x12040004</span> <span class="pre">0x08180000</span></code></p></td>
+<td><p>ITCM word 1 = jump target 0x08180000</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ext4load</span> <span class="pre">mmc</span> <span class="pre">0:2</span> <span class="pre">0x08180000</span> <span class="pre">boot/nuttx_uboot.bin</span></code></p></td>
+<td><p>Load the program (<code class="docutils literal notranslate"><span class="pre">copy_cr8_prog()</span></code>): NuttX image into RCPU-SRAM</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x10420C14</span> <span class="pre">0x00000003</span></code></p></td>
+<td><p>Step 12: nCPUHALT = 3, “Enable fetch”</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dcache</span> <span class="pre">on</span></code></p></td>
+<td><p>Turn the U-Boot data cache back on</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">cr80start</span></code> powers up CR8_0 and keeps it halted while its resets are
+released. It then writes the two-word reset trampoline into ITCM (see
+<a class="reference internal" href="#linker-script">Linker script</a>), loads <code class="docutils literal notranslate"><span class="pre">nuttx_uboot.bin</span></code> into RCPU-SRAM at
+0x08180000, and lets CR8_0 start fetching. NuttX is started before
+Linux; Linux kernel RemoteProc is <strong>not</strong> used to load NuttX in this
+flow.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">clk_ignore_unused</span></code> argument stops Linux’s unused-clock pass from
+disabling clocks needed by CR8_0. By default Linux owns all clock
+configuration, and peripherals it does not enable itself enter Module
+Standby after the kernel boots; see section 3.3 of the
+<a class="reference external" href="https://www.renesas.com/en/document/sws/rzv-multi-os-package-v330?r=25578220">RZV Multi-OS Package v3.3.0</a>.
+The argument does not resolve
+peripheral-ownership conflicts. <code class="docutils literal notranslate"><span class="pre">saveenv</span></code> is optional after the
+commands are verified; it persists the modified environment. If the
+Linux image uses other boot variables, follow its verified Linux boot
+procedure instead.</p>
+</section>
+</section>
+<section id="linux-rpmsg-test">
+<h3>Linux RPMsg test<a class="headerlink" href="#linux-rpmsg-test" title="Permalink to this heading"></a></h3>
+<p>Log in to Linux as <code class="docutils literal notranslate"><span class="pre">root</span></code> and run:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span># rpmsg_sample_client
+</pre></div>
+</div>
+<p>Select option <code class="docutils literal notranslate"><span class="pre">4</span></code> (CR8 core0, channel 1). NuttX should register
+<code class="docutils literal notranslate"><span class="pre">/dev/rptun/linux</span></code> and create <code class="docutils literal notranslate"><span class="pre">rpmsg-service-1</span></code> when the RPMsg
+device is ready. Success requires the Linux client to receive and
+validate echoed payloads; endpoint creation alone is insufficient.
+When the client sends its shutdown word, NuttX logs the shutdown and
+re-arms RPTUN for another Linux session.</p>
 </section>
 <section id="linker-script">
 <h3>Linker script<a class="headerlink" href="#linker-script" title="Permalink to this heading"></a></h3>
@@ -1467,20 +1657,29 @@ map for CR8_0:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">ITCM</span></code>  0x00000000, 128 KB</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">DTCM</span></code>  0x00020000, 128 KB</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">RAM</span></code>   0x08180000, 512 KB (RCPU-SRAM; holds .vectors, .text, .data,
-.bss, heap and stack)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RAM</span></code>   0x08180000, 512 KB (RCPU-SRAM; holds .text, .data, .bss,
+heap, stack, and the .vectors load image)</p></li>
 </ul>
-<p>The exception vector table is linked into RAM (an LMA of 0 could not be
-written by the debugger before ITCM is mapped) and copied into ITCM by
-<code class="docutils literal notranslate"><span class="pre">arm_boot()</span></code> at runtime. The read-only code region
-(<code class="docutils literal notranslate"><span class="pre">__mpu_code_start</span></code>..``__mpu_code_end``) is padded up to a power of two so
-the MPU code window above can be programmed as an exact-fit region with no
-sub-region mask.</p>
+<p>The exception vector table always runs from ITCM at 0x00000000 and always
+has a load copy at the start of SRAM, which <code class="docutils literal notranslate"><span class="pre">arm_boot()</span></code> copies to ITCM.
+Debugger configurations link <code class="docutils literal notranslate"><span class="pre">.vectors</span></code> in SRAM. With
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_UBOOT_IMAGE</span></code>, the table is linked at its ITCM address and
+stored in SRAM (<code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">ITCM</span> <span class="pre">AT&gt;</span> <span class="pre">RAM</span></code>). Because CR8_0 takes its reset vector
+from ITCM, <code class="docutils literal notranslate"><span class="pre">cr80start</span></code> writes a two-word trampoline there before
+releasing CR8_0: <code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x12040000</span> <span class="pre">0xe51ff004</span></code> (<code class="docutils literal notranslate"><span class="pre">ldr</span> <span class="pre">pc,</span> <span class="pre">[pc,</span> <span class="pre">#-4]</span></code>)
+and <code class="docutils literal notranslate"><span class="pre">mw.l</span> <span class="pre">0x12040004</span> <span class="pre">0x08180000</span></code> (its target, the start of
+<code class="docutils literal notranslate"><span class="pre">nuttx_uboot.bin</span></code>). The reset slot of the stored table then branches to
+<code class="docutils literal notranslate"><span class="pre">__start</span></code>, and <code class="docutils literal notranslate"><span class="pre">arm_boot()</span></code> replaces the trampoline with the full
+table.
+The read-only code region (<code class="docutils literal notranslate"><span class="pre">__mpu_code_start</span></code> to <code class="docutils literal notranslate"><span class="pre">__mpu_code_end</span></code>)
+is padded to a power of two for its MPU region.</p>
 </section>
 </section>
 <section id="loading-code">
 <h2>Loading Code<a class="headerlink" href="#loading-code" title="Permalink to this heading"></a></h2>
-<p>Use a J-Link or another SWD/JTAG probe to load debugger configurations.</p>
+<p>Use a J-Link or another SWD/JTAG probe to load debugger configurations.
+For the <code class="docutils literal notranslate"><span class="pre">nsh-openamp</span></code> U-Boot image and its Linux test, follow the
+OpenAMP procedure above.</p>
 </section>
 <section id="configurations">
 <h2>Configurations<a class="headerlink" href="#configurations" title="Permalink to this heading"></a></h2>
@@ -1561,6 +1760,14 @@ with a debugger.</p>
 <h3>alarm<a class="headerlink" href="#alarm" title="Permalink to this heading"></a></h3>
 <p>NSH + RTC alarm example: enables RTC with alarm support and the
 <code class="docutils literal notranslate"><span class="pre">apps/examples/alarm</span></code> application.</p>
+</section>
+<section id="nsh-openamp">
+<h3>nsh-openamp<a class="headerlink" href="#nsh-openamp" title="Permalink to this heading"></a></h3>
+<p>NuttShell configuration for testing RPMsg between Linux on CA55 and NuttX
+on CR8_0. It enables channel-1 RPTUN and the <code class="docutils literal notranslate"><span class="pre">rpmsg-service-1</span></code> echo
+endpoint. This EVK preset generates single uboot images for U-Boot and
+uses SCI2 for the console. See the OpenAMP section above for setup, boot,
+and test instructions.</p>
 </section>
 </section>
 </section>

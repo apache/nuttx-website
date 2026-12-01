@@ -375,6 +375,19 @@ user-mode priority worker thread. Default: 100</p></li>
 the lower priority worker thread. Default: 2048.</p></li>
 </ul>
 </section>
+<section id="kernel-work-queue-timer">
+<h3>Kernel Work Queue Timer<a class="headerlink" href="#kernel-work-queue-timer" title="Permalink to this heading"></a></h3>
+<p>A kernel work queue starts a timer for its first delayed work item. With
+<code class="docutils literal notranslate"><span class="pre">CONFIG_HRTIMER</span></code>, the timer is a high-resolution timer. Without it, the
+timer is a watchdog timer.</p>
+<p>The work queue holds its spinlock while it starts or cancels the timer.
+A watchdog timer enters the critical section, and code in the critical
+section can call <code class="docutils literal notranslate"><span class="pre">work_queue()</span></code> or <code class="docutils literal notranslate"><span class="pre">work_cancel()</span></code>. On SMP, two CPUs
+can then wait for each other. A high-resolution timer has its own lock,
+so this cannot occur. Enable <code class="docutils literal notranslate"><span class="pre">CONFIG_HRTIMER</span></code> on an SMP system that
+queues or cancels work in the critical section.</p>
+<p>The work queue wakes its worker threads after it releases its spinlock.</p>
+</section>
 </section>
 <section id="common-work-queue-interfaces">
 <h2>Common Work Queue Interfaces<a class="headerlink" href="#common-work-queue-interfaces" title="Permalink to this heading"></a></h2>
