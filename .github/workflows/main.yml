@@ -81,6 +81,14 @@ jobs:
         ref: master
         path: nuttx
 
+    - name: Checkout NuttX apps repo
+      uses: actions/checkout@v7
+      with:
+        repository: apache/nuttx-apps
+        fetch-depth: 0
+        ref: master
+        path: apps
+
     - uses: actions/setup-python@v7
       with:
         python-version: '3.10'   # EOL Oct 2026; test 3.12 before switching
@@ -166,6 +174,13 @@ jobs:
         for nuttx_version in $VERSIONS_TO_BUILD; do
           echo " ===> BUILDING DOCUMENTATION FOR NuttX $nuttx_version."
           git checkout -f "$nuttx_version"
+          # The applications documentation is in nuttx-apps: use the same
+          # tag as nuttx, or master for the latest documentation.
+          if git -C ../../apps rev-parse -q --verify "refs/tags/$nuttx_version" > /dev/null; then
+            git -C ../../apps checkout -q -f "$nuttx_version"
+          else
+            git -C ../../apps checkout -q -f master
+          fi
 
           echo " ====> PIPENV INSTALL."
           pipenv install
