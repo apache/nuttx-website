@@ -219,6 +219,28 @@ system. Built in support is provided for character, block, and MTD
 (Memory Technology Device) drivers in the <code class="docutils literal notranslate"><span class="pre">/dev</span></code> pseudo file system
 directory.</p>
 </section>
+<section id="file-modes">
+<h3>File Modes<a class="headerlink" href="#file-modes" title="Permalink to this heading"></a></h3>
+<p>Pseudo-filesystem inodes always retain the mode supplied when a node is
+created or a driver is registered.  <code class="docutils literal notranslate"><span class="pre">stat()</span></code> and <code class="docutils literal notranslate"><span class="pre">lstat()</span></code> report those
+mode bits independently of <code class="docutils literal notranslate"><span class="pre">CONFIG_PSEUDOFS_ATTRIBUTES</span></code>; <code class="docutils literal notranslate"><span class="pre">chmod()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">fchmod()</span></code> update them, and <code class="docutils literal notranslate"><span class="pre">rename()</span></code> preserves them.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_PSEUDOFS_ATTRIBUTES</span></code> controls the additional owner, group and
+timestamp fields.  Runtime ownership and access checks still require
+<code class="docutils literal notranslate"><span class="pre">CONFIG_FS_PERMISSION</span></code> and its existing prerequisites.</p>
+<p>With extended attributes disabled, permissions are no longer inferred from
+the presence of driver read and write callbacks.  An ioctl-only device
+registered with mode <code class="docutils literal notranslate"><span class="pre">0666</span></code> therefore reports <code class="docutils literal notranslate"><span class="pre">0666</span></code>.  A pseudo-file
+intended to be executable must be created with execute bits or have them
+set with <code class="docutils literal notranslate"><span class="pre">chmod()</span></code>.  Mounted filesystems and the special block/MTD proxy
+handling in <code class="docutils literal notranslate"><span class="pre">fstat()</span></code> keep their own metadata behavior.</p>
+<p>Static anonymous inodes also carry an initial mode: <code class="docutils literal notranslate"><span class="pre">0666</span></code> for eventfd
+and cryptodev descriptors,
+<code class="docutils literal notranslate"><span class="pre">0600</span></code> for OP-TEE shared memory, <code class="docutils literal notranslate"><span class="pre">0444</span></code> for timerfd and signalfd, and <code class="docutils literal notranslate"><span class="pre">0444</span></code>
+for inotify (<code class="docutils literal notranslate"><span class="pre">0666</span></code> when notification injection is enabled).  These
+defaults apply with or without extended attributes.  They describe the
+inode; they do not change a descriptor’s open flags or supported operations.</p>
+</section>
 <section id="special-files">
 <h3>Special Files<a class="headerlink" href="#special-files" title="Permalink to this heading"></a></h3>
 <p>NuttX does not support special files in the way that, say,

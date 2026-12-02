@@ -480,11 +480,74 @@ for <code class="docutils literal notranslate"><span class="pre">nthreads</span>
 </dd></dl>
 
 <dl class="c function">
+<dt class="sig sig-object c" id="c.work_queue_init">
+<span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">kwork_wqueue_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">work_queue_init</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n"><span class="pre">nthreads</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.work_queue_init" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Create a custom work queue without worker threads. Work can be queued
+at once; it runs when the threads that the caller creates call
+<code class="docutils literal notranslate"><span class="pre">work_queue_run()</span></code>; up to <code class="docutils literal notranslate"><span class="pre">nthreads</span></code> threads serve the queue. The
+caller chooses the kind of thread, its name, priority and stack. In the
+flat build, for example, the workers can be pthreads of the calling
+task, so that the work runs with the file descriptors and the other
+resources of that task. This is like <code class="docutils literal notranslate"><span class="pre">kthread_init_worker()</span></code> in Linux
+and <code class="docutils literal notranslate"><span class="pre">k_work_queue_init()</span></code> in Zephyr, which allow one thread only.</p>
+<p>To destroy the queue, call <code class="docutils literal notranslate"><span class="pre">work_queue_stop()</span></code>, wait until the threads
+that call <code class="docutils literal notranslate"><span class="pre">work_queue_run()</span></code> have ended (for example with
+<code class="docutils literal notranslate"><span class="pre">pthread_join()</span></code>), then call <code class="docutils literal notranslate"><span class="pre">work_queue_free()</span></code>. If no thread could
+be created, call <code class="docutils literal notranslate"><span class="pre">work_queue_free()</span></code> at once; if only some could, stop
+the queue and join those before <code class="docutils literal notranslate"><span class="pre">work_queue_free()</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A work queue handle on success; <code class="docutils literal notranslate"><span class="pre">NULL</span></code> on failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.work_queue_run">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">work_queue_run</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">kwork_wqueue_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">wqueue</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.work_queue_run" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Make the calling thread a worker of a queue created by
+<code class="docutils literal notranslate"><span class="pre">work_queue_init()</span></code> and run the work of the queue until the queue is
+stopped. Up to <code class="docutils literal notranslate"><span class="pre">nthreads</span></code> threads serve the queue at the same time.</p>
+<p>If the worker ends inside <code class="docutils literal notranslate"><span class="pre">work_queue_run()</span></code>, <code class="docutils literal notranslate"><span class="pre">work_queue_stop()</span></code>
+blocks forever: for example when its task exits, or when a work
+callback calls <code class="docutils literal notranslate"><span class="pre">pthread_exit()</span></code> or is cancelled. If the worker ends
+with its task, stop the queue before the task exits.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Zero after the queue was stopped, <code class="docutils literal notranslate"><span class="pre">-EBUSY</span></code> when <code class="docutils literal notranslate"><span class="pre">nthreads</span></code>
+threads already serve the queue or the queue was created by
+<code class="docutils literal notranslate"><span class="pre">work_queue_create()</span></code>, <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> for a <code class="docutils literal notranslate"><span class="pre">NULL</span></code> handle, or
+<code class="docutils literal notranslate"><span class="pre">-ESHUTDOWN</span></code> when the queue was stopped.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.work_queue_stop">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">work_queue_stop</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">kwork_wqueue_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">wqueue</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.work_queue_stop" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Stop a custom queue: discard pending work and wait until the workers
+have left the work loop. Later calls to <code class="docutils literal notranslate"><span class="pre">work_queue_run()</span></code> return
+<code class="docutils literal notranslate"><span class="pre">-ESHUTDOWN</span></code>. The handle stays valid until <code class="docutils literal notranslate"><span class="pre">work_queue_free()</span></code>.</p>
+<p>This interface must only be called from task context and cannot be
+called from one of the queue’s own callbacks.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Zero on success, <code class="docutils literal notranslate"><span class="pre">-EALREADY</span></code> when the queue was already
+stopped, <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> for an invalid or predefined queue, or
+<code class="docutils literal notranslate"><span class="pre">-EDEADLK</span></code> when called by one of the queue’s workers.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
 <dt class="sig sig-object c" id="c.work_queue_free">
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">work_queue_free</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">kwork_wqueue_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">wqueue</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.work_queue_free" title="Permalink to this definition"></a><br /></dt>
 <dd><p>Destroy a custom queue, discard pending work, and wait for all running
-callbacks and worker threads to finish. Pending work structures become
-available for reuse before the function returns. The predefined
+callbacks and worker threads to finish, as <code class="docutils literal notranslate"><span class="pre">work_queue_stop()</span></code> does
+if the queue was not stopped yet. Pending work structures become
+available for reuse before the function returns. For a queue of
+<code class="docutils literal notranslate"><span class="pre">work_queue_init()</span></code>, no thread may call <code class="docutils literal notranslate"><span class="pre">work_queue_run()</span></code> any
+more. The predefined
 <code class="docutils literal notranslate"><span class="pre">HPWORK</span></code>, <code class="docutils literal notranslate"><span class="pre">LPWORK</span></code>, and <code class="docutils literal notranslate"><span class="pre">USRWORK</span></code> queues cannot be destroyed.</p>
 <p>This interface must only be called from task context and cannot be
 called from one of the queue’s own callbacks.</p>
@@ -598,10 +661,13 @@ is excluded from the wait to avoid self-deadlock.</p>
 <dl class="c function">
 <dt class="sig sig-object c" id="c.work_queue_priority_wq">
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">work_queue_priority_wq</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">kwork_wqueue_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">wqueue</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.work_queue_priority_wq" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Return the common scheduling priority of a custom queue’s worker pool.</p>
+<dd><p>Return the common scheduling priority of a custom queue’s worker pool.
+For a queue created by <code class="docutils literal notranslate"><span class="pre">work_queue_init()</span></code>, this is the priority of
+the first thread in <code class="docutils literal notranslate"><span class="pre">work_queue_run()</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The worker priority on success or a negated errno on failure.</p>
+<dd class="field-odd"><p>The worker priority on success or a negated errno on failure,
+<code class="docutils literal notranslate"><span class="pre">-ESRCH</span></code> for a <code class="docutils literal notranslate"><span class="pre">work_queue_init()</span></code> queue that no thread serves.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -611,7 +677,9 @@ is excluded from the wait to avoid self-deadlock.</p>
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">work_queue_setpriority_wq</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">kwork_wqueue_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">wqueue</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n"><span class="pre">priority</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.work_queue_setpriority_wq" title="Permalink to this definition"></a><br /></dt>
 <dd><p>Set the scheduling priority of every worker of a custom queue.
 <code class="docutils literal notranslate"><span class="pre">work_queue_setpriority(qid,</span> <span class="pre">priority)</span></code> does the same for <code class="docutils literal notranslate"><span class="pre">HPWORK</span></code>
-or <code class="docutils literal notranslate"><span class="pre">LPWORK</span></code>. Kernel only.</p>
+or <code class="docutils literal notranslate"><span class="pre">LPWORK</span></code>. Kernel only. For a queue created by <code class="docutils literal notranslate"><span class="pre">work_queue_init()</span></code>,
+only the threads already in <code class="docutils literal notranslate"><span class="pre">work_queue_run()</span></code> are changed; a thread
+that calls it later keeps its own priority.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Zero on success or <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> for an invalid queue or
