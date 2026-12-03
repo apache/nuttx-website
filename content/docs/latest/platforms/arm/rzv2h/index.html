@@ -121,6 +121,8 @@
     
     <option value="../../../../13.1.0" >13.1.0</option>
     
+    <option value="../../../../13.1.1" >13.1.1</option>
+    
     </select>
   </div>
 
@@ -209,6 +211,7 @@
 <li class="toctree-l5"><a class="reference internal" href="#pwm">PWM</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#can">CAN</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#qspi">QSPI</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#sdhi">SDHI</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#openamp">OpenAMP</a></li>
 </ul>
 </li>
@@ -378,27 +381,31 @@ core:</p>
 <td><p>Yes</p></td>
 <td><p>Interrupt-driven SCI simple I2C master on channels 0-9</p></td>
 </tr>
-<tr class="row-even"><td><p>PWM</p></td>
+<tr class="row-even"><td><p>SDHI</p></td>
+<td><p>Yes</p></td>
+<td><p>SD memory on channels 0/1; optional internal DMA and UHS-I</p></td>
+</tr>
+<tr class="row-odd"><td><p>PWM</p></td>
 <td><p>Yes</p></td>
 <td><p>GPT (General PWM Timer) PWM on channels 0-15</p></td>
 </tr>
-<tr class="row-odd"><td><p>CAN</p></td>
+<tr class="row-even"><td><p>CAN</p></td>
 <td><p>Yes</p></td>
 <td><p>CAN-FD on channels 0-5</p></td>
 </tr>
-<tr class="row-even"><td><p>QSPI</p></td>
+<tr class="row-odd"><td><p>QSPI</p></td>
 <td><p>Yes</p></td>
 <td><p>xSPI controller in QSPI mode, manual-command transfers only</p></td>
 </tr>
-<tr class="row-odd"><td><p>RTC</p></td>
+<tr class="row-even"><td><p>RTC</p></td>
 <td><p>Yes</p></td>
 <td><p>Calendar, one-shot alarm, periodic wakeup, system clock.</p></td>
 </tr>
-<tr class="row-even"><td><p>OpenAMP</p></td>
+<tr class="row-odd"><td><p>OpenAMP</p></td>
 <td><p>Yes</p></td>
 <td><p>RPTUN/RPMsg transport using shared memory and MHU-B (Mailbox)</p></td>
 </tr>
-<tr class="row-odd"><td><p>ETHERNET</p></td>
+<tr class="row-even"><td><p>ETHERNET</p></td>
 <td><p>Yes</p></td>
 <td><p>Native GBETH0, KSZ9131 PHY over MDIO</p></td>
 </tr>
@@ -500,6 +507,14 @@ partitioned by module, allocated from the top of the range downward:</p>
 <tr class="row-even"><td><p>CAN</p></td>
 <td><p>6 (can0-can5)</p></td>
 <td><p>419-400 (gerr/grecc, rec/trx/err)</p></td>
+</tr>
+<tr class="row-odd"><td><p>GBETH</p></td>
+<td><p>1 (gbeth0)</p></td>
+<td><p>399 (sbd_intr_o)</p></td>
+</tr>
+<tr class="row-even"><td><p>SDHI</p></td>
+<td><p>3 (sdhi0-sdhi2)</p></td>
+<td><p>398-396 (OXMN)</p></td>
 </tr>
 </tbody>
 </table>
@@ -661,6 +676,48 @@ exceed the requested frequency.</p>
 <p>See <a class="reference internal" href="boards/rzv2h-evk/index.html"><span class="doc">the RZV2H-EVK board documentation</span></a> for
 board-level bring-up, partitioning, and configuration details.</p>
 </section>
+</section>
+<section id="sdhi">
+<h3>SDHI<a class="headerlink" href="#sdhi" title="Permalink to this heading"></a></h3>
+<p>The SDHI driver provides SD-memory block storage through the common NuttX
+MMC/SD upper half. It supports interrupt-driven PIO, single-block and
+multiblock reads/writes, and optional internal DMA. The EVK integrates
+SDHI0 and SDHI1; the RDK integrates SDHI0 only.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO</span></code> enables the host and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_CHANNEL0</span></code> / <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_CHANNEL1</span></code> select the
+required controllers. <code class="docutils literal notranslate"><span class="pre">CONFIG_MMCSD</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_MMCSD_SDIO</span></code> enable the
+block upper half. Each channel has independent device-minor, interrupt-select
+IRQ, interrupt-priority, card-detection and write-protection settings.
+Board initialization prepares the clocks, pins and supplies before registering
+cards as <code class="docutils literal notranslate"><span class="pre">/dev/mmcsdN</span></code>, where N is the configured minor.</p>
+<p>One-bit and four-bit SD transfers are selected through
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_WIDTH1</span></code> / <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_WIDTH4</span></code>. The mutually
+exclusive timing choices are <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_DEFAULT</span></code> (Kconfig default),
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_HIGHSPEED</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_UHS</span></code>. High Speed
+negotiates CMD6 and retains Default Speed if unsupported. UHS-I offers SDR50
+or SDR104, which uses SCC tuning. Timing policy and the requested clock ceiling are
+selected at build time and remain subject to card and board capabilities.</p>
+<p>UHS-I operation requires card support and a compatible board signaling-voltage
+configuration.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_DMA</span></code> enables the internal DMA backend on supported
+board profiles. It requires a flat, single-core build and D-cache disabled
+during early startup. Eligible whole-sector buffers can reside in SRAM3 or
+core0 local DTCM, translated to its AXI window for DMA. Runtime cached SRAM3
+uses cache maintenance and requires complete 32-byte or 64-byte cache API
+lines; local DTCM remains non-cacheable. Cache enable after MPU setup remains
+a platform responsibility. <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SDIO_DMA_BOUNCE</span></code> adds bounded SRAM
+staging for eligible unaligned buffers; other requests use PIO.</p>
+<p>The EVK and RDK <code class="docutils literal notranslate"><span class="pre">nsh-sdio</span></code> presets select SDHI0 at <code class="docutils literal notranslate"><span class="pre">/dev/mmcsd0</span></code>,
+four-bit UHS-I SDR104 with a 200 MHz clock ceiling, internal DMA, native
+card detection, FAT and <code class="docutils literal notranslate"><span class="pre">dd</span></code>. Actual timing and DMA use depend on card
+negotiation and buffer eligibility. Applications access mounted files through
+standard file APIs.</p>
+<p>Controller/card ownership must be exclusive to NuttX. SDHI2 board integration,
+eMMC, SDIO peripheral functions, multiplexed buses and DDR50 are unavailable.
+UHS requires four-bit mode. Native write protection reports the board input
+to the MMC/SD upper half; socket wiring and optional external fixtures
+are board-specific. Disabling card detection assumes fixed-present media and
+requires the card to be inserted before initialization.</p>
 </section>
 <section id="openamp">
 <h3>OpenAMP<a class="headerlink" href="#openamp" title="Permalink to this heading"></a></h3>
