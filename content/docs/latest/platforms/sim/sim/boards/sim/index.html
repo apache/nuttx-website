@@ -560,7 +560,7 @@ copy of the simulation in the same process address space.</p>
 <span class="gi">+CONFIG_SCHED_INSTRUMENTATION_SWITCH=y</span>
 </pre></div>
 </div>
-<p>The SMP configuration will run with <code class="docutils literal notranslate"><span class="pre">CONFIG_SMP_NCPUS=1</span></code>. In this case there
+<p>The SMP configuration will run with <code class="docutils literal notranslate"><span class="pre">CONFIG_NCPUS=1</span></code>. In this case there
 is, of course, no multi-CPU processing, but this does verify the correctness of
 some of the basic SMP logic.</p>
 <section id="basic">
@@ -832,6 +832,35 @@ static data):</p>
 <span class="go">nsh&gt; baromonitor</span>
 </pre></div>
 </div>
+</section>
+<section id="bluedroid">
+<h2>bluedroid<a class="headerlink" href="#bluedroid" title="Permalink to this heading"></a></h2>
+<p>The Bluedroid host stack of nuttx-apps
+(<a class="reference internal" href="../../../../../applications/wireless/bluedroid/index.html"><span class="doc">bluedroid Bluedroid Bluetooth host stack (ESP-IDF)</span></a>) and its <code class="docutils literal notranslate"><span class="pre">bluedroid</span></code>
+command, on a Bluetooth controller outside the simulator. The simulated
+UART <code class="docutils literal notranslate"><span class="pre">/dev/ttySIM0</span></code> carries the stack’s H4 traffic. It opens a host
+pseudoterminal (<code class="docutils literal notranslate"><span class="pre">CONFIG_SIM_UART_PTY</span></code>), a new one each time it is
+opened, and prints its name. Join it to the controller, for instance with
+<code class="docutils literal notranslate"><span class="pre">socat</span></code> to a serial port wired to a controller that is ready (firmware
+loaded, at the port’s speed), or to a TCP relay of one:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>$ ./nuttx
+nsh&gt; bluedroid
+/dev/ttySIM0 connected to pseudotty: /dev/pts/5
+</pre></div>
+</div>
+<p>and, on the host, while the command waits for the controller:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>$ socat /dev/pts/5,rawer /dev/ttyUSB0,rawer,b115200,crtscts=1
+</pre></div>
+</div>
+<p>The command then shows what it read:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>HCI version 9 revision 0x017e, LMP version 9 subversion 0x6119, manufacturer 0x0131
+Address: 11:22:33:44:55:66
+Name: ESP32
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">bluedroid</span> <span class="pre">play</span> <span class="pre">&lt;address&gt;</span> <span class="pre">[seconds]</span></code> also plays a melody to an A2DP
+sink. The stack keeps its settings and bonds in <code class="docutils literal notranslate"><span class="pre">/tmp/bluedroid</span></code>, which
+lasts until the simulator exits.</p>
 </section>
 <section id="bluetooth">
 <h2>bluetooth<a class="headerlink" href="#bluetooth" title="Permalink to this heading"></a></h2>

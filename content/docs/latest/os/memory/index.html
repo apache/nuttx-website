@@ -156,7 +156,6 @@
 <li class="toctree-l5"><a class="reference internal" href="#standard-functions">Standard Functions</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#memory-models">Memory Models</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#multiple-heaps">Multiple Heaps</a></li>
-<li class="toctree-l5"><a class="reference internal" href="#heap-memory-pool-initial-allocation">Heap Memory Pool Initial Allocation</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#user-kernel-heaps">User/Kernel Heaps</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#sub-directories">Sub-Directories</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#debugging">Debugging</a></li>
@@ -288,31 +287,6 @@ they expect a reference to the initialized heap structure as the first
 parameter.</p>
 <p>In fact, the standard <code class="docutils literal notranslate"><span class="pre">malloc()</span></code>, <code class="docutils literal notranslate"><span class="pre">realloc()</span></code>, <code class="docutils literal notranslate"><span class="pre">free()</span></code> use this
 same mechanism, but with a global heap structure called <code class="docutils literal notranslate"><span class="pre">g_mmheap</span></code>.</p>
-</section>
-<section id="heap-memory-pool-initial-allocation">
-<h3>Heap Memory Pool Initial Allocation<a class="headerlink" href="#heap-memory-pool-initial-allocation" title="Permalink to this heading"></a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">mm_initialize_pool()</span></code> can reserve backing chunks for small-allocation
-pools. <code class="docutils literal notranslate"><span class="pre">mm_initialize_pool_initial(config,</span> <span class="pre">init,</span> <span class="pre">initialsize)</span></code> allows the
-first backing chunk to differ from later chunks. It accepts the same heap
-and pool configuration; passing <code class="docutils literal notranslate"><span class="pre">NULL</span></code> for <code class="docutils literal notranslate"><span class="pre">init</span></code> keeps the allocator’s
-default pool sizes and growth policy. The existing interface is equivalent
-to passing zero for <code class="docutils literal notranslate"><span class="pre">initialsize</span></code>.</p>
-<p>A positive initial size is rounded up to pointer alignment and enlarged to
-fit the first request if necessary. It excludes the backing chunk header.
-Subsequent chunks use the configured normal chunk size. When the normal chunk
-size is smaller than the per-pool expansion size, the allocator requests each
-allocation directly from the backing heap and ignores the initial size.
-The lower-level <code class="docutils literal notranslate"><span class="pre">mempool_multiple_init_initial()</span></code> provides the same final
-<code class="docutils literal notranslate"><span class="pre">initialsize</span></code> argument for users of <code class="docutils literal notranslate"><span class="pre">mempool_multiple_init()</span></code>.</p>
-<p>An independent filesystem heap can select this policy with
-<code class="docutils literal notranslate"><span class="pre">CONFIG_FS_HEAP_MEMPOOL_INIT_CHUNK_SIZE</span></code>. Its default, zero, preserves the
-normal <code class="docutils literal notranslate"><span class="pre">CONFIG_MM_HEAP_MEMPOOL_CHUNK_SIZE</span></code> for the first chunk. The option
-requires <code class="docutils literal notranslate"><span class="pre">CONFIG_FS_HEAPSIZE</span></code> and heap memory pools with backing chunks.
-It applies to both the standard allocator and TLSF, and does not change the
-size of the filesystem heap or the policies of the user and kernel heaps.</p>
-<p>A smaller first chunk can leave a larger contiguous region available for
-requests that bypass the pools. It can also cause earlier growth; it does
-not guarantee lower peak memory use or better allocation throughput.</p>
 </section>
 <section id="user-kernel-heaps">
 <h3>User/Kernel Heaps<a class="headerlink" href="#user-kernel-heaps" title="Permalink to this heading"></a></h3>

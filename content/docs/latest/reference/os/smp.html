@@ -149,7 +149,10 @@
 <li class="toctree-l2 current"><a class="reference internal" href="index.html">Architecture APIs</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="paging.html">On-Demand Paging</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shm.html">Shared Memory</a></li>
-<li class="toctree-l3 current"><a class="current reference internal" href="#">Symmetric Multiprocessing (SMP) Application</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Symmetric Multiprocessing (SMP) Application</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#cpu-counts-config-ncpus-versus-cpu-setsize">CPU counts: CONFIG_NCPUS versus CPU_SETSIZE</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -206,15 +209,65 @@ bus or a crossbar.”</p>
 <p>For a technical description of the NuttX implementation of SMP,
 see the NuttX <a class="reference external" href="https://cwiki.apache.org/confluence/display/NUTTX/SMP">SMP Wiki
 Page</a>.</p>
+<section id="cpu-counts-config-ncpus-versus-cpu-setsize">
+<h2>CPU counts: CONFIG_NCPUS versus CPU_SETSIZE<a class="headerlink" href="#cpu-counts-config-ncpus-versus-cpu-setsize" title="Permalink to this heading"></a></h2>
+<p>NuttX supports three multi-processing models, and they differ in whether a
+task may move between cores:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Model</p></th>
+<th class="head"><p>Image</p></th>
+<th class="head"><p>Scheduling</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>UP / AMP</p></td>
+<td><p>one image per core</p></td>
+<td><p>one core, one scheduler</p></td>
+</tr>
+<tr class="row-odd"><td><p>BMP</p></td>
+<td><p>one image shared by all cores</p></td>
+<td><p>one scheduler per core, no migration</p></td>
+</tr>
+<tr class="row-even"><td><p>SMP</p></td>
+<td><p>one image</p></td>
+<td><p>one scheduler across all cores</p></td>
+</tr>
+</tbody>
+</table>
+<p>Two distinct counts follow from that, and mixing them up is a common source
+of bugs:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">CONFIG_NCPUS</span></code></dt><dd><p>The number of physical cores the image supports.  Used for anything that
+exists once per core in hardware or during bring-up: per-CPU data
+(<code class="docutils literal notranslate"><span class="pre">DEFINE_PER_CPU</span></code>), idle and interrupt stacks, secondary CPU startup,
+per-core heap partitioning and cross-CPU call queues.  Under BMP this is
+greater than one even though each core schedules alone.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">CPU_SETSIZE</span></code> (<code class="docutils literal notranslate"><span class="pre">sys/types.h</span></code>)</dt><dd><p>The number of <em>schedulable</em> cores, that is how many cores this OS instance
+may place a task on:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>#ifdef CONFIG_SMP
+#  define CPU_SETSIZE CONFIG_NCPUS
+#else
+#  define CPU_SETSIZE 1
+#endif
+</pre></div>
+</div>
+<p>Used for <code class="docutils literal notranslate"><span class="pre">cpu_set_t</span></code> masks and affinity, ready-to-run and assigned-task
+arrays, idle task pid checks, per-CPU scheduling statistics and any
+<code class="docutils literal notranslate"><span class="pre">DEFINE_PER_CPU_SMP</span></code> object.  It is 1 for UP, AMP and BMP, because each
+of those OS instances owns exactly one core.</p>
+</dd>
+</dl>
 <dl class="c function">
 <dt class="sig sig-object c" id="c.up_cpu_index">
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">up_cpu_index</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.up_cpu_index" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Return an index in the range of 0 through (CONFIG_SMP_NCPUS-1)
+<dd><p>Return an index in the range of 0 through (CONFIG_NCPUS-1)
 that corresponds to the currently executing CPU.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>An integer index in the range of 0 through
-(CONFIG_SMP_NCPUS-1) that corresponds to the
+(CONFIG_NCPUS-1) that corresponds to the
 currently executing CPU.</p>
 </dd>
 </dl>
@@ -233,13 +286,13 @@ A TCB for each CPU’s IDLE task has been initialized and
 placed in the CPU’s g_assignedtasks[cpu] list. A stack
 has also been allocated and initialized.</p>
 <p>The OS initialization logic calls this function repeatedly until
-each CPU has been started, 1 through (CONFIG_SMP_NCPUS-1).</p>
+each CPU has been started, 1 through (CPU_SETSIZE-1).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>cpu</strong> – The index of the CPU being started. This will be a
 numeric value in the range of from one to
-<code class="docutils literal notranslate"><span class="pre">(CONFIG_SMP_NCPUS-1)</span></code>). (CPU 0 is already active).</p></li>
+<code class="docutils literal notranslate"><span class="pre">(CPU_SETSIZE-1)</span></code>). (CPU 0 is already active).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -291,6 +344,7 @@ the index of the currently executing CPU.</p></li>
 </dl>
 </dd></dl>
 
+</section>
 </section>
 
 

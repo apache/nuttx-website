@@ -487,6 +487,26 @@ nsh&gt; umount /mnt
 </pre></div>
 </div>
 </section>
+<section id="external-memories">
+<h2>External memories<a class="headerlink" href="#external-memories" title="Permalink to this heading"></a></h2>
+<p>XSPI1 (XSPIM port 1, VDDIO2 1.8 V) drives the 32 MiB APS256XXN hexadeca
+PSRAM (PO0 NCS, PO2/PO3 DQS0/1, PO4 CLK, PP0-PP15 IO0-15) at 100 MHz DTR,
+memory-mapped at 0x90000000.  <code class="docutils literal notranslate"><span class="pre">CONFIG_STM32N6570_DK_PSRAM</span></code> maps it at
+bring-up and <code class="docutils literal notranslate"><span class="pre">CONFIG_STM32N6570_DK_PSRAM_HEAP</span></code> (needs
+<code class="docutils literal notranslate"><span class="pre">CONFIG_MM_REGIONS=2</span></code>) adds it to the heap; <code class="docutils literal notranslate"><span class="pre">free</span></code> then shows a second
+32 MiB region.</p>
+<p>XSPI2 (XSPIM port 2, VDDIO3 1.8 V) drives the 128 MiB MX66UW1G45G boot NOR
+(PN1 NCS, PN0 DQS, PN6 CLK, PN2-PN5 and PN8-PN11 IO0-7) in octal STR mode at
+<code class="docutils literal notranslate"><span class="pre">CONFIG_MX66UW1G45G_QSPI_FREQUENCY</span></code>.  <code class="docutils literal notranslate"><span class="pre">CONFIG_STM32N6570_DK_NOR</span></code>
+registers only the flash above <code class="docutils literal notranslate"><span class="pre">CONFIG_STM32N6570_DK_NOR_OFFSET</span></code> (16 MiB)
+as <code class="docutils literal notranslate"><span class="pre">/dev/nor</span></code> and mounts it with littlefs at <code class="docutils literal notranslate"><span class="pre">/data</span></code>; the boot image
+below it is never written.  Test both with:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; free
+nsh&gt; ramtest -w -s 16777216
+nsh&gt; fstest -m /data -n 4
+</pre></div>
+</div>
+</section>
 <section id="clocking">
 <h2>Clocking<a class="headerlink" href="#clocking" title="Permalink to this heading"></a></h2>
 <p>By default the CPU runs at 800 MHz and the system buses at 400 MHz.  PLL1 is
@@ -533,7 +553,8 @@ start it with <code class="docutils literal notranslate"><span class="pre">mount
 <section id="jumbo">
 <h3>jumbo<a class="headerlink" href="#jumbo" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">netnsh</span></code> plus the microSD slot, the USB host on the USB2 Type-A
-connector, USB mass storage, FAT and the L1 caches.  Features that do not
+connector, USB mass storage, FAT, the L1 caches, the PSRAM in the heap and
+the NOR flash at <code class="docutils literal notranslate"><span class="pre">/data</span></code>, see <a class="reference internal" href="#external-memories">External memories</a>.  Features that do not
 conflict with each other are added here instead of to new configurations.</p>
 </section>
 </section>
