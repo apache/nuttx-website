@@ -236,6 +236,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#sh-execute-an-nsh-script"><code class="docutils literal notranslate"><span class="pre">sh</span></code> Execute an NSH Script</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#shutdown-shut-the-system-down"><code class="docutils literal notranslate"><span class="pre">shutdown</span></code> Shut the system down</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#sleep-wait-for-seconds"><code class="docutils literal notranslate"><span class="pre">sleep</span></code> Wait for Seconds</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#source-execute-an-nsh-script-in-the-current-shell"><code class="docutils literal notranslate"><span class="pre">source</span></code> Execute an NSH Script in the Current Shell</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#su-switch-user-identity"><code class="docutils literal notranslate"><span class="pre">su</span></code> Switch User Identity</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#sudo-run-a-command-as-root-setuid-helper"><code class="docutils literal notranslate"><span class="pre">sudo</span></code> Run a Command as Root (setuid helper)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#telnetd-time-start-the-telnet-daemon"><code class="docutils literal notranslate"><span class="pre">telnetd</span></code> Time Start the Telnet Daemon</a></li>
@@ -1965,11 +1966,13 @@ foovalue
 <section id="sh-execute-an-nsh-script">
 <span id="cmdsh"></span><h2><code class="docutils literal notranslate"><span class="pre">sh</span></code> Execute an NSH Script<a class="headerlink" href="#sh-execute-an-nsh-script" title="Permalink to this heading"></a></h2>
 <p><strong>Command Syntax</strong>:</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>sh &lt;script-path&gt;
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>sh &lt;script-path&gt; [&lt;arg&gt;...]
 </pre></div>
 </div>
 <p><strong>Synopsis</strong>. Execute the sequence of NSH commands in the file referred
-to by <code class="docutils literal notranslate"><span class="pre">&lt;script-path&gt;</span></code>.</p>
+to by <code class="docutils literal notranslate"><span class="pre">&lt;script-path&gt;</span></code> in a new shell. The arguments are the
+positional parameters of the script, as for <a class="reference internal" href="#cmdsource"><span class="std std-ref">source Execute an NSH Script in the Current Shell</span></a>.
+<code class="docutils literal notranslate"><span class="pre">sh</span> <span class="pre">-c</span> <span class="pre">&lt;command&gt;</span></code> does not set positional parameters.</p>
 </section>
 <section id="shutdown-shut-the-system-down">
 <span id="cmdshutdown"></span><h2><code class="docutils literal notranslate"><span class="pre">shutdown</span></code> Shut the system down<a class="headerlink" href="#shutdown-shut-the-system-down" title="Permalink to this heading"></a></h2>
@@ -1991,6 +1994,45 @@ behavior may be supported.</p>
 </pre></div>
 </div>
 <p><strong>Synopsis</strong>. Pause execution (sleep) for <code class="docutils literal notranslate"><span class="pre">&lt;sec&gt;</span></code> seconds.</p>
+</section>
+<section id="source-execute-an-nsh-script-in-the-current-shell">
+<span id="cmdsource"></span><h2><code class="docutils literal notranslate"><span class="pre">source</span></code> Execute an NSH Script in the Current Shell<a class="headerlink" href="#source-execute-an-nsh-script-in-the-current-shell" title="Permalink to this heading"></a></h2>
+<p><strong>Command Syntax</strong>:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>source &lt;script-path&gt; [&lt;arg&gt;...]
+. &lt;script-path&gt; [&lt;arg&gt;...]
+</pre></div>
+</div>
+<p><strong>Synopsis</strong>. Execute the sequence of NSH commands in the file referred
+to by <code class="docutils literal notranslate"><span class="pre">&lt;script-path&gt;</span></code> in the current shell. The arguments are the
+positional parameters of the script (see <a class="reference internal" href="nsh.html#nsh-builtin-variables"><span class="std std-ref">Built-In Variables</span></a>):</p>
+<table class="docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">$0</span></code></p></td>
+<td><p>The path of the script</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">$1</span></code></p></td>
+<td><p>The first argument, up to <code class="docutils literal notranslate"><span class="pre">$9</span></code> for the ninth; an
+argument that is not given expands to an empty string</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">$#</span></code></p></td>
+<td><p>The number of arguments</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">$*</span></code></p></td>
+<td><p>All the arguments, separated by spaces</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">$&#64;</span></code></p></td>
+<td><p>The same as <code class="docutils literal notranslate"><span class="pre">$*</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>A nested script saves the parameters of its caller and restores them
+when it returns. These differ from sh:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> without arguments sets <code class="docutils literal notranslate"><span class="pre">$#</span></code> to 0. It does not keep the
+parameters of the caller.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">$0</span></code> of <code class="docutils literal notranslate"><span class="pre">source</span></code> and <code class="docutils literal notranslate"><span class="pre">.</span></code> is the sourced file.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;$&#64;&quot;</span></code> expands to a single word, as <code class="docutils literal notranslate"><span class="pre">&quot;$*&quot;</span></code> does.</p></li>
+</ul>
 </section>
 <section id="su-switch-user-identity">
 <span id="cmdsu"></span><h2><code class="docutils literal notranslate"><span class="pre">su</span></code> Switch User Identity<a class="headerlink" href="#su-switch-user-identity" title="Permalink to this heading"></a></h2>

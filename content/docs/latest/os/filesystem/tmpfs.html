@@ -202,8 +202,13 @@
 <p>NuttX TMPFS file system is a tiny dynamic RAM based file system.</p>
 <p>It can be enabled by adding <code class="docutils literal notranslate"><span class="pre">CONFIG_FS_TMPFS=y</span></code> to the configuration at build time.</p>
 <p>At runtime, simply use <code class="docutils literal notranslate"><span class="pre">mount</span> <span class="pre">-t</span> <span class="pre">tmpfs</span> <span class="pre">/tmp</span></code> to have a <code class="docutils literal notranslate"><span class="pre">/tmp</span></code> folder backed by TMPFS, then files and folders can be created under that folder.</p>
-<p>Be aware that TMPFS is backed by kernel memory thus don’t expect to store big files on it and its size is limited by free kernel memory.</p>
-<p>We can watch the size of TMPFS with <code class="docutils literal notranslate"><span class="pre">df</span> <span class="pre">-h</span></code> command, especially you can see the <code class="docutils literal notranslate"><span class="pre">Size</span></code> column of TMPFS changes when files are added or removed in the TMPFS folder. Changes in TMPFS size is always reflected by reverse changes of free kernel memory size.</p>
+<p>TMPFS uses kernel memory by default. <code class="docutils literal notranslate"><span class="pre">CONFIG_FS_HEAPSIZE</span></code> can reserve an
+independent heap for filesystem allocations. With
+<code class="docutils literal notranslate"><span class="pre">CONFIG_FS_HEAPLARGE_ONLY=y</span></code>, TMPFS file data and directory entry arrays
+use that heap, while object metadata and names use the kernel heap.
+Capacity is limited by the selected heaps. See <a class="reference internal" href="heap.html#filesystem-heap"><span class="std std-ref">Filesystem Heap</span></a>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">df</span> <span class="pre">-h</span></code> command shows TMPFS usage. Its <code class="docutils literal notranslate"><span class="pre">Size</span></code> column changes as files
+are added or removed. These allocations consume space in the selected heaps.</p>
 <section id="permissions">
 <h2>Permissions<a class="headerlink" href="#permissions" title="Permalink to this heading"></a></h2>
 <p>When <code class="docutils literal notranslate"><span class="pre">CONFIG_FS_PERMISSION</span></code> is enabled, tmpfs stores per-object owner, group,

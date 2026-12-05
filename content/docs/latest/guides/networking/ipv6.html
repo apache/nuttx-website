@@ -189,6 +189,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#icmpv6-neighbor-discovery-protocol">ICMPv6 Neighbor Discovery Protocol</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="#neighbor-address-resolution">Neighbor Address Resolution</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#board-configurations">Board Configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#ping">Ping</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#ping-from-host-pc">Ping from Host PC</a><ul>
@@ -459,6 +460,30 @@ and/or (2) support for multi-cast address filtering.</p>
 <li><p>NXP LPC17xx</p></li>
 </ul>
 </section>
+</section>
+<section id="neighbor-address-resolution">
+<h2>Neighbor Address Resolution<a class="headerlink" href="#neighbor-address-resolution" title="Permalink to this heading"></a></h2>
+<p>When the Neighbor Table has no entry for the next hop of an outgoing IPv6
+packet, <code class="docutils literal notranslate"><span class="pre">neighbor_out()</span></code> replaces the packet with a Neighbor
+Solicitation.  Two options keep the packet from being lost:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NET_NEIGHBOR_SEND</span></code>: the socket send calls (TCP, UDP, ICMPv6)
+call <code class="docutils literal notranslate"><span class="pre">neighbor_send()</span></code> first.  It sends the solicitation and waits for
+the Neighbor Advertisement, up to <code class="docutils literal notranslate"><span class="pre">CONFIG_NET_NEIGHBOR_MAXTRIES</span></code> times
+<code class="docutils literal notranslate"><span class="pre">CONFIG_NET_NEIGHBOR_DELAYMSEC</span></code> milliseconds.  While one resolution
+runs, other senders to the same address wait for it.  A failed
+resolution is remembered for <code class="docutils literal notranslate"><span class="pre">CONFIG_NET_NEIGHBOR_MAXAGE_UNREACHABLE</span></code>
+times 10 seconds, and sends to that address fail at once with
+<code class="docutils literal notranslate"><span class="pre">EHOSTUNREACH</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NET_NEIGHBOR_SEND_QUEUE</span></code>: the packet is queued on the Neighbor
+Table entry and sent when the advertisement arrives, so the send call
+does not wait.  This is the IPv6 counterpart of
+<code class="docutils literal notranslate"><span class="pre">CONFIG_NET_ARP_SEND_QUEUE</span></code>.</p></li>
+</ul>
+<p>These options were named <code class="docutils literal notranslate"><span class="pre">CONFIG_NET_ICMPv6_NEIGHBOR</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_ICMPv6_NEIGHBOR_MAXTRIES</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_ICMPv6_NEIGHBOR_DELAYMSEC</span></code>
+before.  A configuration that still uses the old names loses them on
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">olddefconfig</span></code>; rename them and run <code class="docutils literal notranslate"><span class="pre">tools/refresh.sh</span></code>.</p>
 </section>
 <section id="board-configurations">
 <h2>Board Configurations<a class="headerlink" href="#board-configurations" title="Permalink to this heading"></a></h2>

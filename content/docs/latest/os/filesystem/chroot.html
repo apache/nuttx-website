@@ -272,40 +272,33 @@ not host <code class="docutils literal notranslate"><span class="pre">/etc</span
 <li><p>Continue the original inode-tree walk on that host path.</p></li>
 </ol>
 <p>Without a jail the same canonicalize step still runs, so
-<code class="docutils literal notranslate"><span class="pre">chroot(&quot;.&quot;)</span></code> under a mount (<code class="docutils literal notranslate"><span class="pre">$PWD/.</span></code>) does not pass a leftover
-<code class="docutils literal notranslate"><span class="pre">.</span></code> to the filesystem as <code class="docutils literal notranslate"><span class="pre">relpath</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">chroot(&quot;.&quot;)</span></code> under a mount (the current directory and <code class="docutils literal notranslate"><span class="pre">/.</span></code>) does
+not pass a leftover <code class="docutils literal notranslate"><span class="pre">.</span></code> to the filesystem as <code class="docutils literal notranslate"><span class="pre">relpath</span></code>.</p>
 <p>There is no separate jailed walk, and no extra <code class="docutils literal notranslate"><span class="pre">..</span></code> handling inside
 the tree traversal.</p>
 </section>
-<section id="why-chroot-does-not-touch-pwd">
-<h3>Why <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> does not touch <code class="docutils literal notranslate"><span class="pre">PWD</span></code><a class="headerlink" href="#why-chroot-does-not-touch-pwd" title="Permalink to this heading"></a></h3>
-<p>Relative lookups go through <code class="docutils literal notranslate"><span class="pre">inode_search()</span></code>, which prepends
-<code class="docutils literal notranslate"><span class="pre">$PWD</span></code> to the path and then calls the exact same absolute-path
-logic described above. That raises an obvious question: what happens
-to a task’s current directory when its whole notion of “root” just
-moved?</p>
-<p>An earlier version of this change rewrote <code class="docutils literal notranslate"><span class="pre">PWD</span></code> inside <code class="docutils literal notranslate"><span class="pre">chroot()</span></code>
-itself to keep it consistent with the new jail. That turned out to be
-both the wrong layer and unnecessary:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">chroot()</span></code> is a filesystem primitive; <code class="docutils literal notranslate"><span class="pre">PWD</span></code> is environ state.
-POSIX <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> does not touch the current directory either –
-the well-known Unix idiom is that the <em>caller</em> must <code class="docutils literal notranslate"><span class="pre">chdir()</span></code>
-immediately after <code class="docutils literal notranslate"><span class="pre">chroot()</span></code>, precisely so that no stale
-reference to the old tree is left lying around.</p></li>
-<li><p>It is not needed for containment. A stale <code class="docutils literal notranslate"><span class="pre">PWD</span></code> used in a
-relative lookup after <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> is still rewritten by
-<code class="docutils literal notranslate"><span class="pre">inode_search_setup()</span></code> (prepend the jail path, canonicalize, clamp
-<code class="docutils literal notranslate"><span class="pre">..</span></code>) before the tree walk. The lookup can fail or land on a
-path inside the jail that was not intended, but it cannot resolve
-to a node outside the jail.</p></li>
-</ul>
-<p>So <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> leaves <code class="docutils literal notranslate"><span class="pre">PWD</span></code> alone, and the caller is responsible
-for calling <code class="docutils literal notranslate"><span class="pre">chdir()</span></code> afterward if a sane current directory inside
+<section id="why-chroot-does-not-change-the-current-directory">
+<h3>Why <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> does not change the current directory<a class="headerlink" href="#why-chroot-does-not-change-the-current-directory" title="Permalink to this heading"></a></h3>
+<p>Relative lookups go through <code class="docutils literal notranslate"><span class="pre">inode_search_setup()</span></code>, which joins the
+host path of the current directory of the task group (see
+<a class="reference internal" href="current_directory.html#current-directory"><span class="std std-ref">The Current Directory</span></a>) to the path and then runs the same
+canonicalize step as above.  That raises an obvious question: what
+happens to a task’s current directory when its whole notion of “root”
+just moved?</p>
+<p><code class="docutils literal notranslate"><span class="pre">chroot()</span></code> leaves the current directory where it is.  POSIX
+<code class="docutils literal notranslate"><span class="pre">chroot()</span></code> does not touch the current directory either – the
+well-known Unix idiom is that the <em>caller</em> must <code class="docutils literal notranslate"><span class="pre">chdir()</span></code> immediately
+after <code class="docutils literal notranslate"><span class="pre">chroot()</span></code>, precisely so that no stale reference to the old
+tree is left lying around.</p>
+<p>It is not needed for containment.  A current directory inside the new
+root is the start of relative lookups, and <code class="docutils literal notranslate"><span class="pre">..</span></code> stops at the root.  A
+current directory outside the new root is not the start of a lookup:
+each relative path gives <code class="docutils literal notranslate"><span class="pre">ENOENT</span></code>, and <code class="docutils literal notranslate"><span class="pre">getcwd()</span></code> too.  So a lookup
+can fail, but it cannot resolve to a node outside the jail.</p>
+<p>The caller calls <code class="docutils literal notranslate"><span class="pre">chdir()</span></code> afterward if a current directory inside
 the jail is needed – exactly as the NSH <code class="docutils literal notranslate"><span class="pre">chroot</span></code> command already
-does with its trailing <code class="docutils literal notranslate"><span class="pre">chdir(&quot;/&quot;)</span></code> (see <a class="reference internal" href="#nsh">NSH</a> below), which sets
-<code class="docutils literal notranslate"><span class="pre">PWD</span></code> correctly via the ordinary <code class="docutils literal notranslate"><span class="pre">chdir()</span></code> path, with no special
-jail-aware logic required.</p>
+does with its trailing <code class="docutils literal notranslate"><span class="pre">chdir(&quot;/&quot;)</span></code> (see <a class="reference internal" href="#nsh">NSH</a> below), with no
+special jail-aware logic required.</p>
 </section>
 <section id="why-the-privilege-gate-lives-in-chroot-itself">
 <h3>Why the privilege gate lives in <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> itself<a class="headerlink" href="#why-the-privilege-gate-lives-in-chroot-itself" title="Permalink to this heading"></a></h3>
@@ -351,10 +344,16 @@ root (so a nested <code class="docutils literal notranslate"><span class="pre">c
 it cannot be used to escape.</p></li>
 <li><p>The jail is stored on the task group as the absolute path <code class="docutils literal notranslate"><span class="pre">tg_root</span></code>.
 Child tasks inherit it.  Kernel threads do not.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">chroot()</span></code> does not modify <code class="docutils literal notranslate"><span class="pre">PWD</span></code> or any other environ state; the
-caller is responsible for calling <code class="docutils literal notranslate"><span class="pre">chdir()</span></code> afterward if a
-specific current directory inside the jail is needed.  See
-<a class="reference internal" href="#why-chroot-does-not-touch-pwd">Why chroot() does not touch PWD</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">chroot()</span></code> does not change the current directory or any environ
+state; the caller is responsible for calling <code class="docutils literal notranslate"><span class="pre">chdir()</span></code> afterward if
+a specific current directory inside the jail is needed.  See
+<a class="reference internal" href="#why-chroot-does-not-change-the-current-directory">Why chroot() does not change the current directory</a>.</p></li>
+<li><p>A current directory outside the root gives <code class="docutils literal notranslate"><span class="pre">ENOENT</span></code> for each
+relative path and for <code class="docutils literal notranslate"><span class="pre">getcwd()</span></code>.  So after <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> relative
+names cannot reach the host tree, also before the <code class="docutils literal notranslate"><span class="pre">chdir()</span></code>.  (On
+other systems relative names can still reach the old tree until the
+program changes the current directory.)  A task group that never
+called <code class="docutils literal notranslate"><span class="pre">chdir()</span></code> has <code class="docutils literal notranslate"><span class="pre">CONFIG_LIBC_HOMEDIR</span></code> inside its root.</p></li>
 </ul>
 </section>
 <section id="nsh">
@@ -368,9 +367,10 @@ chdir("/");
 <p>With no extra arguments the current NSH session stays jailed (<code class="docutils literal notranslate"><span class="pre">pwd</span></code>
 shows <code class="docutils literal notranslate"><span class="pre">/</span></code>, <code class="docutils literal notranslate"><span class="pre">ls</span> <span class="pre">/</span></code> lists the jail tree) because of the trailing
 <code class="docutils literal notranslate"><span class="pre">chdir(&quot;/&quot;)</span></code> in the sequence above, not because <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> itself
-touches <code class="docutils literal notranslate"><span class="pre">PWD</span></code>.  An optional command is executed with <code class="docutils literal notranslate"><span class="pre">execvp()</span></code>
-after the jail is in place; NSH closes non-stdio, non-<code class="docutils literal notranslate"><span class="pre">O_CLOEXEC</span></code>
-descriptors first (see below).</p>
+changes the current directory.  NSH sets <code class="docutils literal notranslate"><span class="pre">PWD</span></code> after the <code class="docutils literal notranslate"><span class="pre">chdir()</span></code>.
+An optional command is executed with <code class="docutils literal notranslate"><span class="pre">execvp()</span></code> after the jail is in
+place; NSH closes non-stdio, non-<code class="docutils literal notranslate"><span class="pre">O_CLOEXEC</span></code> descriptors first (see
+below).</p>
 <p>When <code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_USER_IDENTITY</span></code> is enabled, drop extra privilege
 after the jail is in place (for example <code class="docutils literal notranslate"><span class="pre">setuid()</span></code> to a non-root
 user) so a later <code class="docutils literal notranslate"><span class="pre">chroot()</span></code> cannot be used to escape.</p>
