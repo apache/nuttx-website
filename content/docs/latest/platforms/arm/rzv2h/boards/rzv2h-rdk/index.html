@@ -186,7 +186,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-microchip.html">vendor:microchip (46)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-moxa.html">vendor:moxa (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nanopower.html">vendor:nanopower (1)</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nations.html">vendor:nations (1)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nations.html">vendor:nations (2)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nordic.html">vendor:nordic (17)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nuvoton.html">vendor:nuvoton (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nxp.html">vendor:nxp (58)</a></li>
@@ -533,11 +533,63 @@ Verify the registration with:</p>
 devices in ascending hardware-channel order. Their TX and RX pin choices are
 board-specific and are defined by <code class="docutils literal notranslate"><span class="pre">BOARD_SCIn_TXD_GPIO</span></code> and
 <code class="docutils literal notranslate"><span class="pre">BOARD_SCIn_RXD_GPIO</span></code> in <code class="docutils literal notranslate"><span class="pre">boards/arm/rzv2h/rzv2h-rdk/include/board.h</span></code>.</p>
+</section>
+<section id="spi">
+<h2>SPI<a class="headerlink" href="#spi" title="Permalink to this heading"></a></h2>
+<p>The RZ/V2H-RDK board logic configures pins and registers the RZ/V2H SPI-B
+lower half.  All three channels can be enabled independently.  A channel
+selected as master uses the NuttX master interface; a channel selected as
+slave uses the separate NuttX slave-controller interface.</p>
+<section id="spi-pin-assignments">
+<h3>SPI Pin Assignments<a class="headerlink" href="#spi-pin-assignments" title="Permalink to this heading"></a></h3>
+<p>The SPI-B channels use the following board-defined pin assignments.  The SSL
+column shows the default route selected in
+<code class="docutils literal notranslate"><span class="pre">boards/arm/rzv2h/rzv2h-rdk/include/board.h</span></code>.  SSL is configured only in
+4-wire mode.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Channel</p></th>
+<th class="head"><p>RSPCK Pin</p></th>
+<th class="head"><p>MOSI Pin</p></th>
+<th class="head"><p>MISO Pin</p></th>
+<th class="head"><p>Default SSL Pin</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>SPI-B 0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P9_2</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P9_0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P9_1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLA0</span></code> on <code class="docutils literal notranslate"><span class="pre">P9_3</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_2</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLB0</span></code> on <code class="docutils literal notranslate"><span class="pre">PA_4</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>SPI-B 2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_5</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_4</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_3</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLC0</span></code> on <code class="docutils literal notranslate"><span class="pre">PA_7</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="spi-configuration">
+<h3>SPI Configuration<a class="headerlink" href="#spi-configuration" title="Permalink to this heading"></a></h3>
+<p>Start from the dedicated configuration when validating SPI:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>tools/configure.sh rzv2h-rdk:nsh-spi
+make
+</pre></div>
+</div>
 <p>SCI I2C</p>
 <p>The SCI channels listed below can run as I2C masters in simple I2C mode.
 SCI channel <code class="docutils literal notranslate"><span class="pre">n</span></code> is registered as
 <code class="docutils literal notranslate"><span class="pre">/dev/i2c&lt;CONFIG_RZV2H_SCI_I2C_BUS_OFFSET</span> <span class="pre">+</span> <span class="pre">n&gt;</span></code>. The default offset is
 10, so the SCI I2C buses do not overlap the RIIC I2C buses.</p>
+</section>
 <section id="pin-assignments">
 <h3>Pin Assignments<a class="headerlink" href="#pin-assignments" title="Permalink to this heading"></a></h3>
 <p>SDA uses the TXDn pin and SCL uses the RXDn pin of each SCI channel.</p>
@@ -1762,6 +1814,11 @@ and includes the standard NuttX <code class="docutils literal notranslate"><span
 active-low <code class="docutils literal notranslate"><span class="pre">P11_4</span></code> and <code class="docutils literal notranslate"><span class="pre">P11_5</span></code> LED outputs.  The generic <code class="docutils literal notranslate"><span class="pre">/dev/gpio0</span></code>,
 <code class="docutils literal notranslate"><span class="pre">/dev/gpio1</span></code>, and <code class="docutils literal notranslate"><span class="pre">/dev/gpio2</span></code> interfaces are also available for
 individual read/write testing.</p>
+</section>
+<section id="nsh-spi">
+<h3>nsh-spi<a class="headerlink" href="#nsh-spi" title="Permalink to this heading"></a></h3>
+<p>NuttShell configuration for SPI-B loopback testing on channel 0 only.
+SPI-B channel 0 is configured as a master at 1 MHz, mode 0, 8-bit words.</p>
 </section>
 <section id="sci-i2c">
 <h3>sci-i2c<a class="headerlink" href="#sci-i2c" title="Permalink to this heading"></a></h3>

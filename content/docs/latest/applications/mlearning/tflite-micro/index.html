@@ -333,14 +333,24 @@ model as a C array; see <em>Embedding a model in an application</em> below.</p>
 <p><code class="docutils literal notranslate"><span class="pre">-i</span></code> is required. <code class="docutils literal notranslate"><span class="pre">-o</span></code> is required only with <code class="docutils literal notranslate"><span class="pre">-C</span></code>. Defaults are
 prefix <code class="docutils literal notranslate"><span class="pre">NXAI</span></code> and arena size 8192 bytes.</p>
 <p>The tool checks the file with the FlatBuffers verifier before using it.
-It then registers only the operators that the model uses. About 90
-built-in operators are supported, including convolution, pooling,
-fully connected, LSTM, activation, element-wise, and reshaping
-operators. An unsupported builtin or custom operator is reported by
-name, for example <code class="docutils literal notranslate"><span class="pre">Unsupported</span> <span class="pre">custom</span> <span class="pre">operator:</span> <span class="pre">SignalWindow</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">-I</span></code> prints the operators, the name, type, shape, and quantization
-parameters of every input and output tensor, and the number of arena
-bytes used. Use that number to choose <code class="docutils literal notranslate"><span class="pre">-a</span></code>.</p>
+It then checks the operators used by every subgraph against the resolver
+built by this tool. Unsupported built-in or custom operators are reported
+by name, for example <code class="docutils literal notranslate"><span class="pre">Unsupported</span> <span class="pre">custom</span> <span class="pre">operator:</span> <span class="pre">SignalWindow</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">-I</span></code> is a preflight mode for the host simulator. It verifies the
+FlatBuffer, lists each subgraph and operator, reports model-file size,
+prints input and output tensor metadata, and measures tensor-arena usage
+after <code class="docutils literal notranslate"><span class="pre">AllocateTensors()</span></code> succeeds. The model-file figure is the bytes
+read from the FlatBuffer file. It does not include the arena or the NSH
+process and tool allocations. The arena figure is the bytes reported by
+TFLM’s interpreter after tensor allocation, and <code class="docutils literal notranslate"><span class="pre">-a</span></code> is the arena-size
+limit rather than the measured usage. It does not include persistent
+memory outside the supplied arena or peak invocation scratch usage.</p>
+<p>If operator resolution or <code class="docutils literal notranslate"><span class="pre">AllocateTensors()</span></code> fails, <code class="docutils literal notranslate"><span class="pre">-I</span></code> reports the
+failure and does not claim a successful preflight. Failures can mean that
+an operator is not registered in this tool build, the arena is too small,
+or the model is incompatible with this TFLM version. Increase <code class="docutils literal notranslate"><span class="pre">-a</span></code> and
+retry only after checking that the implementation and resolver support the
+reported operators.</p>
 <p><code class="docutils literal notranslate"><span class="pre">-E</span></code> runs inference and prints every output tensor. Quantized outputs
 are dequantized with the tensor scale and zero point. Tensors with more
 than one element also print the index of the largest value (argmax).

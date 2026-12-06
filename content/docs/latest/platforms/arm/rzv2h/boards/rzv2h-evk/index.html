@@ -186,7 +186,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-microchip.html">vendor:microchip (46)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-moxa.html">vendor:moxa (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nanopower.html">vendor:nanopower (1)</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nations.html">vendor:nations (1)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nations.html">vendor:nations (2)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nordic.html">vendor:nordic (17)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nuvoton.html">vendor:nuvoton (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-nxp.html">vendor:nxp (58)</a></li>
@@ -540,6 +540,415 @@ LED GPIO devices</p></td>
 </tbody>
 </table>
 </section>
+</section>
+</section>
+<section id="spi">
+<h2>SPI<a class="headerlink" href="#spi" title="Permalink to this heading"></a></h2>
+<p>The RZ/V2H-EVK board logic configures pins and registers the RZ/V2H SPI-B
+lower half.  All three channels can be enabled independently.  A channel
+selected as master uses the NuttX master interface; a channel selected as
+slave uses the separate NuttX slave-controller interface.</p>
+<section id="spi-pin-assignments">
+<h3>SPI Pin Assignments<a class="headerlink" href="#spi-pin-assignments" title="Permalink to this heading"></a></h3>
+<p>The SPI-B channels use the following board-defined pin assignments.  The SSL
+column shows the default route selected in
+<code class="docutils literal notranslate"><span class="pre">boards/arm/rzv2h/rzv2h-evk/include/board.h</span></code>.  SSL is configured only in
+4-wire mode.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Channel</p></th>
+<th class="head"><p>RSPCK Pin</p></th>
+<th class="head"><p>MOSI Pin</p></th>
+<th class="head"><p>MISO Pin</p></th>
+<th class="head"><p>Default SSL Pin</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>SPI-B 0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P9_2</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P9_0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P9_1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLA0</span></code> on <code class="docutils literal notranslate"><span class="pre">P9_3</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_2</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLB0</span></code> on <code class="docutils literal notranslate"><span class="pre">PA_4</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>SPI-B 2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_5</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_4</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PB_3</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLC0</span></code> on <code class="docutils literal notranslate"><span class="pre">PA_7</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="ssl-route-selection">
+<h3>SSL Route Selection<a class="headerlink" href="#ssl-route-selection" title="Permalink to this heading"></a></h3>
+<p>Kconfig selects only 3-wire or 4-wire operation; it does not select an SSL
+signal or pin.  For 4-wire operation, each channel’s
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPIx_SSL_ROUTE</span></code> definition in <code class="docutils literal notranslate"><span class="pre">board.h</span></code> selects one of the
+following routes supported by the current pin definitions:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Channel</p></th>
+<th class="head"><p>SSL Signal</p></th>
+<th class="head"><p>Hardware Selector</p></th>
+<th class="head"><p>Available Route Definitions</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>SPI-B 0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLA0</span></code></p></td>
+<td><p>0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA0_P04</span></code> (<code class="docutils literal notranslate"><span class="pre">P0_4</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA0_P34</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_4</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA0_P93</span></code> (<code class="docutils literal notranslate"><span class="pre">P9_3</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLA1</span></code></p></td>
+<td><p>1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA1_P05</span></code> (<code class="docutils literal notranslate"><span class="pre">P0_5</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA1_P35</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_5</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA1_P94</span></code> (<code class="docutils literal notranslate"><span class="pre">P9_4</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>SPI-B 0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLA2</span></code></p></td>
+<td><p>2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA2_P14</span></code> (<code class="docutils literal notranslate"><span class="pre">P1_4</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA2_P36</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_6</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA2_P95</span></code> (<code class="docutils literal notranslate"><span class="pre">P9_5</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLA3</span></code></p></td>
+<td><p>3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA3_P15</span></code> (<code class="docutils literal notranslate"><span class="pre">P1_5</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA3_P37</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_7</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI0_SSL_ROUTE_SSLA3_P96</span></code> (<code class="docutils literal notranslate"><span class="pre">P9_6</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>SPI-B 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLB0</span></code></p></td>
+<td><p>0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB0_P34</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_4</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB0_PA4</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_4</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLB1</span></code></p></td>
+<td><p>1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB1_P36</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_6</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB1_PA5</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_5</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>SPI-B 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLB2</span></code></p></td>
+<td><p>2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB2_P04</span></code> (<code class="docutils literal notranslate"><span class="pre">P0_4</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB2_PA6</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_6</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLB3</span></code></p></td>
+<td><p>3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB3_P14</span></code> (<code class="docutils literal notranslate"><span class="pre">P1_4</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI1_SSL_ROUTE_SSLB3_PA7</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_7</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>SPI-B 2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLC0</span></code></p></td>
+<td><p>0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC0_P35</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_5</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC0_PA7</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_7</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLC1</span></code></p></td>
+<td><p>1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC1_P37</span></code> (<code class="docutils literal notranslate"><span class="pre">P3_7</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC1_PA6</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_6</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>SPI-B 2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLC2</span></code></p></td>
+<td><p>2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC2_P05</span></code> (<code class="docutils literal notranslate"><span class="pre">P0_5</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC2_PA5</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_5</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>SPI-B 2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SSLC3</span></code></p></td>
+<td><p>3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC3_P15</span></code> (<code class="docutils literal notranslate"><span class="pre">P1_5</span></code>),
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPI2_SSL_ROUTE_SSLC3_PA4</span></code> (<code class="docutils literal notranslate"><span class="pre">PA_4</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+<p>To change an SSL route, edit only the applicable default in <code class="docutils literal notranslate"><span class="pre">board.h</span></code>.  For
+example, SPI-B 0 defaults to SSLA0 on P9_3:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>#define BOARD_SPI0_SSL_ROUTE  BOARD_SPI0_SSL_ROUTE_SSLA0_P93
+</pre></div>
+</div>
+<p>To use SSLA2 on P9_5 instead, change it to:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>#define BOARD_SPI0_SSL_ROUTE  BOARD_SPI0_SSL_ROUTE_SSLA2_P95
+</pre></div>
+</div>
+<p>The board definitions derive the hardware selector and the master output or
+slave input pin from this route.  Do not edit the derived
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPIx_SSL_SELECT</span></code>, <code class="docutils literal notranslate"><span class="pre">BOARD_SPIx_SSL_INPUT</span></code>,
+<code class="docutils literal notranslate"><span class="pre">BOARD_SPIx_SSL_OUTPUT</span></code>, or <code class="docutils literal notranslate"><span class="pre">BOARD_SPIx_SSL_PIN</span></code> definitions.</p>
+<p>Before selecting another route, check the EVK schematic and all enabled
+peripherals for pin conflicts.  Some routes share physical pins with routes
+on other SPI-B channels or with other peripheral functions.</p>
+</section>
+<section id="spi-configuration">
+<h3>SPI configuration<a class="headerlink" href="#spi-configuration" title="Permalink to this heading"></a></h3>
+<p>Start from the dedicated configuration when validating SPI:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>tools/configure.sh rzv2h-evk:nsh-spi
+make
+</pre></div>
+</div>
+<p>The configuration enables the following common options:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>CONFIG_NSH_MAXARGUMENTS=32
+CONFIG_SPI=y
+CONFIG_SPI_EXCHANGE=y
+CONFIG_SPI_DRIVER=y
+CONFIG_SPI_SLAVE=y
+CONFIG_SPI_SLAVE_DRIVER=y
+CONFIG_EXAMPLES_SPISLV=y
+CONFIG_SYSTEM_SPITOOL=y
+CONFIG_RZV2H_SPI_B=y
+CONFIG_RZV2H_SPI_B_IRQ_PRIORITY=12
+</pre></div>
+</div>
+<p>For each required channel, enable <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_0</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_1</span></code>, or <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_2</span></code> and choose:</p>
+<ul class="simple">
+<li><p>its initial frequency and word width;</p></li>
+<li><p>CPOL and CPHA;</p></li>
+<li><p>the master or slave operating role;</p></li>
+<li><p>3-wire clock-synchronous or 4-wire SPI operation;</p></li>
+<li><p>RXI and TXI interrupt-select numbers.</p></li>
+</ul>
+<p>The role and wire mode are compile-time choices.  <code class="docutils literal notranslate"><span class="pre">CONFIG_SPI_DRIVER</span></code>
+registers each master channel as <code class="docutils literal notranslate"><span class="pre">/dev/spiN</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SPI_SLAVE_DRIVER</span></code> registers each slave channel as
+<code class="docutils literal notranslate"><span class="pre">/dev/spislvN</span></code>, where <code class="docutils literal notranslate"><span class="pre">N</span></code> is the SPI-B hardware channel.  <code class="docutils literal notranslate"><span class="pre">spitool</span></code>
+uses only the master interface.  The <code class="docutils literal notranslate"><span class="pre">spislv</span></code> example accesses the generic
+SPI slave character driver.</p>
+</section>
+<section id="initialization">
+<h3>Initialization<a class="headerlink" href="#initialization" title="Permalink to this heading"></a></h3>
+<p>During late board initialization, <code class="docutils literal notranslate"><span class="pre">rzv2h_bringup()</span></code> calls
+<code class="docutils literal notranslate"><span class="pre">board_spi_initialize()</span></code> when <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_B</span></code> is enabled.  For each
+enabled channel, the board layer performs the following operations:</p>
+<ol class="arabic simple">
+<li><p>Configures MISO, MOSI, and RSPCK through the FSP IOPORT API.  In 4-wire
+mode, it also configures SSL as a native SPI-B peripheral output for a
+master or input for a slave.  SSL is left unconfigured in 3-wire mode.</p></li>
+<li><p>Calls <code class="docutils literal notranslate"><span class="pre">rzv2h_spibus_initialize()</span></code> for a master or
+<code class="docutils literal notranslate"><span class="pre">rzv2h_spi_slave_initialize()</span></code> for a slave.</p></li>
+<li><p>Connects RXI and TXI events to their configured INTSEL lines, attaches the
+NuttX handlers, and configures the fixed TEI and ERI interrupts.</p></li>
+<li><p>Registers a master with <code class="docutils literal notranslate"><span class="pre">spi_register()</span></code> or a slave with
+<code class="docutils literal notranslate"><span class="pre">spi_slave_register()</span></code>.  The slave FSP instance is opened when its
+upper half binds so the requested mode and word width can be applied.</p></li>
+</ol>
+<p>An initialization failure is reported through syslog and causes board
+bring-up to return the corresponding error.  Verify registration after boot:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; ls /dev
+</pre></div>
+</div>
+<p>The expected list contains <code class="docutils literal notranslate"><span class="pre">spiN</span></code> for each master and <code class="docutils literal notranslate"><span class="pre">spislvN</span></code> for each
+slave.  By default, <code class="docutils literal notranslate"><span class="pre">nsh-spi</span></code> registers <code class="docutils literal notranslate"><span class="pre">/dev/spi0</span></code>, <code class="docutils literal notranslate"><span class="pre">/dev/spi1</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">/dev/spislv2</span></code>.</p>
+</section>
+<section id="interrupt-routing">
+<h3>Interrupt routing<a class="headerlink" href="#interrupt-routing" title="Permalink to this heading"></a></h3>
+<p>RXI and TXI use programmable SEL lines.  Their defaults are:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Channel</p></th>
+<th class="head"><p>TXI option and default</p></th>
+<th class="head"><p>RXI option and default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI0_TXI_INTSEL=428</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI0_RXI_INTSEL=427</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI1_TXI_INTSEL=426</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI1_RXI_INTSEL=425</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI2_TXI_INTSEL=424</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI2_RXI_INTSEL=423</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Do not assign one SEL interrupt to more than one event.  TEI and ERI do not
+have Kconfig selectors because SPI-B gives them fixed interrupt assignments.
+All four NuttX handlers enter the corresponding FSP ISR.  RXI, TXI, and TEI
+use rising-edge triggers; ERI uses a high-level trigger.</p>
+</section>
+<section id="runtime-api-behavior">
+<h3>Runtime API behavior<a class="headerlink" href="#runtime-api-behavior" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">SPI_SETFREQUENCY()</span></code> asks FSP to calculate a divider and returns the actual
+clock, which does not exceed the requested master frequency.  Requests above
+the hardware maximum select the maximum supported rate.  The lower half
+reopens the FSP instance to apply frequency or CPOL/CPHA changes.</p>
+<p>On a master, <code class="docutils literal notranslate"><span class="pre">SPI_SETMODE()</span></code> supports modes 0 through 3 and
+<code class="docutils literal notranslate"><span class="pre">SPI_SETBITS()</span></code> accepts widths from 4 through 32 bits.  Word width is passed
+to each FSP transfer and does not require reopening the instance.  On a slave,
+the generic slave upper half supplies mode and width to <code class="docutils literal notranslate"><span class="pre">bind()</span></code> through
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SPI_SLAVE_DRIVER_MODE</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_SPI_SLAVE_DRIVER_WIDTH</span></code>.  The
+external master alone supplies the bus clock, so the slave channel’s initial
+frequency is unused.</p>
+</section>
+<section id="fsp-wire-mode">
+<h3>FSP wire mode<a class="headerlink" href="#fsp-wire-mode" title="Permalink to this heading"></a></h3>
+<p>Each channel provides a mutually exclusive Kconfig choice:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_0_3WIRE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_1_3WIRE</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_2_3WIRE</span></code> select
+<code class="docutils literal notranslate"><span class="pre">SPI_B_SSL_MODE_CLK_SYN</span></code> for the corresponding channel.  This is the FSP
+clock-synchronous method using MOSI, MISO, and RSPCK without hardware SSL
+framing.  SSL remains unconfigured for both operating roles.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_0_4WIRE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_1_4WIRE</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_CHANNEL_2_4WIRE</span></code> select <code class="docutils literal notranslate"><span class="pre">SPI_B_SSL_MODE_SPI</span></code>.  This
+uses MOSI, MISO, RSPCK, and SSL.  The selected SSL route is a native SPI-B
+peripheral output for a master or input for a slave.</p></li>
+</ul>
+<p>The 3-wire choice is the Kconfig default.  In 4-wire master mode, FSP and the
+SPI-B peripheral assert and deassert the selected SSL signal around a
+transfer.  The single board <code class="docutils literal notranslate"><span class="pre">select()</span></code> callback recognizes
+<code class="docutils literal notranslate"><span class="pre">SPIDEV_USER(0)</span></code> but does not drive a GPIO: it ignores the request in 3-wire
+mode and leaves native SSL framing to SPI-B in 4-wire mode.  The corresponding
+master <code class="docutils literal notranslate"><span class="pre">status()</span></code> callback reports <code class="docutils literal notranslate"><span class="pre">SPI_STATUS_PRESENT</span></code> for
+<code class="docutils literal notranslate"><span class="pre">SPIDEV_USER(0)</span></code> and zero for other device IDs.</p>
+<p>The FSP wire-mode setting is separate from the NuttX SPI modes 0 through 3
+selected by <code class="docutils literal notranslate"><span class="pre">SPI_SETMODE()</span></code>.  Those modes control CPOL and CPHA.</p>
+<p>Master transfers use FSP asynchronously but block the calling NuttX task
+until the FSP completion callback runs.  Slave writes arm an FSP transfer and
+return without waiting for master clocks.</p>
+</section>
+<section id="channel-1-master-loopback-test">
+<h3>Channel 1 master loopback test<a class="headerlink" href="#channel-1-master-loopback-test" title="Permalink to this heading"></a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">nsh-spi</span></code> configuration enables channel 1 as a master with 3-wire
+clock-synchronous operation, mode 0, 8-bit words, and an initial frequency of
+1 MHz:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>CONFIG_RZV2H_SPI_CHANNEL_1=y
+CONFIG_RZV2H_SPI_CHANNEL_1_MASTER=y
+CONFIG_RZV2H_SPI_CHANNEL_1_3WIRE=y
+CONFIG_RZV2H_SPI_CHANNEL_1_FREQUENCY=1000000
+CONFIG_RZV2H_SPI_CHANNEL_1_NBITS=8
+CONFIG_RZV2H_SPI_CHANNEL_1_CPOL_LOW=y
+CONFIG_RZV2H_SPI_CHANNEL_1_CPHA_ODD=y
+</pre></div>
+</div>
+<p>With the board powered off, connect channel 1 MOSI <code class="docutils literal notranslate"><span class="pre">PB_1</span></code> directly to
+channel 1 MISO <code class="docutils literal notranslate"><span class="pre">PB_2</span></code>.  No SSL connection is required in 3-wire mode.
+Channel 1 RSPCK is available on <code class="docutils literal notranslate"><span class="pre">PB_0</span></code> for logic-analyzer measurements.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><code class="docutils literal notranslate"><span class="pre">PB_0</span></code>, <code class="docutils literal notranslate"><span class="pre">PB_1</span></code>, and <code class="docutils literal notranslate"><span class="pre">PB_2</span></code> are multiplexed with board USB and camera
+control signals.  Do not run a conflicting peripheral while using these
+pins for SPI1, and verify the EVK connection before installing the
+PB_1-to-PB_2 loopback jumper.</p>
+</div>
+<p>After rebuilding and booting NuttX, verify that <code class="docutils literal notranslate"><span class="pre">/dev/spi1</span></code> is present and
+run:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; spi exch -b1 -f1000000 -m0 -w8 -x4 AABBCCDD
+Sending:        AA BB CC DD
+Received:       AA BB CC DD
+</pre></div>
+</div>
+<p>Matching transmitted and received bytes validate the SPI1 pin multiplexing,
+master transfer, interrupt dispatch, and completion path.  The SPI clock is
+active only while data is transferred.  To measure its frequency, capture a
+clock burst on <code class="docutils literal notranslate"><span class="pre">PB_0</span></code> and measure between steady-state RSPCK edges rather
+than between separate transfers.</p>
+</section>
+<section id="channel-0-master-to-channel-2-slave-test">
+<h3>Channel 0 master to channel 2 slave test<a class="headerlink" href="#channel-0-master-to-channel-2-slave-test" title="Permalink to this heading"></a></h3>
+<p>The intended inter-channel wiring is:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Channel 0 master</p></th>
+<th class="head"><p>Channel 2 slave</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>MOSI <code class="docutils literal notranslate"><span class="pre">P9_0</span></code></p></td>
+<td><p>MOSI <code class="docutils literal notranslate"><span class="pre">PB_4</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>MISO <code class="docutils literal notranslate"><span class="pre">P9_1</span></code></p></td>
+<td><p>MISO <code class="docutils literal notranslate"><span class="pre">PB_3</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>RSPCK <code class="docutils literal notranslate"><span class="pre">P9_2</span></code></p></td>
+<td><p>RSPCK <code class="docutils literal notranslate"><span class="pre">PB_5</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>For the default 3-wire mode, do not connect channel 0 SSL <code class="docutils literal notranslate"><span class="pre">P9_3</span></code> to channel
+2 SSL <code class="docutils literal notranslate"><span class="pre">PA_7</span></code>.  The slave does not use SSL in this mode.  Select 3-wire mode
+explicitly when reproducing this setup:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>CONFIG_RZV2H_SPI_CHANNEL_0_3WIRE=y
+CONFIG_RZV2H_SPI_CHANNEL_2_3WIRE=y
+</pre></div>
+</div>
+<p>For a 4-wire test, select 4-wire mode on both channels and add the SSL
+connection:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>CONFIG_RZV2H_SPI_CHANNEL_0_4WIRE=y
+CONFIG_RZV2H_SPI_CHANNEL_2_4WIRE=y
+</pre></div>
+</div>
+<p>Connect channel 0 SSLA0 <code class="docutils literal notranslate"><span class="pre">P9_3</span></code> to channel 2 SSLC0 <code class="docutils literal notranslate"><span class="pre">PA_7</span></code>.  The board
+configures <code class="docutils literal notranslate"><span class="pre">P9_3</span></code> as the native SSLA0 peripheral output and <code class="docutils literal notranslate"><span class="pre">PA_7</span></code> as the
+native SSLC0 peripheral input.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">nsh-spi</span></code> configuration already selects channel 0 master, channel 2
+slave, mode 0, 8-bit words, the slave character driver, and the <code class="docutils literal notranslate"><span class="pre">spislv</span></code>
+example.</p>
+<p>Queue four slave bytes, then clock one four-byte full-duplex transaction from
+the master:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; spislv -p /dev/spislv2 -x 4 AABBCCDD &amp;
+Slave: Queuing 4 bytes for sending to master: AA BB CC DD
+nsh&gt; spi exch -b0 -f1000000 -m0 -w8 -x4 11223344
+Sending:        11 22 33 44
+Data received from master (4 bytes): 11 22 33 44
+Received:       AA BB CC DD
+</pre></div>
+</div>
+<p>For listen-only validation, set
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_SPI_SLAVE_DEFAULT_NWORDS=4</span></code> and run:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; spislv -p /dev/spislv2 -l &amp;
+Slave: Listen-only mode activated. Waiting for data from master.
+nsh&gt; spi exch -b0 -f1000000 -m0 -w8 -x4 11223349
+Sending:        11 22 33 49
+Data received from master (4 bytes): 11 22 33 49
+Received:       00 00 00 00
+</pre></div>
+</div>
+<p>The fixed listen length is required because FSP must know the transfer count
+before the master supplies clocks.  The all-zero master receive data is
+expected because no slave transmit block was queued.  Clocking fewer words
+leaves the transfer armed; clocking more words is outside the committed FSP
+transaction.</p>
+</section>
+<section id="spi-current-limitations">
+<h3>SPI current limitations<a class="headerlink" href="#spi-current-limitations" title="Permalink to this heading"></a></h3>
+<ul class="simple">
+<li><p>DMA, deferred-trigger transfers, optional hardware-feature control, and
+master callback registration are not implemented.</p></li>
+<li><p>Master device-ID mapping supports <code class="docutils literal notranslate"><span class="pre">SPIDEV_USER(0)</span></code> only.  Hardware SSL,
+rather than a GPIO write in <code class="docutils literal notranslate"><span class="pre">select()</span></code>, frames 4-wire transfers.
+<code class="docutils literal notranslate"><span class="pre">SPI_B_SSL_LEVEL_KEEP_DISABLE</span></code> means that each FSP transfer has its own
+SSL frame; <code class="docutils literal notranslate"><span class="pre">select()</span></code> cannot hold SSL active across multiple transfers.</p></li>
+<li><p>A master synchronous transfer has no timeout.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cmddata()</span></code> has no board D/C signal and returns <code class="docutils literal notranslate"><span class="pre">-ENOSYS</span></code> for the
+supported device ID.  Runtime delay control accepts only an all-zero delay
+request.</p></li>
+<li><p>Both ends of an inter-channel test must use the same CPOL, CPHA, and word
+width.  The master alone determines the bus frequency.</p></li>
+</ul>
 </section>
 </section>
 <section id="serial-consoles">
@@ -1990,7 +2399,10 @@ interface counters during a test.</p>
 </section>
 <section id="bring-up">
 <h2>Bring-up<a class="headerlink" href="#bring-up" title="Permalink to this heading"></a></h2>
-<p>This section describes what has been brought up so far.</p>
+<p>This section describes what has been brought up so far for the CR8_0 core.
+Clock, MPU, GIC, timer, GPIO, SCI-B UART, and SPI-B support described on this
+page are implemented.  Board options not described here may still be
+placeholders.</p>
 <section id="clock-control">
 <h3>Clock control<a class="headerlink" href="#clock-control" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">rzv2h_clockconfig()</span></code> (<code class="docutils literal notranslate"><span class="pre">arch/arm/src/rzv2h/rzv2h_clockconfig.c</span></code>) calls
@@ -2377,6 +2789,18 @@ on CR8_0. It enables channel-1 RPTUN and the <code class="docutils literal notra
 endpoint. This EVK preset generates single uboot images for U-Boot and
 uses SCI2 for the console. See the OpenAMP section above for setup, boot,
 and test instructions.</p>
+</section>
+<section id="nsh-spi">
+<h3>nsh-spi<a class="headerlink" href="#nsh-spi" title="Permalink to this heading"></a></h3>
+<p>NuttShell configuration for SPI-B bring-up.  It enables the standard NuttX
+master character driver and <code class="docutils literal notranslate"><span class="pre">apps/system/spi</span></code>, plus the generic SPI slave
+character driver and <code class="docutils literal notranslate"><span class="pre">apps/examples/spislv_test</span></code>.  Channels 0 and 1 are
+configured as masters at 1 MHz, and channel 2 is configured as a slave.  All
+three use mode 0 and 8-bit words.  The master devices are registered as
+<code class="docutils literal notranslate"><span class="pre">/dev/spi0</span></code> and <code class="docutils literal notranslate"><span class="pre">/dev/spi1</span></code>.  The slave is registered as
+<code class="docutils literal notranslate"><span class="pre">/dev/spislv2</span></code> and uses a four-word default listen transfer.</p>
+<p>For channel 1 loopback validation, connect <code class="docutils literal notranslate"><span class="pre">PB_1</span></code> to <code class="docutils literal notranslate"><span class="pre">PB_2</span></code> and use the
+documented <code class="docutils literal notranslate"><span class="pre">spi</span> <span class="pre">exch</span> <span class="pre">-b1</span></code> command.</p>
 </section>
 </section>
 </section>

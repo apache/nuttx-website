@@ -213,6 +213,7 @@
 <li class="toctree-l5"><a class="reference internal" href="#qspi">QSPI</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#sdhi">SDHI</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#openamp">OpenAMP</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#spi">SPI</a></li>
 </ul>
 </li>
 <li class="toctree-l4"><a class="reference internal" href="#supported-boards">Supported Boards</a><ul>
@@ -369,43 +370,47 @@ core:</p>
 <td><p>Yes</p></td>
 <td><p>Interrupt-driven SCI-B asynchronous UART on channels 0-9</p></td>
 </tr>
-<tr class="row-odd"><td><p>GPIO</p></td>
+<tr class="row-odd"><td><p>SPI</p></td>
+<td><p>Yes</p></td>
+<td><p>Interrupt-driven SPI-B on channels 0-2</p></td>
+</tr>
+<tr class="row-even"><td><p>GPIO</p></td>
 <td><p>Yes</p></td>
 <td><p>Basic operations (config/read/write), no interrupt support</p></td>
 </tr>
-<tr class="row-even"><td><p>RIIC I2C</p></td>
+<tr class="row-odd"><td><p>RIIC I2C</p></td>
 <td><p>Yes</p></td>
 <td><p>Interrupt-driven RIIC master on channels 0-8</p></td>
 </tr>
-<tr class="row-odd"><td><p>SCI I2C</p></td>
+<tr class="row-even"><td><p>SCI I2C</p></td>
 <td><p>Yes</p></td>
 <td><p>Interrupt-driven SCI simple I2C master on channels 0-9</p></td>
 </tr>
-<tr class="row-even"><td><p>SDHI</p></td>
+<tr class="row-odd"><td><p>SDHI</p></td>
 <td><p>Yes</p></td>
 <td><p>SD memory on channels 0/1; optional internal DMA and UHS-I</p></td>
 </tr>
-<tr class="row-odd"><td><p>PWM</p></td>
+<tr class="row-even"><td><p>PWM</p></td>
 <td><p>Yes</p></td>
 <td><p>GPT (General PWM Timer) PWM on channels 0-15</p></td>
 </tr>
-<tr class="row-even"><td><p>CAN</p></td>
+<tr class="row-odd"><td><p>CAN</p></td>
 <td><p>Yes</p></td>
 <td><p>CAN-FD on channels 0-5</p></td>
 </tr>
-<tr class="row-odd"><td><p>QSPI</p></td>
+<tr class="row-even"><td><p>QSPI</p></td>
 <td><p>Yes</p></td>
 <td><p>xSPI controller in QSPI mode, manual-command transfers only</p></td>
 </tr>
-<tr class="row-even"><td><p>RTC</p></td>
+<tr class="row-odd"><td><p>RTC</p></td>
 <td><p>Yes</p></td>
 <td><p>Calendar, one-shot alarm, periodic wakeup, system clock.</p></td>
 </tr>
-<tr class="row-odd"><td><p>OpenAMP</p></td>
+<tr class="row-even"><td><p>OpenAMP</p></td>
 <td><p>Yes</p></td>
 <td><p>RPTUN/RPMsg transport using shared memory and MHU-B (Mailbox)</p></td>
 </tr>
-<tr class="row-even"><td><p>ETHERNET</p></td>
+<tr class="row-odd"><td><p>ETHERNET</p></td>
 <td><p>Yes</p></td>
 <td><p>Native GBETH0, KSZ9131 PHY over MDIO</p></td>
 </tr>
@@ -500,19 +505,23 @@ partitioned by module, allocated from the top of the range downward:</p>
 <td><p>32 (tint0-tint31)</p></td>
 <td><p>479-448</p></td>
 </tr>
-<tr class="row-odd"><td><p>RIIC I2C</p></td>
+<tr class="row-odd"><td><p>SPI</p></td>
+<td><p>3 (spi0-spi2)</p></td>
+<td><p>428-423 (txi/rxi only)</p></td>
+</tr>
+<tr class="row-even"><td><p>RIIC I2C</p></td>
 <td><p>9 (riic0-riic8)</p></td>
 <td><p>447-430 (txi/rxi only)</p></td>
 </tr>
-<tr class="row-even"><td><p>CAN</p></td>
+<tr class="row-odd"><td><p>CAN</p></td>
 <td><p>6 (can0-can5)</p></td>
 <td><p>419-400 (gerr/grecc, rec/trx/err)</p></td>
 </tr>
-<tr class="row-odd"><td><p>GBETH</p></td>
+<tr class="row-even"><td><p>GBETH</p></td>
 <td><p>1 (gbeth0)</p></td>
 <td><p>399 (sbd_intr_o)</p></td>
 </tr>
-<tr class="row-even"><td><p>SDHI</p></td>
+<tr class="row-odd"><td><p>SDHI</p></td>
 <td><p>3 (sdhi0-sdhi2)</p></td>
 <td><p>398-396 (OXMN)</p></td>
 </tr>
@@ -736,6 +745,21 @@ kernel RemoteProc to load NuttX. See the
 <a class="reference internal" href="boards/rzv2h-evk/index.html"><span class="doc">EVK board guide</span></a>
 and <a class="reference internal" href="boards/rzv2h-rdk/index.html"><span class="doc">RDK board guide</span></a>
 for configuration, boot, Linux peer requirements and RPMsg testing.</p>
+</section>
+<section id="spi">
+<h3>SPI<a class="headerlink" href="#spi" title="Permalink to this heading"></a></h3>
+<p>The interrupt-driven SPI lower half supports SPI-B channels 0 through 2.  Each
+channel can be enabled independently and configured at build time as either a
+master or a slave using the standard NuttX SPI frameworks.</p>
+<p>Master channels use <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">spi_dev_s</span></code> and support runtime frequency,
+CPOL/CPHA mode, and 4- to 32-bit word-width configuration.  Slave channels use
+<code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">spi_slave_ctrlr_s</span></code> and fixed-length transactions.  Both 3-wire
+clock-synchronous operation without SSL and 4-wire operation with native
+hardware SSL are supported.  RXI and TXI are routed through INTSEL, while TEI
+and ERI use fixed SPI-B interrupts.</p>
+<p>The RZ/V2H-EVK <code class="docutils literal notranslate"><span class="pre">nsh-spi</span></code> configuration provides SPI1 master loopback and
+SPI0-master-to-SPI2-slave validation.  See the board documentation for wiring
+and commands.</p>
 </section>
 </section>
 <section id="supported-boards">
