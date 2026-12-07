@@ -209,7 +209,351 @@
              
   <section id="i2s-drivers">
 <h1>I2S Drivers<a class="headerlink" href="#i2s-drivers" title="Permalink to this heading"></a></h1>
-<p>See <code class="docutils literal notranslate"><span class="pre">include/nuttx/audio/i2s.h</span></code>.</p>
+<p>I2S is a serial bus used to move digital audio between a chip and an audio
+device such as a codec, microphone or amplifier. NuttX splits an I2S driver
+into two halves: an <em>upper half</em> that applications use, and a <em>lower half</em>
+that talks to the hardware. This page describes the interface between them.</p>
+<p>Everything is defined in <code class="docutils literal notranslate"><span class="pre">include/nuttx/audio/i2s.h</span></code>, which is available
+when <code class="docutils literal notranslate"><span class="pre">CONFIG_I2S</span></code> is enabled. It contains:</p>
+<ol class="arabic simple">
+<li><p>The lower-half structures <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">i2s_dev_s</span></code> and <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">i2s_ops_s</span></code>,
+used to write a hardware-specific I2S driver.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">I2S_*</span></code> macros, used to set receive (RX) and transmit (TX)
+parameters, control the master clock, and start transfers.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">ioctl</span></code> commands and <code class="docutils literal notranslate"><span class="pre">i2schar_register()</span></code>, used for
+character-level access and testing.</p></li>
+</ol>
+<section id="application-programming-interface">
+<h2>Application Programming Interface<a class="headerlink" href="#application-programming-interface" title="Permalink to this heading"></a></h2>
+<p>Include this header:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;nuttx/audio/i2s.h&gt;</span>
+</pre></div>
+</div>
+<section id="interface-structures">
+<h3>Interface Structures<a class="headerlink" href="#interface-structures" title="Permalink to this heading"></a></h3>
+<p>The interface uses two structures:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">i2s_ops_s</span></code> is a table of function pointers (the “operations”):
+configure and receive, configure and send, master clock control, and
+<code class="docutils literal notranslate"><span class="pre">i2s_ioctl</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">i2s_dev_s</span></code> represents one I2S device. Its only visible field is
+<code class="docutils literal notranslate"><span class="pre">FAR</span> <span class="pre">const</span> <span class="pre">struct</span> <span class="pre">i2s_ops_s</span> <span class="pre">*ops</span></code>. A lower-half driver normally places
+<code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">i2s_dev_s</span></code> as the <strong>first member</strong> of its own private structure.
+That allows casting between the two, and lets the driver keep its own
+hardware fields after it.</p></li>
+</ul>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">my_i2s_priv_s</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="k">struct</span><span class="w"> </span><span class="nc">i2s_dev_s</span><span class="w"> </span><span class="n">dev</span><span class="p">;</span><span class="w">      </span><span class="cm">/* Must be first: exposes the ops pointer */</span>
+<span class="w">  </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">sample_rate</span><span class="p">;</span>
+<span class="w">  </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">data_width</span><span class="p">;</span>
+<span class="w">  </span><span class="cm">/* Additional hardware/DMA state */</span>
+<span class="p">};</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">i2s_ops_s</span><span class="w"> </span><span class="n">g_my_i2s_ops</span><span class="w"> </span><span class="o">=</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_rxchannels</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_rxchannels</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_rxsamplerate</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_rxsamplerate</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_rxdatawidth</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_rxdatawidth</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_receive</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_receive</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_txchannels</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_txchannels</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_txsamplerate</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_txsamplerate</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_txdatawidth</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_txdatawidth</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_send</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_send</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_getmclkfrequency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_getmclkfrequency</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_setmclkfrequency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_setmclkfrequency</span><span class="p">,</span>
+<span class="w">  </span><span class="p">.</span><span class="n">i2s_ioctl</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="n">my_i2s_ioctl</span><span class="p">,</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+</section>
+<section id="the-i2s-macros">
+<h3>The <code class="docutils literal notranslate"><span class="pre">I2S_*</span></code> Macros<a class="headerlink" href="#the-i2s-macros" title="Permalink to this heading"></a></h3>
+<p>Callers pass a <code class="docutils literal notranslate"><span class="pre">FAR</span> <span class="pre">struct</span> <span class="pre">i2s_dev_s</span> <span class="pre">*</span></code> as the first argument (<code class="docutils literal notranslate"><span class="pre">d</span></code> in
+the table). Each macro looks up the matching function in <code class="docutils literal notranslate"><span class="pre">dev-&gt;ops</span></code>. If
+the driver left that function <code class="docutils literal notranslate"><span class="pre">NULL</span></code>, the macro returns <code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code>
+(“not supported”).</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 40.0%" />
+<col style="width: 26.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Macro</p></th>
+<th class="head"><p>Parameters</p></th>
+<th class="head"><p>Returns</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_RXCHANNELS(d,</span> <span class="pre">c)</span></code></p></td>
+<td><p>dev, channels (<code class="docutils literal notranslate"><span class="pre">uint8_t</span></code>)</p></td>
+<td><p>channel count or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_RXSAMPLERATE(d,</span> <span class="pre">r)</span></code></p></td>
+<td><p>dev, rate in samples per second (<code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>)</p></td>
+<td><p>bitrate or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_RXDATAWIDTH(d,</span> <span class="pre">b)</span></code></p></td>
+<td><p>dev, width in bits (<code class="docutils literal notranslate"><span class="pre">int</span></code>)</p></td>
+<td><p>bitrate or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_RECEIVE(d,</span> <span class="pre">b,</span> <span class="pre">c,</span> <span class="pre">a,</span> <span class="pre">t)</span></code></p></td>
+<td><p>dev, audio buffer, callback, callback argument, timeout in ticks</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">OK</span></code> (queued) or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_TXCHANNELS(d,</span> <span class="pre">c)</span></code></p></td>
+<td><p>dev, channels (<code class="docutils literal notranslate"><span class="pre">uint8_t</span></code>)</p></td>
+<td><p>channel count or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_TXSAMPLERATE(d,</span> <span class="pre">r)</span></code></p></td>
+<td><p>dev, rate in samples per second (<code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>)</p></td>
+<td><p>bitrate or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_TXDATAWIDTH(d,</span> <span class="pre">b)</span></code></p></td>
+<td><p>dev, width in bits (<code class="docutils literal notranslate"><span class="pre">int</span></code>)</p></td>
+<td><p>bitrate or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_SEND(d,</span> <span class="pre">b,</span> <span class="pre">c,</span> <span class="pre">a,</span> <span class="pre">t)</span></code></p></td>
+<td><p>dev, audio buffer, callback, callback argument, timeout in ticks</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">OK</span></code> (queued) or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_GETMCLKFREQUENCY(d)</span></code></p></td>
+<td><p>dev</p></td>
+<td><p>master clock frequency or <code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_SETMCLKFREQUENCY(d,</span> <span class="pre">f)</span></code></p></td>
+<td><p>dev, frequency (<code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>)</p></td>
+<td><p>resulting master clock or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">I2S_IOCTL(d,</span> <span class="pre">c,</span> <span class="pre">a)</span></code></p></td>
+<td><p>dev, command (<code class="docutils literal notranslate"><span class="pre">int</span></code>), argument (<code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">long</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">OK</span></code> or <code class="docutils literal notranslate"><span class="pre">-errno</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cm">/* Each macro goes through dev-&gt;ops and returns -ENOTTY if it is NULL */</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">I2S_TXCHANNELS</span><span class="p">(</span><span class="n">dev</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="kt">int32_t</span><span class="w"> </span><span class="n">bitrate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">I2S_TXSAMPLERATE</span><span class="p">(</span><span class="n">dev</span><span class="p">,</span><span class="w"> </span><span class="mi">44100</span><span class="p">);</span>
+</pre></div>
+</div>
+</section>
+<section id="asynchronous-transfers">
+<h3>Asynchronous Transfers<a class="headerlink" href="#asynchronous-transfers" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">I2S_SEND</span></code> and <code class="docutils literal notranslate"><span class="pre">I2S_RECEIVE</span></code> take an audio buffer
+(<code class="docutils literal notranslate"><span class="pre">FAR</span> <span class="pre">struct</span> <span class="pre">ap_buffer_s</span> <span class="pre">*apb</span></code>), a completion callback
+(<code class="docutils literal notranslate"><span class="pre">i2s_callback_t</span></code>), an opaque <code class="docutils literal notranslate"><span class="pre">arg</span></code> passed back to the callback, and a
+<code class="docutils literal notranslate"><span class="pre">timeout</span></code> in system clock ticks (<code class="docutils literal notranslate"><span class="pre">0</span></code> means no timeout).</p>
+<ul class="simple">
+<li><p>Both calls only <strong>queue</strong> the transfer and return immediately. A
+non-negative return means it was queued, not that it has finished.</p></li>
+<li><p>When the transfer finishes, the callback runs in a worker thread and
+receives the transfer <code class="docutils literal notranslate"><span class="pre">result</span></code>.</p></li>
+<li><p>If the timeout expires before the DMA transfer completes, the transfer is
+canceled and <code class="docutils literal notranslate"><span class="pre">-ETIMEDOUT</span></code> is reported.</p></li>
+</ul>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">i2s_tx_done</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">i2s_dev_s</span><span class="w"> </span><span class="o">*</span><span class="n">dev</span><span class="p">,</span>
+<span class="w">                        </span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">ap_buffer_s</span><span class="w"> </span><span class="o">*</span><span class="n">apb</span><span class="p">,</span>
+<span class="w">                        </span><span class="n">FAR</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">arg</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">result</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="cm">/* Runs in a worker thread: check result, then free or reuse apb */</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">I2S_SEND</span><span class="p">(</span><span class="n">dev</span><span class="p">,</span><span class="w"> </span><span class="n">apb</span><span class="p">,</span><span class="w"> </span><span class="n">i2s_tx_done</span><span class="p">,</span><span class="w"> </span><span class="n">arg</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</pre></div>
+</div>
+</section>
+<section id="master-clock-control">
+<h3>Master Clock Control<a class="headerlink" href="#master-clock-control" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">I2S_GETMCLKFREQUENCY</span></code> and <code class="docutils literal notranslate"><span class="pre">I2S_SETMCLKFREQUENCY</span></code> read or set the
+master clock (MCLK). Audio codecs often need the MCLK to be a fixed
+multiple of the sample rate. A driver that does not implement these may set
+the MCLK internally, not support it, or return <code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code>.</p>
+</section>
+<section id="ioctl-commands">
+<h3><code class="docutils literal notranslate"><span class="pre">ioctl</span></code> Commands<a class="headerlink" href="#ioctl-commands" title="Permalink to this heading"></a></h3>
+<p>When <code class="docutils literal notranslate"><span class="pre">CONFIG_I2S</span></code> is enabled, these <code class="docutils literal notranslate"><span class="pre">ioctl</span></code> commands are available.</p>
+<ul class="simple">
+<li><p>For the <strong>get</strong> commands (<code class="docutils literal notranslate"><span class="pre">I2SIOC_G*</span></code>), <code class="docutils literal notranslate"><span class="pre">arg</span></code> is a pointer. The value
+is stored through that pointer, and <code class="docutils literal notranslate"><span class="pre">ioctl()</span></code> itself returns <code class="docutils literal notranslate"><span class="pre">OK</span></code> or a
+negated <code class="docutils literal notranslate"><span class="pre">errno</span></code>.</p></li>
+<li><p>For the <strong>set</strong> commands (<code class="docutils literal notranslate"><span class="pre">I2SIOC_S*</span></code>), <code class="docutils literal notranslate"><span class="pre">arg</span></code> is the new value itself,
+not a pointer.</p></li>
+</ul>
+<p>Common error codes:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code>: the driver does not support this command.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code>: the value is invalid (for example, a bad channel count).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-ENOSYS</span></code>: the value is valid but this hardware cannot do it.</p></li>
+</ul>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_GRXDATAWIDTH">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_GRXDATAWIDTH</span></span></span><a class="headerlink" href="#c.I2SIOC_GRXDATAWIDTH" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get the current RX data width in bits (typically <code class="docutils literal notranslate"><span class="pre">8</span></code>, <code class="docutils literal notranslate"><span class="pre">16</span></code> or
+<code class="docutils literal notranslate"><span class="pre">32</span></code>). <code class="docutils literal notranslate"><span class="pre">arg</span></code> is a pointer to <code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">width</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_GRXDATAWIDTH</span><span class="p">,</span>
+<span class="w">                </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)(</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="o">&amp;</span><span class="n">width</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_GTXDATAWIDTH">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_GTXDATAWIDTH</span></span></span><a class="headerlink" href="#c.I2SIOC_GTXDATAWIDTH" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get the current TX data width in bits. <code class="docutils literal notranslate"><span class="pre">arg</span></code> is a pointer to
+<code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">width</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_GTXDATAWIDTH</span><span class="p">,</span>
+<span class="w">                </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)(</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="o">&amp;</span><span class="n">width</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_GRXCHANNELS">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_GRXCHANNELS</span></span></span><a class="headerlink" href="#c.I2SIOC_GRXCHANNELS" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get the current RX channel count (typically <code class="docutils literal notranslate"><span class="pre">1</span></code> or <code class="docutils literal notranslate"><span class="pre">2</span></code>). <code class="docutils literal notranslate"><span class="pre">arg</span></code> is a
+pointer to <code class="docutils literal notranslate"><span class="pre">int</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">channels</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_GRXCHANNELS</span><span class="p">,</span>
+<span class="w">                </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)(</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="o">&amp;</span><span class="n">channels</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_GTXCHANNELS">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_GTXCHANNELS</span></span></span><a class="headerlink" href="#c.I2SIOC_GTXCHANNELS" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get the current TX channel count (typically <code class="docutils literal notranslate"><span class="pre">1</span></code> or <code class="docutils literal notranslate"><span class="pre">2</span></code>). <code class="docutils literal notranslate"><span class="pre">arg</span></code> is a
+pointer to <code class="docutils literal notranslate"><span class="pre">int</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">channels</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_GTXCHANNELS</span><span class="p">,</span>
+<span class="w">                </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)(</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="o">&amp;</span><span class="n">channels</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_GRXSAMPLERATE">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_GRXSAMPLERATE</span></span></span><a class="headerlink" href="#c.I2SIOC_GRXSAMPLERATE" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get the current RX sample rate in samples per second (for example
+<code class="docutils literal notranslate"><span class="pre">44100</span></code>). <code class="docutils literal notranslate"><span class="pre">arg</span></code> is a pointer to <code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">rate</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_GRXSAMPLERATE</span><span class="p">,</span>
+<span class="w">                </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)(</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="o">&amp;</span><span class="n">rate</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_GTXSAMPLERATE">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_GTXSAMPLERATE</span></span></span><a class="headerlink" href="#c.I2SIOC_GTXSAMPLERATE" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get the current TX sample rate in samples per second. <code class="docutils literal notranslate"><span class="pre">arg</span></code> is a
+pointer to <code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">rate</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_GTXSAMPLERATE</span><span class="p">,</span>
+<span class="w">                </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)(</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="o">&amp;</span><span class="n">rate</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_SRXDATAWIDTH">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_SRXDATAWIDTH</span></span></span><a class="headerlink" href="#c.I2SIOC_SRXDATAWIDTH" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set the RX data width in bits (typically <code class="docutils literal notranslate"><span class="pre">8</span></code>, <code class="docutils literal notranslate"><span class="pre">16</span></code> or <code class="docutils literal notranslate"><span class="pre">32</span></code>).
+<code class="docutils literal notranslate"><span class="pre">arg</span></code> is the width. On success the driver returns the resulting bitrate
+(<code class="docutils literal notranslate"><span class="pre">sample_rate</span> <span class="pre">*</span> <span class="pre">data_width</span></code>) or <code class="docutils literal notranslate"><span class="pre">0</span></code>, depending on the driver. On
+failure it returns <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code>, <code class="docutils literal notranslate"><span class="pre">-ENOSYS</span></code> or <code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_SRXDATAWIDTH</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="mi">16</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_STXDATAWIDTH">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_STXDATAWIDTH</span></span></span><a class="headerlink" href="#c.I2SIOC_STXDATAWIDTH" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set the TX data width in bits. Argument and return value are the same as
+for <code class="docutils literal notranslate"><span class="pre">I2SIOC_SRXDATAWIDTH</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_STXDATAWIDTH</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="mi">16</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_SRXCHANNELS">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_SRXCHANNELS</span></span></span><a class="headerlink" href="#c.I2SIOC_SRXCHANNELS" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set the RX channel count. <code class="docutils literal notranslate"><span class="pre">arg</span></code> must be <code class="docutils literal notranslate"><span class="pre">1</span></code> or <code class="docutils literal notranslate"><span class="pre">2</span></code>. Returns the
+channel count that was set, or a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> (<code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> for any
+other value, <code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code> if unsupported).</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_SRXCHANNELS</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="mi">2</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_STXCHANNELS">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_STXCHANNELS</span></span></span><a class="headerlink" href="#c.I2SIOC_STXCHANNELS" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set the TX channel count. Argument and return value are the same as for
+<code class="docutils literal notranslate"><span class="pre">I2SIOC_SRXCHANNELS</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_STXCHANNELS</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="mi">2</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_SRXSAMPLERATE">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_SRXSAMPLERATE</span></span></span><a class="headerlink" href="#c.I2SIOC_SRXSAMPLERATE" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set the RX sample rate in Hz (typically at least <code class="docutils literal notranslate"><span class="pre">8000</span></code>). Returns the
+resulting bitrate or <code class="docutils literal notranslate"><span class="pre">0</span></code> on success (depending on the driver), or a
+negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> (<code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> for a rate that is too low, <code class="docutils literal notranslate"><span class="pre">-ENOTTY</span></code> if
+unsupported).</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_SRXSAMPLERATE</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="mi">44100</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.I2SIOC_STXSAMPLERATE">
+<span class="sig-name descname"><span class="n"><span class="pre">I2SIOC_STXSAMPLERATE</span></span></span><a class="headerlink" href="#c.I2SIOC_STXSAMPLERATE" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set the TX sample rate in Hz. Argument and return value are the same as
+for <code class="docutils literal notranslate"><span class="pre">I2SIOC_SRXSAMPLERATE</span></code>.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ioctl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">I2SIOC_STXSAMPLERATE</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="mi">44100</span><span class="p">);</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</section>
+</section>
+<section id="character-test-driver">
+<h2>Character Test Driver<a class="headerlink" href="#character-test-driver" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">i2schar_register()</span></code> registers a character driver at <code class="docutils literal notranslate"><span class="pre">/dev/i2scharN</span></code>
+(<code class="docutils literal notranslate"><span class="pre">N</span></code> is the <code class="docutils literal notranslate"><span class="pre">minor</span></code> number) on top of a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">i2s_dev_s</span></code>:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i2schar_register</span><span class="p">(</span><span class="o">&amp;</span><span class="n">priv</span><span class="o">-&gt;</span><span class="n">dev</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>It supports I2S transfers through <code class="docutils literal notranslate"><span class="pre">read()</span></code> and <code class="docutils literal notranslate"><span class="pre">write()</span></code>. It exists to
+test I2S hardware. It is not a full audio driver and is not suitable for
+production use in its current form.</p>
+</section>
+<section id="hardware-and-driver-caveats">
+<h2>Hardware and Driver Caveats<a class="headerlink" href="#hardware-and-driver-caveats" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Bitrate formula:</strong> bitrate = <code class="docutils literal notranslate"><span class="pre">sample_rate</span> <span class="pre">*</span> <span class="pre">data_width</span></code>.</p></li>
+<li><p><strong>RX/TX coupling:</strong> some drivers tie RX and TX settings together, so
+changing one direction may change the other.</p></li>
+<li><p><strong>Frame-clock-driven rates:</strong> setting the sample rate has no effect if the
+driver has no receiver/transmitter, or if the rate is set by the I2S frame
+clock.</p></li>
+<li><p><strong>Typical limits:</strong> sample rates are usually at least <code class="docutils literal notranslate"><span class="pre">8000</span></code> Hz, and data
+widths are usually <code class="docutils literal notranslate"><span class="pre">8</span></code>, <code class="docutils literal notranslate"><span class="pre">16</span></code> or <code class="docutils literal notranslate"><span class="pre">32</span></code> bits, depending on the hardware.</p></li>
+</ul>
+</section>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Permalink to this heading"></a></h2>
+<p>Enable <code class="docutils literal notranslate"><span class="pre">CONFIG_I2S</span></code> in <code class="docutils literal notranslate"><span class="pre">Kconfig</span></code> to build the I2S interface and the
+definitions in <code class="docutils literal notranslate"><span class="pre">include/nuttx/audio/i2s.h</span></code>.</p>
+</section>
 </section>
 
 
