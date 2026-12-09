@@ -1557,8 +1557,8 @@ the clock ceiling:</p>
 <p>The actual mode also depends on the card. UHS needs a UHS-I card and
 four-bit mode, and SDR104 tunes the sampling clock at initialization.</p>
 <p>The preset enables internal DMA. The relevant settings are:</p>
-<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span>CONFIG_ARMV7R_DCACHE_DISABLE=y
-CONFIG_RZV2H_SDIO_DMA=y
+<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span>CONFIG_ARM_DCACHE_DISABLE=y
+<span class="w"> </span>CONFIG_RZV2H_SDIO_DMA=y
 </pre></div>
 </div>
 <p>DMA needs a flat, single-core build with D-cache disabled during early startup.
@@ -1733,9 +1733,9 @@ a host-controller reset alone may not reset the card session.</p>
 <section id="wp-checks-and-messages">
 <h4>WP checks and messages<a class="headerlink" href="#wp-checks-and-messages" title="Permalink to this heading"></a></h4>
 <p>The preset enables internal DMA and its default staging option:</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>CONFIG_RZV2H_SDIO_DMA=y
-CONFIG_ARMV7R_DCACHE_DISABLE=y
-CONFIG_RZV2H_SDIO_DMA_BOUNCE=y
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span> CONFIG_RZV2H_SDIO_DMA=y
+CONFIG_ARM_DCACHE_DISABLE=y
+ CONFIG_RZV2H_SDIO_DMA_BOUNCE=y
 </pre></div>
 </div>
 <p>DMA requires a flat, single-core build with D-cache disabled during early
@@ -2397,6 +2397,158 @@ final total.</p>
 interface counters during a test.</p>
 </section>
 </section>
+<section id="adc">
+<h2>ADC<a class="headerlink" href="#adc" title="Permalink to this heading"></a></h2>
+<p>The board exposes ADC-E unit 0 as one device, <code class="docutils literal notranslate"><span class="pre">/dev/adc0</span></code>.</p>
+<section id="adc-pin-assignments">
+<h3>ADC Pin Assignments<a class="headerlink" href="#adc-pin-assignments" title="Permalink to this heading"></a></h3>
+<p>The eight dedicated inputs are on J3. The odd pins contain channels 0 through
+3, while the even pins contain channels 4 through 7.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>J3 pin</p></th>
+<th class="head"><p>Signal</p></th>
+<th class="head"><p>Channel/use</p></th>
+<th class="head"><p>J3 pin</p></th>
+<th class="head"><p>Signal</p></th>
+<th class="head"><p>Channel/use</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>+1.8 V (S1.8V)</p></td>
+<td><p>Test supply</p></td>
+<td><p>2</p></td>
+<td><p>GND</p></td>
+<td><p>Test ground</p></td>
+</tr>
+<tr class="row-odd"><td><p>3</p></td>
+<td><p>ANI000</p></td>
+<td><p>0</p></td>
+<td><p>4</p></td>
+<td><p>ANI004</p></td>
+<td><p>4</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>ANI001</p></td>
+<td><p>1</p></td>
+<td><p>6</p></td>
+<td><p>ANI005</p></td>
+<td><p>5</p></td>
+</tr>
+<tr class="row-odd"><td><p>7</p></td>
+<td><p>ANI002</p></td>
+<td><p>2</p></td>
+<td><p>8</p></td>
+<td><p>ANI006</p></td>
+<td><p>6</p></td>
+</tr>
+<tr class="row-even"><td><p>9</p></td>
+<td><p>ANI003</p></td>
+<td><p>3</p></td>
+<td><p>10</p></td>
+<td><p>ANI007</p></td>
+<td><p>7</p></td>
+</tr>
+</tbody>
+</table>
+<p>Keep inputs between GND and <code class="docutils literal notranslate"><span class="pre">ADAVDD18</span></code> (1.8 V); do not apply 3.3 V. The
+maximum signal-source impedance is 1 kohm, including source and parasitic
+resistance.</p>
+<p><strong>Note</strong>: When enabling multiple channels, each channel must be wired as a
+closed circuit. Leaving a channel open (floating) is not recommended, it
+can lead to channel-to-channel crosstalk due to sample-and-hold capacitor.
+If one channel is floating, residual charge from the previously sampled
+channel can influence the measured value and induce noise. Floating inputs
+can introduce errors that may affect other enabled channels, especially
+when scanning multiple channels.</p>
+</section>
+<section id="external-trigger">
+<h3>External trigger<a class="headerlink" href="#external-trigger" title="Permalink to this heading"></a></h3>
+<p>To use a hardware trigger, enable
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_ADC_TRIGGER_EXTERNAL</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_ADC_SCAN_END_INTERRUPT</span></code>. The board assigns ADTRG to P05 on
+J1 pin 17 and configures it as a mode-4 peripheral input with pull-up and
+Schmitt input enabled.</p>
+<p>Connect a 1.8-V-compatible trigger source to P05. After the application calls
+<code class="docutils literal notranslate"><span class="pre">ANIOC_TRIGGER</span></code>, ADC-E waits for a high-to-low transition on ADTRG, performs
+one scan, and delivers the selected channel results through <code class="docutils literal notranslate"><span class="pre">/dev/adc0</span></code>.
+The trigger source must return high before the next scan is armed. Use a clean
+pulse or debounce a mechanical switch in the application or external circuit.</p>
+</section>
+<section id="adc-interrupt-ids">
+<h3>ADC interrupt IDs<a class="headerlink" href="#adc-interrupt-ids" title="Permalink to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Function</p></th>
+<th class="head"><p>Source ID</p></th>
+<th class="head"><p>Destination/configuration</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Group-A scan end</p></td>
+<td><p>INTSEL event 575</p></td>
+<td><p>SEL76 (FSP IRQ 429)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Window A compare</p></td>
+<td><p>Fixed FSP IRQ 246</p></td>
+<td><p>No INTSEL routing</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_ADC_SCAN_END_INTSEL</span></code> selects the Group-A destination.
+For interrupt select routing, values in range 353 - 479 map to SEL0 - SEL126.</p>
+</section>
+<section id="window-mode">
+<h3>Window mode<a class="headerlink" href="#window-mode" title="Permalink to this heading"></a></h3>
+<p>Window A compares every enabled channel against one lower and upper threshold.
+Enable <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_ADC_WINDOW_A</span></code>, select an inside- or outside-window
+condition, and set the 16-bit lower and upper threshold values. Window A
+uses its own fixed interrupt and works with either polling or scan-end
+interrupt delivery. When addition is enabled, set the thresholds for the
+resulting summed ADC value; averaging retains the selected ADC resolution
+range.</p>
+<p>An application can include <code class="docutils literal notranslate"><span class="pre">&lt;arch/chip/adc.h&gt;</span></code> and use
+<code class="docutils literal notranslate"><span class="pre">ANIOC_RZV2H_WINDOW_A_STATUS</span></code> to obtain and clear the pending channel mask
+and event counters.</p>
+</section>
+<section id="configuration-and-use">
+<h3>Configuration and use<a class="headerlink" href="#configuration-and-use" title="Permalink to this heading"></a></h3>
+<p>Start from the board configuration:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>./tools/configure.sh rzv2h-evk:adc
+</pre></div>
+</div>
+<p>Select at least one <code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_ADC0_ANI000</span></code> through
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_ADC0_ANI007</span></code> channel. Kconfig also selects 8- or 12-bit
+resolution, software or external triggering, interrupt or polling completion,
+add/average count, clear-after-read, and optional Window A comparison.
+External triggering requires scan-end interrupt mode. Group B/C, ELC/GPT
+triggers, DMA, and Window B are not implemented.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">CONFIG_ADC_FIFOSIZE=9</span></code> when all eight channels are enabled. The NuttX
+circular FIFO reserves one entry, leaving eight entries for a complete scan.
+Each scan places one <code class="docutils literal notranslate"><span class="pre">adc_msg_s</span></code> in the NuttX ADC FIFO for every
+enabled channel.</p>
+<p>After boot, enabled ADC are registered as /dev/adc0 devices. Verify with:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; ls /dev
+/dev:
+console
+adc0
+null
+zero
+</pre></div>
+</div>
+<p>To use the standard ADC example, enable <code class="docutils literal notranslate"><span class="pre">CONFIG_EXAMPLES_ADC</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_EXAMPLES_ADC_SWTRIG</span></code> so the standard NuttX ADC example issues
+<code class="docutils literal notranslate"><span class="pre">ANIOC_TRIGGER</span></code> before each read.
+From NSH, request 10 scans with:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; adc -n 10
+</pre></div>
+</div>
+<p>Ground and 1.8 V should read near 0 and full scale respectively: 4095 in
+12-bit mode or 255 in 8-bit mode.
+In external-trigger mode, the command waits for an ADTRG event.</p>
+</section>
+</section>
 <section id="bring-up">
 <h2>Bring-up<a class="headerlink" href="#bring-up" title="Permalink to this heading"></a></h2>
 <p>This section describes what has been brought up so far for the CR8_0 core.
@@ -2801,6 +2953,12 @@ three use mode 0 and 8-bit words.  The master devices are registered as
 <code class="docutils literal notranslate"><span class="pre">/dev/spislv2</span></code> and uses a four-word default listen transfer.</p>
 <p>For channel 1 loopback validation, connect <code class="docutils literal notranslate"><span class="pre">PB_1</span></code> to <code class="docutils literal notranslate"><span class="pre">PB_2</span></code> and use the
 documented <code class="docutils literal notranslate"><span class="pre">spi</span> <span class="pre">exch</span> <span class="pre">-b1</span></code> command.</p>
+</section>
+<section id="adc-defconfig">
+<h3>adc defconfig<a class="headerlink" href="#adc-defconfig" title="Permalink to this heading"></a></h3>
+<p>ADC configuration enabling ADC-E unit 0, <code class="docutils literal notranslate"><span class="pre">/dev/adc0</span></code>, scan-end interrupt
+delivery, software triggering, and the standard ADC example. Its FIFO size is
+nine so one full eight-channel scan fits in the upper-half circular buffer.</p>
 </section>
 </section>
 </section>

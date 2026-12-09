@@ -214,6 +214,7 @@
 <li class="toctree-l5"><a class="reference internal" href="#sdhi">SDHI</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#openamp">OpenAMP</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#spi">SPI</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#adc">ADC</a></li>
 </ul>
 </li>
 <li class="toctree-l4"><a class="reference internal" href="#supported-boards">Supported Boards</a><ul>
@@ -378,39 +379,43 @@ core:</p>
 <td><p>Yes</p></td>
 <td><p>Basic operations (config/read/write), no interrupt support</p></td>
 </tr>
-<tr class="row-odd"><td><p>RIIC I2C</p></td>
+<tr class="row-odd"><td><p>ADC</p></td>
+<td><p>Yes</p></td>
+<td><p>ADC-E unit 0 with 8 analog inputs and group-A scans</p></td>
+</tr>
+<tr class="row-even"><td><p>RIIC I2C</p></td>
 <td><p>Yes</p></td>
 <td><p>Interrupt-driven RIIC master on channels 0-8</p></td>
 </tr>
-<tr class="row-even"><td><p>SCI I2C</p></td>
+<tr class="row-odd"><td><p>SCI I2C</p></td>
 <td><p>Yes</p></td>
 <td><p>Interrupt-driven SCI simple I2C master on channels 0-9</p></td>
 </tr>
-<tr class="row-odd"><td><p>SDHI</p></td>
+<tr class="row-even"><td><p>SDHI</p></td>
 <td><p>Yes</p></td>
 <td><p>SD memory on channels 0/1; optional internal DMA and UHS-I</p></td>
 </tr>
-<tr class="row-even"><td><p>PWM</p></td>
+<tr class="row-odd"><td><p>PWM</p></td>
 <td><p>Yes</p></td>
 <td><p>GPT (General PWM Timer) PWM on channels 0-15</p></td>
 </tr>
-<tr class="row-odd"><td><p>CAN</p></td>
+<tr class="row-even"><td><p>CAN</p></td>
 <td><p>Yes</p></td>
 <td><p>CAN-FD on channels 0-5</p></td>
 </tr>
-<tr class="row-even"><td><p>QSPI</p></td>
+<tr class="row-odd"><td><p>QSPI</p></td>
 <td><p>Yes</p></td>
 <td><p>xSPI controller in QSPI mode, manual-command transfers only</p></td>
 </tr>
-<tr class="row-odd"><td><p>RTC</p></td>
+<tr class="row-even"><td><p>RTC</p></td>
 <td><p>Yes</p></td>
 <td><p>Calendar, one-shot alarm, periodic wakeup, system clock.</p></td>
 </tr>
-<tr class="row-even"><td><p>OpenAMP</p></td>
+<tr class="row-odd"><td><p>OpenAMP</p></td>
 <td><p>Yes</p></td>
 <td><p>RPTUN/RPMsg transport using shared memory and MHU-B (Mailbox)</p></td>
 </tr>
-<tr class="row-odd"><td><p>ETHERNET</p></td>
+<tr class="row-even"><td><p>ETHERNET</p></td>
 <td><p>Yes</p></td>
 <td><p>Native GBETH0, KSZ9131 PHY over MDIO</p></td>
 </tr>
@@ -505,23 +510,27 @@ partitioned by module, allocated from the top of the range downward:</p>
 <td><p>32 (tint0-tint31)</p></td>
 <td><p>479-448</p></td>
 </tr>
-<tr class="row-odd"><td><p>SPI</p></td>
+<tr class="row-odd"><td><p>ADC</p></td>
+<td><p>1 (adc0)</p></td>
+<td><p>429</p></td>
+</tr>
+<tr class="row-even"><td><p>SPI</p></td>
 <td><p>3 (spi0-spi2)</p></td>
 <td><p>428-423 (txi/rxi only)</p></td>
 </tr>
-<tr class="row-even"><td><p>RIIC I2C</p></td>
+<tr class="row-odd"><td><p>RIIC I2C</p></td>
 <td><p>9 (riic0-riic8)</p></td>
 <td><p>447-430 (txi/rxi only)</p></td>
 </tr>
-<tr class="row-odd"><td><p>CAN</p></td>
+<tr class="row-even"><td><p>CAN</p></td>
 <td><p>6 (can0-can5)</p></td>
 <td><p>419-400 (gerr/grecc, rec/trx/err)</p></td>
 </tr>
-<tr class="row-even"><td><p>GBETH</p></td>
+<tr class="row-odd"><td><p>GBETH</p></td>
 <td><p>1 (gbeth0)</p></td>
 <td><p>399 (sbd_intr_o)</p></td>
 </tr>
-<tr class="row-odd"><td><p>SDHI</p></td>
+<tr class="row-even"><td><p>SDHI</p></td>
 <td><p>3 (sdhi0-sdhi2)</p></td>
 <td><p>398-396 (OXMN)</p></td>
 </tr>
@@ -760,6 +769,30 @@ and ERI use fixed SPI-B interrupts.</p>
 <p>The RZ/V2H-EVK <code class="docutils literal notranslate"><span class="pre">nsh-spi</span></code> configuration provides SPI1 master loopback and
 SPI0-master-to-SPI2-slave validation.  See the board documentation for wiring
 and commands.</p>
+</section>
+<section id="adc">
+<h3>ADC<a class="headerlink" href="#adc" title="Permalink to this heading"></a></h3>
+<p>The ADC-E driver supports the single RZ/V2H ADC0 unit and provides eight
+dedicated analog inputs, <code class="docutils literal notranslate"><span class="pre">ANI000</span></code> through <code class="docutils literal notranslate"><span class="pre">ANI007</span></code>.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RZV2H_ADC</span></code> enables the ADC-E driver. The following functions are
+currently supported:</p>
+<ul class="simple">
+<li><p>8-bit or 12-bit conversion results</p></li>
+<li><p>Polling or scan-end interrupt</p></li>
+<li><p>Software-triggered group-A scans</p></li>
+<li><p>Asynchronous external <code class="docutils literal notranslate"><span class="pre">ADTRG</span></code> input triggering in interrupt mode</p></li>
+<li><p>Configurable addition or averaging of results</p></li>
+<li><p>Clear-after-read operation</p></li>
+<li><p>Window A comparison and event status</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">ANIOC_TRIGGER</span></code> starts a software-triggered scan or arms the external
+trigger, depending on the selected Kconfig trigger source.
+<code class="docutils literal notranslate"><span class="pre">ANIOC_GET_NCHANNELS</span></code> reports the number of configured inputs. Window A
+builds also provide <code class="docutils literal notranslate"><span class="pre">ANIOC_RZV2H_WINDOW_A_STATUS</span></code>.</p>
+<p>The scan-end request is connected to a programmable INTC SEL line.
+Currently set ADC’s scan-end interrupt-select IRQ number to <code class="docutils literal notranslate"><span class="pre">429</span></code> (SEL76).</p>
+<p>Group-B and group-C scans, GPT/ELC trigger routing, DMA delivery, and Window B
+comparison are not currently supported.</p>
 </section>
 </section>
 <section id="supported-boards">

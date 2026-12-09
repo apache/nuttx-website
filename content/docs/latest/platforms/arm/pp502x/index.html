@@ -303,7 +303,7 @@ the ARM7TDMI support of NuttX is for one core.
 The PP5022C of the iPod Video 5.5G is the part that the port was developed on.</p>
 <section id="supported-features">
 <h2>Supported Features<a class="headerlink" href="#supported-features" title="Permalink to this heading"></a></h2>
-<ul class="simple">
+<ul>
 <li><p>Both banks of the interrupt controller, with the high bank cascaded through
 bit 30 of the normal bank</p></li>
 <li><p>System timer on Timer 1, and <code class="docutils literal notranslate"><span class="pre">up_udelay()</span></code> on the free-running microsecond
@@ -317,11 +317,32 @@ counter</p></li>
 <li><p>GPIO ports A to L: pin function, direction and value, and a handler per
 pin on the three GPIO interrupts. A pin interrupts on a level or on each
 change</p></li>
+<li><p>The I2C controller as a polled master (<code class="docutils literal notranslate"><span class="pre">CONFIG_PP502X_I2C</span></code>), with these
+limits:</p>
+<ul class="simple">
+<li><p>every transfer ends with a stop, so there is no repeated start and
+<code class="docutils literal notranslate"><span class="pre">I2C_M_NOSTOP</span></code> is not honoured;</p></li>
+<li><p>a write, with the <code class="docutils literal notranslate"><span class="pre">I2C_M_NOSTART</span></code> messages that continue it, holds at
+most four bytes;</p></li>
+<li><p>a read is split into transfers of four bytes with a stop between them,
+which reads correctly from a device whose register address advances
+across a stop;</p></li>
+<li><p>the frequency of a message is not used: the driver sets the bus clock
+divider to <code class="docutils literal notranslate"><span class="pre">CONFIG_PP502X_I2C_CLKDIV</span></code>, by default the value that the
+boot code of the iPod Video leaves;</p></li>
+<li><p>zero-length messages and 10-bit addresses are refused.</p></li>
+</ul>
+<p>A transfer that the slave does not acknowledge returns <code class="docutils literal notranslate"><span class="pre">-ENXIO</span></code>. A
+controller that stays busy for a second is reset and the transfer returns
+<code class="docutils literal notranslate"><span class="pre">-ETIMEDOUT</span></code>. On the iPod Video the first transfer after that reset
+returns <code class="docutils literal notranslate"><span class="pre">-ENXIO</span></code> and the next one succeeds, so the caller repeats it.
+The cause is not known.</p>
+</li>
 </ul>
 </section>
 <section id="not-supported">
 <h2>Not Supported<a class="headerlink" href="#not-supported" title="Permalink to this heading"></a></h2>
-<p>I2C, DMA, I2S, the ATA controller, USB, the click wheel interface, the
+<p>DMA, I2S, the ATA controller, USB, the click wheel interface, the
 power management unit, the piezo speaker and the display have no driver. The
 register maps of the blocks that the port does not use are not defined.</p>
 <p>The common ARM7TDMI code selects <code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_DCACHE</span></code> and
