@@ -632,6 +632,56 @@ on any failure.</p>
 </dd></dl>
 
 </section>
+<section id="syslog-itm-device">
+<h3>SYSLOG ITM Device<a class="headerlink" href="#syslog-itm-device" title="Permalink to this heading"></a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_ITM</span></code>, SYSLOG output can go to a stimulus port of
+the CoreSight Instrumentation Trace Macrocell (ITM).  It needs the
+CoreSight ITM driver (<code class="docutils literal notranslate"><span class="pre">CONFIG_CORESIGHT_ITM</span></code>).</p>
+<dl class="c function">
+<dt class="sig sig-object c" id="c.syslog_itm_init">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">syslog_itm_init</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.syslog_itm_init" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Take a stimulus port of the registered ITM device and register it as
+a SYSLOG channel.  Board-specific bring-up logic calls it after the
+ITM device has been registered with <code class="docutils literal notranslate"><span class="pre">itm_register()</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Zero on success; <code class="docutils literal notranslate"><span class="pre">-ENODEV</span></code> if no ITM device is registered or no
+port can be allocated, or the negated errno value returned by
+<code class="docutils literal notranslate"><span class="pre">syslog_channel_register()</span></code>.</p>
+</dd>
+</dl>
+<p>References: <code class="docutils literal notranslate"><span class="pre">drivers/syslog/syslog_itmchannel.c</span></code> and
+<code class="docutils literal notranslate"><span class="pre">include/nuttx/syslog/syslog_itm.h</span></code>.</p>
+</dd></dl>
+
+</section>
+<section id="syslog-network-device">
+<h3>SYSLOG Network Device<a class="headerlink" href="#syslog-network-device" title="Permalink to this heading"></a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_NETDEV</span></code>, SYSLOG output is sent to a remote host as
+UDP datagrams through netpoll, see <a class="reference internal" href="../../networking/syslog.html"><span class="doc">Syslog over NETDEV</span></a>.  The
+network device named by <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_NETDEV_INTF</span></code> (<code class="docutils literal notranslate"><span class="pre">eth0</span></code> by
+default) must be based on the <a class="reference internal" href="../../networking/netdriver.html#netdriver"><span class="std std-ref">Netdev Lowerhalf</span></a>
+interface, and <code class="docutils literal notranslate"><span class="pre">CONFIG_NET_NETPOLL</span></code> must be enabled.  The channel is
+bound to the device when the interface is brought up and drops the
+output written before that.  It counts against
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_MAX_CHANNELS</span></code>, which must be at least 2 when the
+default channel is also enabled.  The IOB debug output
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG_IOB</span></code>) does not go through the SYSLOG channels when this
+channel is enabled: it is written with <code class="docutils literal notranslate"><span class="pre">lowsyslog()</span></code>, which needs
+<code class="docutils literal notranslate"><span class="pre">up_lowputc()</span></code>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_NETDEV_IPADDR</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_NETDEV_MAC</span></code>: the
+destination IP and MAC addresses, broadcast by default.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_NETDEV_PORT</span></code>: the source and destination UDP port,
+6666 by default.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_NETDEV_WORK_DELAY</span></code>: the longest time in milliseconds
+that the output waits in the high priority work queue before it is
+sent, 100 by default.  A SYSLOG flush, or a write that does not fit
+in the packet, sends it at once.</p></li>
+</ul>
+<p>References: <code class="docutils literal notranslate"><span class="pre">drivers/syslog/syslog_netdev.c</span></code> and
+<code class="docutils literal notranslate"><span class="pre">include/nuttx/syslog/syslog_netdev.h</span></code>.</p>
+</section>
 <section id="syslog-ramlog-device">
 <h3>SYSLOG RAMLOG Device<a class="headerlink" href="#syslog-ramlog-device" title="Permalink to this heading"></a></h3>
 <p>The RAMLOG is a standalone feature that can be used to buffer any
@@ -680,6 +730,33 @@ boot, the messages logged before a warm reset can still be read after it.</p>
 <span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">);</span>
 </pre></div>
 </div>
+</section>
+<section id="keeping-old-messages">
+<h3>Keeping old messages<a class="headerlink" href="#keeping-old-messages" title="Permalink to this heading"></a></h3>
+<p>By default a full RAMLOG overwrites its oldest messages.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_PRESERVE_SIZE</span></code> selects the initial mode, and the
+<code class="docutils literal notranslate"><span class="pre">SYSLOGIOC_SETPRESERVE</span></code> ioctl command, whose argument takes the same
+values, changes it at run time:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">-1</span></code> (default): new messages overwrite the oldest ones.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">0</span></code>: a message that does not fit in the free space is dropped.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">N</span></code> greater than 0: up to <code class="docutils literal notranslate"><span class="pre">N</span></code> bytes of the messages already in the
+buffer are protected, and a message that would overwrite them is
+dropped.</p></li>
+</ul>
+<p>In the last two modes a read frees the space it has consumed: the oldest
+valid position of the buffer follows the reader, and the other readers
+continue from there.</p>
+</section>
+<section id="dumping-the-ramlog-on-a-panic">
+<h3>Dumping the RAMLOG on a panic<a class="headerlink" href="#dumping-the-ramlog-on-a-panic" title="Permalink to this heading"></a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_DUMP_ON_PANIC</span></code> the syslog RAMLOG is written to the
+serial console with <code class="docutils literal notranslate"><span class="pre">up_nputs()</span></code> at the <code class="docutils literal notranslate"><span class="pre">PANIC_KERNEL_FINAL</span></code> stage of a
+panic, between <code class="docutils literal notranslate"><span class="pre">RAMLOG</span> <span class="pre">DUMP</span> <span class="pre">BEGIN</span></code> and <code class="docutils literal notranslate"><span class="pre">RAMLOG</span> <span class="pre">DUMP</span> <span class="pre">END</span></code> markers.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_DUMP_ON_PANIC_SIZE</span></code> limits the dump to that many of the
+newest bytes (0 dumps everything).  With <code class="docutils literal notranslate"><span class="pre">CONFIG_BMP</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_DUMP_ON_PANIC_CPUID</span></code> selects the CPU that dumps it (-1, the
+default, lets every CPU dump it).</p>
 </section>
 <section id="ramlog-configuration-options">
 <h3>RAMLOG Configuration options<a class="headerlink" href="#ramlog-configuration-options" title="Permalink to this heading"></a></h3>

@@ -508,6 +508,55 @@ SYSLOG file channel:
   ``drivers/syslog/syslog_device.c``, and
   ``include/nuttx/syslog/syslog.h``.
 
+SYSLOG ITM Device
+-----------------
+
+With ``CONFIG_SYSLOG_ITM``, SYSLOG output can go to a stimulus port of
+the CoreSight Instrumentation Trace Macrocell (ITM).  It needs the
+CoreSight ITM driver (``CONFIG_CORESIGHT_ITM``).
+
+.. c:function:: int syslog_itm_init(void)
+
+  Take a stimulus port of the registered ITM device and register it as
+  a SYSLOG channel.  Board-specific bring-up logic calls it after the
+  ITM device has been registered with ``itm_register()``.
+
+  :return:
+    Zero on success; ``-ENODEV`` if no ITM device is registered or no
+    port can be allocated, or the negated errno value returned by
+    ``syslog_channel_register()``.
+
+  References: ``drivers/syslog/syslog_itmchannel.c`` and
+  ``include/nuttx/syslog/syslog_itm.h``.
+
+SYSLOG Network Device
+---------------------
+
+With ``CONFIG_SYSLOG_NETDEV``, SYSLOG output is sent to a remote host as
+UDP datagrams through netpoll, see :doc:`/os/networking/syslog`.  The
+network device named by ``CONFIG_SYSLOG_NETDEV_INTF`` (``eth0`` by
+default) must be based on the :ref:`Netdev Lowerhalf <netdriver>`
+interface, and ``CONFIG_NET_NETPOLL`` must be enabled.  The channel is
+bound to the device when the interface is brought up and drops the
+output written before that.  It counts against
+``CONFIG_SYSLOG_MAX_CHANNELS``, which must be at least 2 when the
+default channel is also enabled.  The IOB debug output
+(``CONFIG_DEBUG_IOB``) does not go through the SYSLOG channels when this
+channel is enabled: it is written with ``lowsyslog()``, which needs
+``up_lowputc()``.
+
+- ``CONFIG_SYSLOG_NETDEV_IPADDR`` and ``CONFIG_SYSLOG_NETDEV_MAC``: the
+  destination IP and MAC addresses, broadcast by default.
+- ``CONFIG_SYSLOG_NETDEV_PORT``: the source and destination UDP port,
+  6666 by default.
+- ``CONFIG_SYSLOG_NETDEV_WORK_DELAY``: the longest time in milliseconds
+  that the output waits in the high priority work queue before it is
+  sent, 100 by default.  A SYSLOG flush, or a write that does not fit
+  in the packet, sends it at once.
+
+References: ``drivers/syslog/syslog_netdev.c`` and
+``include/nuttx/syslog/syslog_netdev.h``.
+
 SYSLOG RAMLOG Device
 --------------------
 
@@ -563,6 +612,35 @@ boot, the messages logged before a warm reset can still be read after it.
 
    ioctl(fd, SYSLOGIOC_CLEAR, 0);
    close(fd);
+
+Keeping old messages
+--------------------
+
+By default a full RAMLOG overwrites its oldest messages.
+``CONFIG_RAMLOG_PRESERVE_SIZE`` selects the initial mode, and the
+``SYSLOGIOC_SETPRESERVE`` ioctl command, whose argument takes the same
+values, changes it at run time:
+
+-  ``-1`` (default): new messages overwrite the oldest ones.
+-  ``0``: a message that does not fit in the free space is dropped.
+-  ``N`` greater than 0: up to ``N`` bytes of the messages already in the
+   buffer are protected, and a message that would overwrite them is
+   dropped.
+
+In the last two modes a read frees the space it has consumed: the oldest
+valid position of the buffer follows the reader, and the other readers
+continue from there.
+
+Dumping the RAMLOG on a panic
+-----------------------------
+
+With ``CONFIG_RAMLOG_DUMP_ON_PANIC`` the syslog RAMLOG is written to the
+serial console with ``up_nputs()`` at the ``PANIC_KERNEL_FINAL`` stage of a
+panic, between ``RAMLOG DUMP BEGIN`` and ``RAMLOG DUMP END`` markers.
+``CONFIG_RAMLOG_DUMP_ON_PANIC_SIZE`` limits the dump to that many of the
+newest bytes (0 dumps everything).  With ``CONFIG_BMP``,
+``CONFIG_RAMLOG_DUMP_ON_PANIC_CPUID`` selects the CPU that dumps it (-1, the
+default, lets every CPU dump it).
 
 RAMLOG Configuration options
 ----------------------------
