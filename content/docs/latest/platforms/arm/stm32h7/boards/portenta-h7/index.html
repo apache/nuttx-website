@@ -357,7 +357,7 @@ H7 Little Connected)</p></li>
 <tr class="row-odd"><td><p>J1-51</p></td>
 <td><p>N/A</p></td>
 <td><p>CAN1_RX</p></td>
-<td><p>FDCAN1_RX (PH13)</p></td>
+<td><p>FDCAN1_RX (PB8)</p></td>
 <td></td>
 </tr>
 </tbody>
@@ -399,6 +399,74 @@ on the board.</p>
 <p>OpenOCD works with <code class="docutils literal notranslate"><span class="pre">target/stm32h7x_dual_bank.cfg</span></code>.</p>
 </section>
 </section>
+<section id="portenta-machine-control">
+<h2>Portenta Machine Control<a class="headerlink" href="#portenta-machine-control" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_MACHINE_CONTROL</span></code> adds support for the Arduino Portenta
+Machine Control (AKX00032) carrier.  USART1 pins are RS-485 control lines on
+this carrier, use the USB console or the J5 serial port instead.
+The 24 V supply is needed for the carrier I/O.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Function</p></th>
+<th class="head"><p>Device</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Digital outputs 0-7</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/dout0</span></code> - <code class="docutils literal notranslate"><span class="pre">/dev/dout7</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Output fault mode (latch)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/dout_latch</span></code>, <code class="docutils literal notranslate"><span class="pre">/dev/pdout_latch</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Digital inputs 0-7</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/din0</span></code> - <code class="docutils literal notranslate"><span class="pre">/dev/din7</span></code> (TCA6424A)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Programmable DIO 0-11</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/pdout0-11</span></code>, <code class="docutils literal notranslate"><span class="pre">/dev/pdin0-11</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Analog inputs 0-1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/adc0</span></code> (ADC3)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Analog input 2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/adc1</span></code> (ADC1)</p></td>
+</tr>
+<tr class="row-even"><td><p>Analog outputs 0, 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/pwm0</span></code> (TIM1 CH2, CH1)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Analog output 3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/pwm1</span></code> (TIM3 CH2)</p></td>
+</tr>
+<tr class="row-even"><td><p>PT100 probes 0-2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/uorb/sensor_temp0</span></code> - <code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Encoders 0-1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/qe0</span></code>, <code class="docutils literal notranslate"><span class="pre">/dev/qe1</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>CAN</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/dev/can0</span></code> (FDCAN1)</p></td>
+</tr>
+<tr class="row-odd"><td><p>RS-232/RS-422/RS-485 (J5)</p></td>
+<td><p>UART4</p></td>
+</tr>
+<tr class="row-even"><td><p>RTC</p></td>
+<td><p>PCF8563</p></td>
+</tr>
+</tbody>
+</table>
+<p>Notes:</p>
+<ul class="simple">
+<li><p>Analog output 2 (PG7) has only an HRTIM channel and is not supported.</p></li>
+<li><p>The analog input modes (0-10 V, 4-20 mA, NTC), the serial transceiver
+mode and the number of PT100 wires are Kconfig options.  The
+thermocouple converter is not supported.  Temperature channels 0 and 2
+are swapped on rev 2 carriers.</p></li>
+<li><p>The encoders are decoded in software from GPIO interrupts.</p></li>
+<li><p>In RS-232 mode TXD is J5-4 (TXN 485), RXD is J5-5 (RXP 485), ground is
+J5-7.</p></li>
+<li><p>PA13 (SWDIO) is the CAN transceiver standby and PA14 (SWCLK) is digital
+output 7, so the debugger cannot be used with the carrier.</p></li>
+</ul>
+</section>
 <section id="configurations">
 <h2>Configurations<a class="headerlink" href="#configurations" title="Permalink to this heading"></a></h2>
 <p>Each portenta-h7 configuration is maintained in a sub-directory and
@@ -426,6 +494,11 @@ Configuration dedicated for CM7 core.</p>
 <p>Configures the NuttShell (nsh) on CDC/ACM over the USB-C port (OTG HS
 with external ULPI PHY). Press ENTER three times to start the session.
 Syslog goes to RAMLOG, use <code class="docutils literal notranslate"><span class="pre">dmesg</span></code> to read it.
+Configuration dedicated for CM7 core.</p>
+</section>
+<section id="machine-control-cm7">
+<h3>machine_control_cm7<a class="headerlink" href="#machine-control-cm7" title="Permalink to this heading"></a></h3>
+<p>NSH on the USB console with the Portenta Machine Control carrier I/O.
 Configuration dedicated for CM7 core.</p>
 </section>
 </section>
