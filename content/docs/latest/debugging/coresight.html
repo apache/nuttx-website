@@ -321,29 +321,21 @@ up the onboard coresight memory buffer.</p>
 </section>
 <section id="framework-and-implementation">
 <h2>Framework and implementation<a class="headerlink" href="#framework-and-implementation" title="Permalink to this heading"></a></h2>
-<p>The coresight framework provides a central point to represent, configure and
-manage coresight devices on a platform.  Any coresight compliant device can
-register with the framework for as long as they use the right APIs:</p>
+<p>The CoreSight drivers are in <code class="docutils literal notranslate"><span class="pre">drivers/hwtracing/coresight</span></code> and their
+headers in <code class="docutils literal notranslate"><span class="pre">include/nuttx/hwtracing/coresight</span></code>.  They are devices of
+the <a class="reference internal" href="hwtracing.html"><span class="doc">Hwtracing - Hardware Trace Device Framework</span></a> framework, and <code class="docutils literal notranslate"><span class="pre">CONFIG_CORESIGHT</span></code> selects
+<code class="docutils literal notranslate"><span class="pre">CONFIG_HWTRACING</span></code>.  Each driver has a register function that takes
+the <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">hwtracing_desc_s</span></code> of the device, for example:</p>
 <dl class="c function">
-<dt class="sig sig-object c" id="c.coresight_register">
-<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">coresight_register</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">coresight_dev_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">csdev</span></span>, <span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">coresight_desc_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">desc</span></span><span class="sig-paren">)</span><span class="p"><span class="pre">;</span></span><a class="headerlink" href="#c.coresight_register" title="Permalink to this definition"></a><br /></dt>
+<dt class="sig sig-object c" id="c.etb_register">
+<span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">coresight_etb_dev_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">etb_register</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">hwtracing_desc_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">desc</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.etb_register" title="Permalink to this definition"></a><br /></dt>
 <dd></dd></dl>
 
-<dl class="c function">
-<dt class="sig sig-object c" id="c.coresight_unregister">
-<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">coresight_unregister</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">coresight_dev_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">csdev</span></span><span class="sig-paren">)</span><span class="p"><span class="pre">;</span></span><a class="headerlink" href="#c.coresight_unregister" title="Permalink to this definition"></a><br /></dt>
-<dd></dd></dl>
-
-<p><code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">coresight_desc</span> <span class="pre">*desc</span></code> describes the type of current coresight device
-and where it connects to. When all the coresight devices are registered,
-devices through the tracing stream path can be enabled by calling:</p>
-<dl class="c function">
-<dt class="sig sig-object c" id="c.coresight_enable">
-<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">coresight_enable</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">coresight_dev_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">srcdev</span></span>, <span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">coresight_dev_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">destdev</span></span><span class="sig-paren">)</span><span class="p"><span class="pre">;</span></span><a class="headerlink" href="#c.coresight_enable" title="Permalink to this definition"></a><br /></dt>
-<dd></dd></dl>
-
-<p>The <code class="docutils literal notranslate"><span class="pre">coresight_enable</span></code> function will build the path through srcdev and
-destdev according the <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">coresight_desc</span> <span class="pre">*desc</span></code>.</p>
+<p>The others are <code class="docutils literal notranslate"><span class="pre">etm_register()</span></code>, <code class="docutils literal notranslate"><span class="pre">etm4_register()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">funnel_register()</span></code>, <code class="docutils literal notranslate"><span class="pre">itm_register()</span></code>, <code class="docutils literal notranslate"><span class="pre">replicator_register()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">stm_register()</span></code>, <code class="docutils literal notranslate"><span class="pre">tmc_register()</span></code> and <code class="docutils literal notranslate"><span class="pre">tpiu_register()</span></code>.  When
+the devices are registered, <code class="docutils literal notranslate"><span class="pre">hwtracing_enable()</span></code> enables the devices
+on the path from a source to a sink.</p>
 </section>
 </section>
 

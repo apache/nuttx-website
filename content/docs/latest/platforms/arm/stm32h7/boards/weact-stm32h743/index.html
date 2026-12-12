@@ -656,6 +656,64 @@ nsh&gt; ping -c 3 10.0.0.1
 <p>The default regulatory domain is US (<code class="docutils literal notranslate"><span class="pre">CONFIG_IEEE80211_MORSE_COUNTRY</span></code>). It
 can be changed while disconnected with <code class="docutils literal notranslate"><span class="pre">wapi</span> <span class="pre">country</span> <span class="pre">wlan0</span> <span class="pre">AU</span></code>.</p>
 </section>
+<section id="iis3dwb10is">
+<h3>iis3dwb10is<a class="headerlink" href="#iis3dwb10is" title="Permalink to this heading"></a></h3>
+<p>This config registers an ST IIS3DWB10IS vibration sensor on SPI1 as
+<code class="docutils literal notranslate"><span class="pre">/dev/uorb/sensor_accel0</span></code>, for vibration measurements at 2.5 to 80 kHz
+(40 kHz by default). See <a class="reference internal" href="../../../../../os/drivers/special/sensors/iis3dwb10is.html"><span class="doc">IIS3DWB10IS</span></a>
+for the driver.</p>
+<p>The sensor is wired to the P2 header as below:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>IIS3DWB10IS</p></th>
+<th class="head"><p>WeAct H743</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>VDD, VDDIO</p></td>
+<td><p>3V3 (P2-41)</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>GND, GNDIO</p></td>
+<td><p>GND (P2-43)</p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>SPC</p></td>
+<td><p>PA5 (P2-22)</p></td>
+<td><p>SPI1_SCK</p></td>
+</tr>
+<tr class="row-odd"><td><p>SDO</p></td>
+<td><p>PA6 (P2-23)</p></td>
+<td><p>SPI1_MISO</p></td>
+</tr>
+<tr class="row-even"><td><p>SDI</p></td>
+<td><p>PA7 (P2-24)</p></td>
+<td><p>SPI1_MOSI</p></td>
+</tr>
+<tr class="row-odd"><td><p>CS</p></td>
+<td><p>PC4 (P2-25)</p></td>
+<td><p>GPIO chip select</p></td>
+</tr>
+<tr class="row-even"><td><p>INT1</p></td>
+<td><p>PC5 (P2-26)</p></td>
+<td><p>EXTI5, FIFO watermark, active high</p></td>
+</tr>
+</tbody>
+</table>
+<p>For a bare sensor, also connect REFCLK, DBG1 and REG as in Table 1 of the
+datasheet. PA6 is also the pixel clock of the camera connector, and PA7 its
+PWDN line when the solder bridge SB1 is closed, so do not use a camera with
+this config.</p>
+<p>The SPI clock is 18.75 MHz (75 MHz / 4) and the transfers use DMA, through
+a 1280-byte buffer that holds one burst of 128 samples. Keep the SPI wires
+short, with a ground wire next to them.</p>
+<p>The worker thread reads the FIFO on each watermark interrupt. To check the
+sensor, read 10 samples at 40 kHz:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; sensortest -n 10 -i 25 accel0
+</pre></div>
+</div>
+</section>
 </section>
 </section>
 

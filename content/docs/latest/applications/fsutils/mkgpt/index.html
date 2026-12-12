@@ -25,7 +25,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.19: https://docutils.sourceforge.io/" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>mkgpt mkgpt utility &mdash; NuttX latest documentation</title>
+  <title>mkgpt GPT utility &mdash; NuttX latest documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css" />
@@ -159,7 +159,16 @@
 <li class="toctree-l3"><a class="reference internal" href="../ipcfg/index.html"><code class="docutils literal notranslate"><span class="pre">ipcfg</span></code> IP Configuration File Support</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../libtinycbor/index.html"><code class="docutils literal notranslate"><span class="pre">libtinycbor</span></code> TinyCBOR Library (RFC 8949)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../mkfatfs/index.html"><code class="docutils literal notranslate"><span class="pre">mkfatfs</span></code> mkfatfs utility</a></li>
-<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> mkgpt utility</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> GPT utility</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#configuration">Configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#command-syntax">Command syntax</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#size">Size</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#type">Type</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="#examples">Examples</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="../mkmbr/index.html"><code class="docutils literal notranslate"><span class="pre">mkmbr</span></code> mkmbr utility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../mksmartfs/index.html"><code class="docutils literal notranslate"><span class="pre">mksmartfs</span></code> mksmartfs utility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../passwd/index.html"><code class="docutils literal notranslate"><span class="pre">passwd</span></code> - Password file support</a></li>
@@ -204,7 +213,7 @@
       <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="../../index.html">Applications</a></li>
           <li class="breadcrumb-item"><a href="../index.html">File System Utilities</a></li>
-      <li class="breadcrumb-item active"><code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> mkgpt utility</li>
+      <li class="breadcrumb-item active"><code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> GPT utility</li>
       <li class="wy-breadcrumbs-aside">
               <a href="https://github.com/apache/nuttx/blob/master/Documentation/applications/fsutils/mkgpt/index.rst" class="fa fa-github"> Edit on GitHub</a>
       </li>
@@ -214,8 +223,79 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="mkgpt-mkgpt-utility">
-<h1><code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> mkgpt utility<a class="headerlink" href="#mkgpt-mkgpt-utility" title="Permalink to this heading"></a></h1>
+  <section id="mkgpt-gpt-utility">
+<h1><code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> GPT utility<a class="headerlink" href="#mkgpt-gpt-utility" title="Permalink to this heading"></a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> creates or verifies a GUID Partition Table (GPT) on a block
+device or disk image.</p>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Permalink to this heading"></a></h2>
+<p>Enable <code class="docutils literal notranslate"><span class="pre">CONFIG_FSUTILS_MKGPT</span></code> to build the command.  The command depends
+on <code class="docutils literal notranslate"><span class="pre">CONFIG_BCH</span></code> and enables the shared <code class="docutils literal notranslate"><span class="pre">mkgpt</span></code> library.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_FSUTILS_MKGPT_START_LBA</span></code> selects the first LBA available to a
+partition.  Its default value, <code class="docutils literal notranslate"><span class="pre">-1</span></code>, places the first partition immediately
+after the GPT entries.  Set it to a non-negative LBA, such as <code class="docutils literal notranslate"><span class="pre">2048</span></code> for a
+1 MiB offset on a device with 512-byte sectors, when the target layout
+requires a fixed starting point.</p>
+</section>
+<section id="command-syntax">
+<h2>Command syntax<a class="headerlink" href="#command-syntax" title="Permalink to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">write</span></code> to replace the GPT and <code class="docutils literal notranslate"><span class="pre">read</span></code> to verify and display an
+existing GPT:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>mkgpt write &lt;disk&gt; &lt;partition&gt; [&lt;partition&gt; ...]
+mkgpt write &lt;disk&gt; @&lt;file-of-partitions&gt;
+mkgpt read &lt;disk&gt;
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">&lt;disk&gt;</span></code> is the path of the whole-disk block device or a writable disk
+image.  Each partition has this syntax:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>&lt;name&gt;(:|whitespace)&lt;size&gt;[=&lt;type&gt;]
+</pre></div>
+</div>
+<p>The colon and whitespace forms are equivalent.  A file contains one entry
+per line.  Leading and trailing whitespace is ignored, and blank lines and
+lines beginning with <code class="docutils literal notranslate"><span class="pre">#</span></code> are ignored.</p>
+<section id="size">
+<h3>Size<a class="headerlink" href="#size" title="Permalink to this heading"></a></h3>
+<p>An integer without a suffix is in MiB.  The suffixes <code class="docutils literal notranslate"><span class="pre">k</span></code>, <code class="docutils literal notranslate"><span class="pre">M</span></code>, and <code class="docutils literal notranslate"><span class="pre">G</span></code>
+(case-insensitive) select KiB, MiB, and GiB.  Every resulting size must be a
+multiple of 512 bytes.  The exact values <code class="docutils literal notranslate"><span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">-1</span></code> allocate all
+remaining usable space, so such an entry must be last.</p>
+</section>
+<section id="type">
+<h3>Type<a class="headerlink" href="#type" title="Permalink to this heading"></a></h3>
+<p>The default type is Linux data.  An explicit type may be one of:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">efi</span></code> for an EFI system partition</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">linux</span></code> for a Linux data partition</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">swap</span></code> for a Linux swap partition</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> for a Microsoft basic data partition</p></li>
+</ul>
+<p>An empty name, for example <code class="docutils literal notranslate"><span class="pre">:1M</span></code>, reserves space without creating a GPT
+entry.  Partition names must otherwise be unique.</p>
+</section>
+</section>
+<section id="examples">
+<h2>Examples<a class="headerlink" href="#examples" title="Permalink to this heading"></a></h2>
+<p>Create two fixed-size partitions and use the remaining space for <code class="docutils literal notranslate"><span class="pre">userdata</span></code>:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>mkgpt write /dev/mmcsd0 boot_a:64M=linux "metadata 16=data" "userdata -1"
+</pre></div>
+</div>
+<p>The same layout can be stored in <code class="docutils literal notranslate"><span class="pre">partitions.txt</span></code>:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span># name       size       type
+boot_a:64M=linux
+metadata     16=data
+userdata     -1
+</pre></div>
+</div>
+<p>Then write and verify it:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>mkgpt write /dev/mmcsd0 @partitions.txt
+mkgpt read /dev/mmcsd0
+</pre></div>
+</div>
+<p>Writing a GPT changes the on-disk layout but does not recreate partition
+device nodes that are already registered.  Restart the system before using
+partition names from the new layout.</p>
+</section>
 </section>
 
 
