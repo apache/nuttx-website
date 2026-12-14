@@ -180,10 +180,10 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-espressif.html">vendor:espressif (38)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-eswin.html">vendor:eswin (3)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-example.html">vendor:example (1)</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-gigadevice.html">vendor:gigadevice (8)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-gigadevice.html">vendor:gigadevice (10)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-holtek.html">vendor:holtek (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-hpmicro.html">vendor:hpmicro (2)</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-infineon.html">vendor:infineon (7)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-infineon.html">vendor:infineon (8)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-ingenic.html">vendor:ingenic (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-maxim.html">vendor:maxim (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-microchip.html">vendor:microchip (46)</a></li>
@@ -272,7 +272,7 @@ on hardware used an out-of-tree USB CDC ACM driver as the console instead.</p>
 </section>
 <section id="gpio">
 <h2>GPIO<a class="headerlink" href="#gpio" title="Permalink to this heading"></a></h2>
-<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_GPIO</span></code> the board registers three pins:</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_GPIO</span></code> the board registers up to three pins:</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Device</p></th>
@@ -288,7 +288,8 @@ on hardware used an out-of-tree USB CDC ACM driver as the console instead.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/dev/gpio1</span></code></p></td>
 <td><p>output</p></td>
 <td><p>backlight LED switch (port L, pin 7); set low
-when registered</p></td>
+when registered; not registered when the LCD
+driver is enabled</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/dev/gpio2</span></code></p></td>
 <td><p>interrupt</p></td>
@@ -298,8 +299,25 @@ interrupts on each change</p></td>
 </tbody>
 </table>
 <p>The LED switch alone does not light the backlight: the dimmer circuit
-(port B, pin 3 and port D, pin 7) has to be enabled as well, and no code
-in the tree does that yet.</p>
+(port B, pin 3 and port D, pin 7) has to be enabled as well, which the LCD
+driver does.</p>
+</section>
+<section id="lcd">
+<h2>LCD<a class="headerlink" href="#lcd" title="Permalink to this heading"></a></h2>
+<p>The 320x240 panel is driven by a Broadcom BCM2722 video co-processor, whose
+host registers the CPU sees on the external bus from 0x30000000, one per
+64 KiB. With <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD</span></code> the board provides an LCD driver
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_APPLE_IPOD_VIDEO_LCD</span></code>), and with <code class="docutils literal notranslate"><span class="pre">CONFIG_LCD_FRAMEBUFFER</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_FB</span></code> it registers the panel as <code class="docutils literal notranslate"><span class="pre">/dev/fb0</span></code> from
+<code class="docutils literal notranslate"><span class="pre">board_late_initialize()</span></code>. The format is RGB565. The driver keeps a copy of the frame in SDRAM and sends each update to
+the co-processor widened to an even column and an even width, because the
+co-processor takes whole pairs of pixels. The LCD power setting switches the
+backlight on and off at the brightness the dimmer circuit starts at.</p>
+<p>The co-processor has to be powered and running its firmware, and its window on
+the external bus set up, when the driver starts. The boot ROM does this before
+it loads the OS image, and the driver relies on it: it does not load
+co-processor firmware, and it fails with <code class="docutils literal notranslate"><span class="pre">-ENODEV</span></code> when the co-processor is
+not powered or does not answer.</p>
 </section>
 <section id="installing">
 <h2>Installing<a class="headerlink" href="#installing" title="Permalink to this heading"></a></h2>
@@ -371,6 +389,17 @@ and the <code class="docutils literal notranslate"><span class="pre">i2c</span><
 <h3>ostest<a class="headerlink" href="#ostest" title="Permalink to this heading"></a></h3>
 <p>Configures the OS test of <code class="docutils literal notranslate"><span class="pre">apps/testing/ostest</span></code> as the init program. On
 completion the console shows <code class="docutils literal notranslate"><span class="pre">ostest_main:</span> <span class="pre">Exiting</span> <span class="pre">with</span> <span class="pre">status</span> <span class="pre">0</span></code>.</p>
+</section>
+<section id="fb">
+<h3>fb<a class="headerlink" href="#fb" title="Permalink to this heading"></a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">nsh</span></code> configuration with the LCD frame buffer front end and the <code class="docutils literal notranslate"><span class="pre">fb</span></code>
+example of <code class="docutils literal notranslate"><span class="pre">apps/examples/fb</span></code>. <code class="docutils literal notranslate"><span class="pre">fb</span></code> draws six nested rectangles, and
+<code class="docutils literal notranslate"><span class="pre">fb</span> <span class="pre">-p</span> <span class="pre">smpte</span></code> draws seven colour bars. The LCD driver takes the backlight
+LED pin, so <code class="docutils literal notranslate"><span class="pre">/dev/gpio1</span></code> is not registered:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; fb
+nsh&gt; fb -p smpte
+</pre></div>
+</div>
 </section>
 </section>
 </section>
