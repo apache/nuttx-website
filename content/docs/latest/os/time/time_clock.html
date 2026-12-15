@@ -935,15 +935,15 @@ ownership of the timer.</p>
 |                                                      |
 |     +----------------------+                         |
 |     | HRTIMER_COMPLETED    |                         |
-|     |      (private)       |                         |
-|     +----------------------+                         |
-|                |                                     |
-|                | hrtimer_start                       |
-|                |                                     |
-|                |                                     |
-|                v                                     |
-|     +----------------------+                         |
-|     | HRTIMER_PENDING      |---------------------+   |
+| +--&gt;|      (private)       |                         |
+| |   +----------------------+                         |
+| |               |                                    |
+| |hrtimer_cancel |hrtimer_start                       |
+| |               |                                    |
+| |               |                                    |
+| |               v                                    |
+| |   +----------------------+                         |
+| +---| HRTIMER_PENDING      |---------------------+   |
 | +--&gt;|      (shared)        |&lt;---+                |   |
 | |   +----------------------+    |                |   |
 | |            |                  |timer callback  |   |
@@ -956,7 +956,7 @@ ownership of the timer.</p>
 | |   +----------------------+                     |   |
 | |                    |                           |   |
 | |                    |                           |   |
-| |                    |timer return zero          |   |
+| |                    |timer callback return zero |   |
 | |                    |or                         |   |
 | |                    |hrtimer_cancel             |   |
 | |                    |                           |   |
@@ -993,8 +993,8 @@ That is, the hrtimer is not in a pending state, and there exists at least one
 core that is currently executing the hrtimer’s callback function.</p>
 <p><strong>HRTIMER_CANCELED|half_shared</strong>: <cite>hrtimer-&gt;func == NULL</cite> ∧
 <cite>∀c ∈ [0, CPU_SETSIZE), g_hrtimer_running[c] != hrtimer</cite>.
-That is, the hrtimer is not in a pending state, and all cores have lost
-ownership of the hrtimer—meaning they can no longer read from or write to the
+That is, the hrtimer is not in a pending state, and all cores have lost write
+ownership of the hrtimer—meaning they can no longer write to the
 hrtimer—though its callback function may still be in the process of being
 executed.</p>
 <ul class="simple">

@@ -221,16 +221,76 @@ image sensor (<code class="docutils literal notranslate"><span class="pre">imgse
 for the formats and the controls and an image data interface
 (<code class="docutils literal notranslate"><span class="pre">imgdata_register()</span></code>, <code class="docutils literal notranslate"><span class="pre">include/nuttx/video/imgdata.h</span></code>) that writes
 the frames to memory.  <code class="docutils literal notranslate"><span class="pre">V4L2_CID_GAIN</span></code> is the sensor gain in driver
-units, <code class="docutils literal notranslate"><span class="pre">V4L2_CID_EXPOSURE_ABSOLUTE</span></code> the exposure time in 100 us units.</p>
+units, <code class="docutils literal notranslate"><span class="pre">V4L2_CID_ANALOGUE_GAIN</span></code> and <code class="docutils literal notranslate"><span class="pre">V4L2_CID_DIGITAL_GAIN</span></code> linear
+gains in Q16.16 (0x10000 = 1.0), <code class="docutils literal notranslate"><span class="pre">V4L2_CID_EXPOSURE_ABSOLUTE</span></code> the
+exposure time in 100 us units.</p>
+</section>
+<section id="mipi-csi-2-cameras">
+<h2>MIPI CSI-2 cameras<a class="headerlink" href="#mipi-csi-2-cameras" title="Permalink to this heading"></a></h2>
+<p>A raw MIPI CSI-2 sensor gives Bayer or monochrome frames that a receiver
+with an image signal processor (ISP) turns into images, for example the
+STM32N6 DCMIPP.  The two are separate drivers:</p>
+<ul class="simple">
+<li><p>The sensor driver implements <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">imgsensor_ops_s</span></code> and describes
+its modes in <code class="docutils literal notranslate"><span class="pre">mipi_csi_modes</span></code> of <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">imgsensor_s</span></code>.  It is not
+registered with <code class="docutils literal notranslate"><span class="pre">imgsensor_register()</span></code> itself; its init function
+returns the <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">imgsensor_s</span></code> to the board.</p></li>
+<li><p>The board passes the sensor to the receiver, which reads the modes and
+the CSI-2 link of the sensor, registers <code class="docutils literal notranslate"><span class="pre">imgdata</span></code> and its own
+<code class="docutils literal notranslate"><span class="pre">imgsensor</span></code> in front of the raw sensor, and forwards the controls that
+it does not handle itself to the sensor.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_MIPI_CSI</span></code> enables the mode tables, the
+<code class="docutils literal notranslate"><span class="pre">get_mipi_csi_config()</span></code> operation and the helpers of
+<code class="docutils literal notranslate"><span class="pre">include/nuttx/video/csi_sensor.h</span></code> (<code class="docutils literal notranslate"><span class="pre">drivers/video/csi_sensor.c</span></code>).
+The receiver selects it, and <code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_MIPI_CSI_SCALING</span></code> if it can
+downscale: a frame size smaller than a sensor mode is then served from the
+smallest mode that is large enough.  <code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_MIPI_CSI_REGDEBUG</span></code>
+logs every sensor register access.</p>
+<section id="adding-a-mipi-csi-2-sensor-driver">
+<h3>Adding a MIPI CSI-2 sensor driver<a class="headerlink" href="#adding-a-mipi-csi-2-sensor-driver" title="Permalink to this heading"></a></h3>
+<p>See <code class="docutils literal notranslate"><span class="pre">drivers/video/imx335.c</span></code> for a complete example.</p>
+<ol class="arabic simple">
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">drivers/video/&lt;sensor&gt;.c</span></code> and <code class="docutils literal notranslate"><span class="pre">include/nuttx/video/&lt;sensor&gt;.h</span></code>,
+with a Kconfig option that <code class="docutils literal notranslate"><span class="pre">depends</span> <span class="pre">on</span> <span class="pre">VIDEO_MIPI_CSI</span></code> and
+<code class="docutils literal notranslate"><span class="pre">select</span> <span class="pre">I2C</span></code>, and add the file to both <code class="docutils literal notranslate"><span class="pre">Make.defs</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code>.</p></li>
+<li><p>List the modes in a <code class="docutils literal notranslate"><span class="pre">imgsensor_mipi_csi_mode_t</span></code> table: the V4L2
+fourcc that the receiver delivers to memory (for example
+<code class="docutils literal notranslate"><span class="pre">V4L2_PIX_FMT_SRGGB10</span></code>; the wire format is given separately), the
+size and the default frame interval.  Set <code class="docutils literal notranslate"><span class="pre">mipi_csi_modes</span></code> and
+<code class="docutils literal notranslate"><span class="pre">mipi_csi_modes_num</span></code>, and <code class="docutils literal notranslate"><span class="pre">fmtdescs</span></code>, <code class="docutils literal notranslate"><span class="pre">frmsizes</span></code> and
+<code class="docutils literal notranslate"><span class="pre">frmintervals</span></code> for the V4L2 enumeration.</p></li>
+<li><p>In <code class="docutils literal notranslate"><span class="pre">validate_frame_setting()</span></code> and <code class="docutils literal notranslate"><span class="pre">start_capture()</span></code>, pick the mode
+with <code class="docutils literal notranslate"><span class="pre">csi_sensor_find_mode()</span></code> and check the frame interval.  Program
+the sensor with <code class="docutils literal notranslate"><span class="pre">csi_sensor_cci_write_list()</span></code> and the other
+<code class="docutils literal notranslate"><span class="pre">csi_sensor_cci_*()</span></code> helpers (16-bit register addresses, big-endian
+data unless <code class="docutils literal notranslate"><span class="pre">le</span></code> is set in <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">csi_sensor_cci_s</span></code>);
+<code class="docutils literal notranslate"><span class="pre">CSI_SENSOR_REG_DELAY</span></code> in a register table waits <code class="docutils literal notranslate"><span class="pre">val</span></code> ms.</p></li>
+<li><p>Implement <code class="docutils literal notranslate"><span class="pre">get_mipi_csi_config()</span></code>: at least the number of data
+lanes, the line rate per lane in Mbit/s and the CSI-2 data type of a
+mode at a frame interval.  Fill the line and frame timing when known.</p></li>
+<li><p>Implement the controls.  <code class="docutils literal notranslate"><span class="pre">V4L2_CID_EXPOSURE_ABSOLUTE</span></code> and
+<code class="docutils literal notranslate"><span class="pre">V4L2_CID_ANALOGUE_GAIN</span></code> (and <code class="docutils literal notranslate"><span class="pre">V4L2_CID_DIGITAL_GAIN</span></code> if the sensor
+has it) let the automatic exposure of the receiver drive any sensor.</p></li>
+<li><p>Check the chip ID in the init function and return NULL if the sensor
+does not respond.  The board powers the sensor, calls the init function
+and passes the result to the receiver.</p></li>
+</ol>
+</section>
 </section>
 <section id="imx335">
 <h2>imx335<a class="headerlink" href="#imx335" title="Permalink to this heading"></a></h2>
-<p>Sony IMX335 5 MP sensor (<code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_IMX335</span></code>): I2C address 0x1a,
-2592x1944 RAW10 RGGB on two MIPI CSI-2 lanes at 30 frames per second,
-input clock 6, 18, 24, 27 or 74.25 MHz.  It supports
-<code class="docutils literal notranslate"><span class="pre">V4L2_CID_EXPOSURE_ABSOLUTE</span></code> and <code class="docutils literal notranslate"><span class="pre">V4L2_CID_GAIN</span></code> (0.3 dB steps, 0-240
-for 0-72 dB); the initial values are <code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_IMX335_EXPOSURE</span></code> and
-<code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_IMX335_GAIN</span></code>.  It
+<p>Sony IMX335 5 MP sensor (<code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_IMX335</span></code>, needs
+<code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_MIPI_CSI</span></code>): I2C address 0x1a, RAW10 RGGB
+(<code class="docutils literal notranslate"><span class="pre">V4L2_PIX_FMT_SRGGB10</span></code>) on two MIPI CSI-2 lanes, input clock 6, 18,
+24, 27 or 74.25 MHz.  The modes are 2592x1944 at 25 or 30 frames per
+second and 2/2 binned 1296x972 at 25, 30, 50 or 60 frames per second.  It
+supports <code class="docutils literal notranslate"><span class="pre">V4L2_CID_EXPOSURE_ABSOLUTE</span></code>, <code class="docutils literal notranslate"><span class="pre">V4L2_CID_GAIN</span></code> (0.3 dB steps,
+0-240 for 0-72 dB) and <code class="docutils literal notranslate"><span class="pre">V4L2_CID_ANALOGUE_GAIN</span></code> and
+<code class="docutils literal notranslate"><span class="pre">V4L2_CID_DIGITAL_GAIN</span></code>; the sensor has one gain, of which the part
+above 30 dB is digital.  The initial values are
+<code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_IMX335_EXPOSURE</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_VIDEO_IMX335_GAIN</span></code>.  It
 needs a capture interface with an image signal processor.</p>
 </section>
 <section id="max7456">
