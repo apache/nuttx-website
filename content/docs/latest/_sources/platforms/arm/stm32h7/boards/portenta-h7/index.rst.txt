@@ -131,6 +131,74 @@ Notes:
 * PA13 (SWDIO) is the CAN transceiver standby and PA14 (SWCLK) is digital
   output 7, so the debugger cannot be used with the carrier.
 
+SDRAM
+=====
+
+The 8 MB SDRAM is on FMC SDRAM bank 1 (0xc0000000) with a 50 MHz clock.
+With ``CONFIG_STM32_FMC`` and ``CONFIG_ARM_MPU`` it is mapped as normal
+memory and added to the heap (one more ``CONFIG_MM_REGIONS``).
+
+QSPI flash
+==========
+
+The 16 MB MX25L12833F is on QUADSPI bank 1 and registered as the MTD device
+``/dev/mx25`` (``CONFIG_MTD_MX25RXX`` with ``CONFIG_MX25RXX_LXX``).
+
+Battery
+=======
+
+The PF1550 charger and the MAX17262 fuel gauge on I2C1 are registered as
+``/dev/charge0`` (``CONFIG_PF1550``) and ``/dev/batt0``
+(``CONFIG_MAX1726X``). The battery parameters loaded into the gauge after
+its reset are set with ``CONFIG_PORTENTAH7_BATTERY_CAPACITY``,
+``CONFIG_PORTENTAH7_BATTERY_ICHGTERM`` and
+``CONFIG_PORTENTAH7_BATTERY_VEMPTY``.
+
+Secure element
+==============
+
+The ATECC608 on I2C1 is registered as ``/dev/atecc608``
+(``CONFIG_DEV_ATECC608``).
+
+Wi-Fi
+=====
+
+The Murata 1DX (CYW4343W) is on SDMMC1, WL_REG_ON is PJ1.  It is driven by
+the ``bcm43xxx`` FullMAC driver (``CONFIG_IEEE80211_BROADCOM_BCM43438``).
+The module has no pull-ups on the SDIO lines, so
+``CONFIG_SDMMC1_SDIO_PULLUP`` is required.
+
+The firmware is not part of NuttX.  Get ``4343WA1.bin`` and
+``4343WA1.clm_blob`` from the Infineon Wi-Fi Host Driver repository
+(Permissive Binary License) and set their absolute paths in
+``CONFIG_PORTENTAH7_WLAN_FIRMWARE`` and ``CONFIG_PORTENTAH7_WLAN_CLM``.
+Usage::
+
+  nsh> ifup wlan0
+  nsh> wapi scan wlan0
+  nsh> wapi mode wlan0 2
+  nsh> wapi psk wlan0 <passphrase> 3 2
+  nsh> wapi essid wlan0 <ssid> 1
+  nsh> renew wlan0
+
+Bluetooth
+=========
+
+The Murata 1DX Bluetooth is on UART7 (PA15/PF6/PF8/PF9 with RTS/CTS),
+BT_REG_ON is PJ12.  ``CONFIG_BLUETOOTH_BCM4343X`` loads the patch file and
+registers ``bnep0``.  ``CONFIG_PORTENTAH7_BT_UART`` selects the UART7 device
+(``/dev/ttyS1`` by default).
+
+The patch file is not part of NuttX.  Get
+``BCM43430A1_001.002.009.0159.0528.1DX.hcd`` from the Murata
+``cyw-bt-patch`` repository (Cypress license) and set its absolute path in
+``CONFIG_PORTENTAH7_BT_FIRMWARE``.  Usage::
+
+  nsh> bt bnep0 info
+  nsh> bt bnep0 scan start
+  nsh> bt bnep0 scan stop
+  nsh> bt bnep0 scan get
+
 Configurations
 ==============
 
@@ -168,5 +236,6 @@ Configuration dedicated for CM7 core.
 machine_control_cm7
 -------------------
 
-NSH on the USB console with the Portenta Machine Control carrier I/O.
+NSH on the USB console with the Portenta Machine Control carrier I/O,
+Ethernet, Wi-Fi and Bluetooth.
 Configuration dedicated for CM7 core.

@@ -163,6 +163,11 @@
 <li class="toctree-l5"><a class="reference internal" href="#overview">Overview</a></li>
 </ul>
 </li>
+<li class="toctree-l4"><a class="reference internal" href="#risc-v-zicfilp-control-flow-integrity-extension">RISC-V Zicfilp Control Flow Integrity Extension</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#zicfilp-overview">Zicfilp Overview</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#risc-v-zicfiss-shadow-stack">RISC-V Zicfiss (Shadow Stack)</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../eic7700x/index.html">ESWIN EIC7700X</a></li>
@@ -368,6 +373,351 @@ driver code.</p>
 <li><p>NuttX RISC-V Architecture Documentation</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">arch/risc-v/include/irq.h</span></code> - Core interrupt handling definitions</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">arch/risc-v/src/common/riscv_exception_common.S</span></code> - Assembly interrupt handling</p></li>
+</ul>
+</section>
+</section>
+</section>
+<section id="risc-v-zicfilp-control-flow-integrity-extension">
+<h2>RISC-V Zicfilp Control Flow Integrity Extension<a class="headerlink" href="#risc-v-zicfilp-control-flow-integrity-extension" title="Permalink to this heading"></a></h2>
+<section id="zicfilp-overview">
+<h3>Zicfilp Overview<a class="headerlink" href="#zicfilp-overview" title="Permalink to this heading"></a></h3>
+<p>The RISC-V Zicfilp (Control Flow Integrity for Indirect Branches) extension provides
+hardware support for control flow integrity by implementing branch protection mechanisms.
+This extension helps protect against Return-Oriented Programming (ROP) and Jump-Oriented
+Programming (JOP) attacks by adding hardware checks for indirect branch targets.</p>
+<section id="zicfilp-extension-basics">
+<h4>Zicfilp Extension Basics<a class="headerlink" href="#zicfilp-extension-basics" title="Permalink to this heading"></a></h4>
+<p>The Zicfilp extension provides:</p>
+<ol class="arabic simple">
+<li><p><strong>Hardware CFI Support</strong>: Hardware-based control flow integrity checks for indirect branches</p></li>
+<li><p><strong>Branch Protection</strong>: Protection against code-reuse attacks (ROP/JOP)</p></li>
+<li><p><strong>Compiler Integration</strong>: Works with compiler-generated CFI instrumentation</p></li>
+<li><p><strong>Performance</strong>: Hardware implementation provides better performance than software-only solutions</p></li>
+</ol>
+</section>
+<section id="zicfilp-configuration">
+<h4>Zicfilp Configuration<a class="headerlink" href="#zicfilp-configuration" title="Permalink to this heading"></a></h4>
+<section id="chip-configuration-requirement">
+<h5>Chip Configuration Requirement<a class="headerlink" href="#chip-configuration-requirement" title="Permalink to this heading"></a></h5>
+<p><strong>IMPORTANT</strong>: The <code class="docutils literal notranslate"><span class="pre">ARCH_RV_ISA_ZICFILP</span></code> option must be selected by the chip
+configuration and should not be manually enabled by users. This ensures that
+the extension is only activated on hardware that actually supports it.</p>
+<p>To enable Zicfilp extension support in your custom RISC-V chip:</p>
+<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span><span class="k">config</span><span class="w"> </span>ARCH_CHIP_MYCUSTOM_CHIP
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">"My Custom RISC-V Chip with Zicfilp"</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV32<span class="w">  </span><span class="c1"># or ARCH_RV64</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_M
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_A
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_C
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_ZICFILP<span class="w">  </span><span class="c1"># Select this only if hardware supports it</span>
+<span class="w">    </span><span class="k">---help---</span>
+<span class="w">      </span>My<span class="w"> </span>custom<span class="w"> </span>RISC-V<span class="w"> </span>chip<span class="w"> </span>with<span class="w"> </span>Zicfilp<span class="w"> </span>CFI<span class="w"> </span>support
+</pre></div>
+</div>
+</section>
+<section id="zicfilp-kconfig-configuration">
+<h5>Zicfilp Kconfig Configuration<a class="headerlink" href="#zicfilp-kconfig-configuration" title="Permalink to this heading"></a></h5>
+<p>The actual Kconfig definition is:</p>
+<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span><span class="k">config</span><span class="w"> </span>ARCH_RV_ISA_ZICFILP
+<span class="w">    </span><span class="nb">bool</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>n
+<span class="w">    </span><span class="k">---help---</span>
+<span class="w">      </span>Enable<span class="w"> </span>support<span class="w"> </span>for<span class="w"> </span>the<span class="w"> </span>RISC-V<span class="w"> </span>Zicfilp<span class="w"> </span><span class="p">(</span>Control<span class="w"> </span>Flow<span class="w"> </span>Integrity<span class="w"> </span>for<span class="w"> </span>Indirect<span class="w"> </span>Branches)
+<span class="w">      </span>extension.<span class="w"> </span>This<span class="w"> </span>extension<span class="w"> </span>provides<span class="w"> </span>hardware<span class="w"> </span>support<span class="w"> </span>for<span class="w"> </span>control<span class="w"> </span>flow<span class="w"> </span>integrity
+<span class="w">      </span>by<span class="w"> </span>implementing<span class="w"> </span>branch<span class="w"> </span>protection<span class="w"> </span>mechanisms.<span class="w"> </span>When<span class="w"> </span>enabled,<span class="w"> </span>the<span class="w"> </span>compiler<span class="w"> </span>will
+<span class="w">      </span>generate<span class="w"> </span>code<span class="w"> </span>with<span class="w"> </span>control<span class="w"> </span>flow<span class="w"> </span>protection<span class="w"> </span>for<span class="w"> </span>indirect<span class="w"> </span>branches.
+
+<span class="w">      </span>NOTE:<span class="w"> </span>This<span class="w"> </span><span class="k">option</span><span class="w"> </span>should<span class="w"> </span>not<span class="w"> </span>be<span class="w"> </span>manually<span class="w"> </span>enabled.<span class="w"> </span>It<span class="w"> </span>must<span class="w"> </span>be<span class="w"> </span>selected<span class="w"> </span>by
+<span class="w">      </span>the<span class="w"> </span>chip<span class="w"> </span>configuration<span class="w"> </span>to<span class="w"> </span>ensure<span class="w"> </span>proper<span class="w"> </span>hardware<span class="w"> </span>support.
+</pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><strong>Do not manually enable this option</strong> through menuconfig or defconfig unless you are
+creating a custom chip configuration. The chip configuration should select this option
+based on actual hardware capabilities.</p>
+</div>
+</section>
+<section id="valid-configuration-methods">
+<h5>Valid Configuration Methods<a class="headerlink" href="#valid-configuration-methods" title="Permalink to this heading"></a></h5>
+<ol class="arabic simple">
+<li><p><strong>Chip Configuration</strong> (Recommended): Add <code class="docutils literal notranslate"><span class="pre">select</span> <span class="pre">ARCH_RV_ISA_ZICFILP</span></code> to your chip’s Kconfig</p></li>
+<li><p><strong>Custom Board</strong> (Advanced): Only if creating a custom chip configuration that supports Zicfilp</p></li>
+</ol>
+</section>
+<section id="invalid-configuration-methods">
+<h5>Invalid Configuration Methods<a class="headerlink" href="#invalid-configuration-methods" title="Permalink to this heading"></a></h5>
+<p>These methods should be avoided:</p>
+<ol class="arabic simple">
+<li><p><strong>menuconfig</strong>: Manual selection through the menu system</p></li>
+<li><p><strong>defconfig</strong>: Direct addition of <code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_RV_ISA_ZICFILP=y</span></code></p></li>
+</ol>
+<p>The above methods bypass hardware capability checks and may result in CFI instructions
+being generated for hardware that doesn’t support them.</p>
+</section>
+</section>
+<section id="zicfilp-compiler-support">
+<h4>Zicfilp Compiler Support<a class="headerlink" href="#zicfilp-compiler-support" title="Permalink to this heading"></a></h4>
+<p>When <code class="docutils literal notranslate"><span class="pre">ARCH_RV_ISA_ZICFILP</span></code> is enabled, the build system automatically:</p>
+<ol class="arabic">
+<li><p><strong>ISA String</strong>: Adds <code class="docutils literal notranslate"><span class="pre">_zicfilp</span></code> to the <code class="docutils literal notranslate"><span class="pre">-march</span></code> compiler flag</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Example: rv64imac becomes rv64imac_zicfilp</span>
+-march<span class="o">=</span>rv64imac_zicfilp
+</pre></div>
+</div>
+</li>
+<li><p><strong>CFI Protection</strong>: Adds <code class="docutils literal notranslate"><span class="pre">-fcf-protection=branch</span></code> compiler flag for branch protection</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Compiler flags</span>
+-fcf-protection<span class="o">=</span>branch
+</pre></div>
+</div>
+</li>
+</ol>
+</section>
+<section id="zicfilp-implementation-details">
+<h4>Zicfilp Implementation Details<a class="headerlink" href="#zicfilp-implementation-details" title="Permalink to this heading"></a></h4>
+<section id="zicfilp-hardware-requirements">
+<h5>Zicfilp Hardware Requirements<a class="headerlink" href="#zicfilp-hardware-requirements" title="Permalink to this heading"></a></h5>
+<p>To use this feature, your RISC-V implementation must:</p>
+<ul class="simple">
+<li><p>Support the Zicfilp extension in hardware</p></li>
+<li><p>Implement the required CFI instructions and checks</p></li>
+<li><p>Support the necessary CSRs for CFI configuration</p></li>
+</ul>
+</section>
+<section id="toolchain-requirements">
+<h5>Toolchain Requirements<a class="headerlink" href="#toolchain-requirements" title="Permalink to this heading"></a></h5>
+<ul class="simple">
+<li><p><strong>GCC</strong>: Version that supports Zicfilp extension and <code class="docutils literal notranslate"><span class="pre">-fcf-protection=branch</span></code></p></li>
+<li><p><strong>Clang</strong>: Version that supports Zicfilp extension</p></li>
+<li><p><strong>Binutils</strong>: Version that can assemble Zicfilp instructions</p></li>
+</ul>
+</section>
+<section id="zicfilp-runtime-behavior">
+<h5>Zicfilp Runtime Behavior<a class="headerlink" href="#zicfilp-runtime-behavior" title="Permalink to this heading"></a></h5>
+<p>When CFI is not enabled or supported at runtime, CFI-related instructions will be
+treated as NOPs (no operation):</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>CFI Instruction Behavior</strong>: If the Zicfilp extension is not enabled in hardware
+or runtime configuration, CFI-related instructions inserted by the compiler will
+execute as NOP instructions. This provides backward compatibility but offers no
+protection.</p>
+</div>
+</section>
+</section>
+<section id="zicfilp-integration-example">
+<h4>Zicfilp Integration Example<a class="headerlink" href="#zicfilp-integration-example" title="Permalink to this heading"></a></h4>
+<p>For a custom RISC-V chip with Zicfilp support:</p>
+<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span><span class="k">config</span><span class="w"> </span>ARCH_CHIP_MYCUSTOM_CHIP
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">"My Custom RISC-V Chip with CFI"</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV64
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_M
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_A
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_C
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_ZICFILP<span class="w">  </span><span class="c1"># Select only if hardware supports Zicfilp</span>
+<span class="w">    </span><span class="k">---help---</span>
+<span class="w">      </span>My<span class="w"> </span>custom<span class="w"> </span>RISC-V<span class="w"> </span>chip<span class="w"> </span>with<span class="w"> </span>Zicfilp<span class="w"> </span>CFI<span class="w"> </span>support
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Hardware Verification Required</strong>: Only select <code class="docutils literal notranslate"><span class="pre">ARCH_RV_ISA_ZICFILP</span></code> if your
+chip actually implements the Zicfilp extension in hardware. Selecting this option
+for chips without hardware support will generate CFI instructions that execute
+as NOPs, providing no security benefit.</p>
+</div>
+</section>
+<section id="zicfilp-debugging-and-verification">
+<h4>Zicfilp Debugging and Verification<a class="headerlink" href="#zicfilp-debugging-and-verification" title="Permalink to this heading"></a></h4>
+<p>To verify Zicfilp is properly enabled:</p>
+<ol class="arabic simple">
+<li><p><strong>Check compiler flags</strong>: Verify <code class="docutils literal notranslate"><span class="pre">-march</span></code> includes <code class="docutils literal notranslate"><span class="pre">_zicfilp</span></code> and <code class="docutils literal notranslate"><span class="pre">-fcf-protection=branch</span></code> is present</p></li>
+<li><p><strong>Disassemble code</strong>: Look for CFI-related instructions in generated code</p></li>
+<li><p><strong>Runtime testing</strong>: Test with CFI violations to ensure protection is active</p></li>
+</ol>
+</section>
+<section id="zicfilp-references">
+<h4>Zicfilp References<a class="headerlink" href="#zicfilp-references" title="Permalink to this heading"></a></h4>
+<ul class="simple">
+<li><p>RISC-V Zicfilp Extension Specification</p></li>
+<li><p>GCC Control Flow Protection Documentation</p></li>
+</ul>
+</section>
+</section>
+<section id="risc-v-zicfiss-shadow-stack">
+<h3>RISC-V Zicfiss (Shadow Stack)<a class="headerlink" href="#risc-v-zicfiss-shadow-stack" title="Permalink to this heading"></a></h3>
+<p>The RISC-V Zicfiss extension provides hardware support for shadow stack functionality,
+which is used to protect against Return-Oriented Programming (ROP) attacks and other
+control flow hijacking techniques. This extension maintains a separate stack for
+return addresses, providing enhanced security for function calls and returns.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Shadow Stack Protection</strong>: The Zicfiss extension implements a shadow stack
+mechanism that maintains return addresses separately from the main stack. This
+provides protection against stack-based attacks that attempt to modify return
+addresses.</p>
+</div>
+<section id="zicfiss-configuration">
+<h4>Zicfiss Configuration<a class="headerlink" href="#zicfiss-configuration" title="Permalink to this heading"></a></h4>
+<p>To enable Zicfiss support in NuttX, you need to configure both the ISA extension
+and the shadow stack functionality:</p>
+<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span><span class="k">config</span><span class="w"> </span>ARCH_RV_ISA_ZICFISS
+<span class="w">    </span><span class="nb">bool</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>n
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_HAVE_HW_SHADOWSTACK
+<span class="w">    </span><span class="k">---help---</span>
+<span class="w">      </span>Enable<span class="w"> </span>support<span class="w"> </span>for<span class="w"> </span>the<span class="w"> </span>RISC-V<span class="w"> </span>Zicfiss<span class="w"> </span><span class="p">(</span>Control<span class="w"> </span>Flow<span class="w"> </span>Integrity<span class="w"> </span>Shadow<span class="w"> </span>Stack)
+<span class="w">      </span>extension.<span class="w"> </span>This<span class="w"> </span>extension<span class="w"> </span>provides<span class="w"> </span>hardware<span class="w"> </span>support<span class="w"> </span>for<span class="w"> </span>control<span class="w"> </span>flow<span class="w"> </span>integrity
+<span class="w">      </span>by<span class="w"> </span>implementing<span class="w"> </span>shadow<span class="w"> </span>stack<span class="w"> </span>mechanisms<span class="w"> </span>to<span class="w"> </span>protect<span class="w"> </span>against<span class="w"> </span>return-oriented
+<span class="w">      </span>programming<span class="w"> </span><span class="p">(</span>ROP)<span class="w"> </span>attacks.
+
+<span class="k">config</span><span class="w"> </span>ARCH_HW_SHADOW_STACK
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">"Enable Hardware Shadow Stack support"</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>n
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ARCH_HAVE_HW_SHADOWSTACK
+<span class="w">    </span><span class="k">---help---</span>
+<span class="w">      </span>Enable<span class="w"> </span>hardware<span class="w"> </span>assisted<span class="w"> </span>shadow<span class="w"> </span>stack<span class="w"> </span>support.
+</pre></div>
+</div>
+</section>
+<section id="zicfiss-compiler-support">
+<h4>Zicfiss Compiler Support<a class="headerlink" href="#zicfiss-compiler-support" title="Permalink to this heading"></a></h4>
+<p>When Zicfiss is enabled, the toolchain will:</p>
+<ol class="arabic">
+<li><p><strong>Include Zicfiss in march</strong>: The <code class="docutils literal notranslate"><span class="pre">_zicfiss</span></code> extension is added to the <code class="docutils literal notranslate"><span class="pre">-march</span></code> flag</p></li>
+<li><p><strong>Generate shadow stack instructions</strong>: The compiler generates appropriate shadow stack management code</p></li>
+<li><p><strong>CFI Protection</strong>: Adds <code class="docutils literal notranslate"><span class="pre">-fcf-protection=return</span></code> compiler flag for return address protection</p></li>
+<li><p><strong>Runtime support</strong>: The system provides shadow stack allocation and management</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Compiler flags when shadow stack is enabled</span>
+-march<span class="o">=</span>rv64imac_zicfiss
+-fcf-protection<span class="o">=</span><span class="k">return</span>
+</pre></div>
+</div>
+</li>
+</ol>
+</section>
+<section id="shadow-stack-implementation">
+<h4>Shadow Stack Implementation<a class="headerlink" href="#shadow-stack-implementation" title="Permalink to this heading"></a></h4>
+<p>NuttX implements shadow stack support with the following features:</p>
+<p><strong>Memory Management</strong>:</p>
+<ul class="simple">
+<li><p><strong>Allocation</strong>: Shadow stacks are allocated for each thread (typically half the size of the main stack)</p></li>
+<li><p><strong>Alignment</strong>: Shadow stacks are aligned to 16-byte boundaries as required by RISC-V</p></li>
+<li><p><strong>Deallocation</strong>: Shadow stacks are automatically freed when threads terminate</p></li>
+</ul>
+<p><strong>Thread Context</strong>:</p>
+<ul class="simple">
+<li><p><strong>SSP Register</strong>: The Shadow Stack Pointer (SSP) is saved and restored during context switches</p></li>
+<li><p><strong>TCB Integration</strong>: Shadow stack pointers are stored in the thread control block (TCB)</p></li>
+<li><p><strong>Initialization</strong>: Shadow stacks are initialized when threads are created</p></li>
+</ul>
+<p><strong>Interrupt Handling</strong>:</p>
+<ul class="simple">
+<li><p><strong>Context Save/Restore</strong>: The SSP register is saved and restored during interrupt processing</p></li>
+<li><p><strong>Exception Handling</strong>: Shadow stack state is maintained across exceptions</p></li>
+</ul>
+</section>
+<section id="zicfiss-hardware-requirements">
+<h4>Zicfiss Hardware Requirements<a class="headerlink" href="#zicfiss-hardware-requirements" title="Permalink to this heading"></a></h4>
+<p>The Zicfiss extension requires:</p>
+<ol class="arabic simple">
+<li><p><strong>Hardware Support</strong>: The RISC-V core must implement the Zicfiss extension</p></li>
+<li><p><strong>CSR Support</strong>: Access to the Shadow Stack Pointer (SSP) control and status register</p></li>
+<li><p><strong>Memory Protection</strong>: Proper memory management for shadow stack regions</p></li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><strong>Hardware Dependency</strong>: Only select <code class="docutils literal notranslate"><span class="pre">ARCH_RV_ISA_ZICFISS</span></code> if your RISC-V
+implementation actually supports the Zicfiss extension in hardware. Enabling
+this option on hardware without Zicfiss support may result in undefined behavior.</p>
+</div>
+</section>
+<section id="privilege-levels">
+<h4>Privilege Levels<a class="headerlink" href="#privilege-levels" title="Permalink to this heading"></a></h4>
+<p>Similar to Zicfilp, Zicfiss behavior depends on the privilege level:</p>
+<ul class="simple">
+<li><p><strong>Machine Mode (M-mode)</strong>: Shadow stack support depends on the specific implementation</p></li>
+<li><p><strong>Supervisor Mode (S-mode)</strong>: Standard Zicfiss functionality should work as specified</p></li>
+<li><p><strong>User Mode (U-mode)</strong>: Full shadow stack protection is available</p></li>
+</ul>
+<p>For NuttX deployments:</p>
+<ul class="simple">
+<li><p><strong>Flat/Protected Mode</strong>: Running in M-mode, shadow stack support may be implementation-specific</p></li>
+<li><p><strong>Kernel Mode</strong>: Running in S-mode, standard Zicfiss should work as specified</p></li>
+</ul>
+</section>
+<section id="zicfiss-runtime-behavior">
+<h4>Zicfiss Runtime Behavior<a class="headerlink" href="#zicfiss-runtime-behavior" title="Permalink to this heading"></a></h4>
+<p>When shadow stack is enabled:</p>
+<ol class="arabic simple">
+<li><p><strong>Function Calls</strong>: Return addresses are pushed to both the main stack and shadow stack</p></li>
+<li><p><strong>Function Returns</strong>: Return addresses are verified against the shadow stack</p></li>
+<li><p><strong>Mismatch Detection</strong>: Hardware detects mismatches between main and shadow stack return addresses</p></li>
+<li><p><strong>Exception Generation</strong>: Control flow violations trigger exceptions</p></li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Backward Compatibility</strong>: If the Zicfiss extension is not enabled in hardware,
+shadow stack instructions will be treated as NOPs, providing backward compatibility
+but no security protection.</p>
+</div>
+</section>
+<section id="memory-overhead">
+<h4>Memory Overhead<a class="headerlink" href="#memory-overhead" title="Permalink to this heading"></a></h4>
+<p>Shadow stack implementation adds memory overhead:</p>
+<ul class="simple">
+<li><p><strong>Per-thread overhead</strong>: Each thread requires an additional shadow stack (typically 50% of main stack size)</p></li>
+<li><p><strong>Kernel overhead</strong>: Additional memory for shadow stack management structures</p></li>
+<li><p><strong>Runtime overhead</strong>: Minimal performance impact from shadow stack operations</p></li>
+</ul>
+</section>
+<section id="zicfiss-integration-example">
+<h4>Zicfiss Integration Example<a class="headerlink" href="#zicfiss-integration-example" title="Permalink to this heading"></a></h4>
+<p>For a custom RISC-V chip with Zicfiss support:</p>
+<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span><span class="k">config</span><span class="w"> </span>ARCH_CHIP_MYCUSTOM_SECURE_CHIP
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">"My Custom RISC-V Chip with Shadow Stack"</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV64
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_M
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_A
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_C
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_ISA_ZICFISS<span class="w">     </span><span class="c1"># Select only if hardware supports Zicfiss</span>
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>ARCH_RV_SHADOW_STACK<span class="w">    </span><span class="c1"># Enable shadow stack functionality</span>
+<span class="w">    </span><span class="k">---help---</span>
+<span class="w">      </span>My<span class="w"> </span>custom<span class="w"> </span>RISC-V<span class="w"> </span>chip<span class="w"> </span>with<span class="w"> </span>Zicfiss<span class="w"> </span>shadow<span class="w"> </span>stack<span class="w"> </span>support
+</pre></div>
+</div>
+</section>
+<section id="zicfiss-debugging-and-verification">
+<h4>Zicfiss Debugging and Verification<a class="headerlink" href="#zicfiss-debugging-and-verification" title="Permalink to this heading"></a></h4>
+<p>To verify Zicfiss is properly enabled:</p>
+<ol class="arabic simple">
+<li><p><strong>Check compiler flags</strong>: Verify <code class="docutils literal notranslate"><span class="pre">-march</span></code> includes <code class="docutils literal notranslate"><span class="pre">_zicfiss</span></code> and <code class="docutils literal notranslate"><span class="pre">-fcf-protection=return</span></code> is present</p></li>
+<li><p><strong>Inspect shadow stack allocation</strong>: Monitor shadow stack memory usage</p></li>
+<li><p><strong>Test protection</strong>: Use test cases that attempt ROP attacks</p></li>
+<li><p><strong>Verify CSR access</strong>: Ensure SSP register is accessible and functional</p></li>
+</ol>
+</section>
+<section id="troubleshooting">
+<h4>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permalink to this heading"></a></h4>
+<p>Common issues and solutions:</p>
+<p><strong>Shadow Stack Allocation Failures</strong>:
+- Ensure sufficient memory is available for shadow stack allocation
+- Check that shadow stack size is appropriate for your application</p>
+<p><strong>Performance Impact</strong>:
+- Shadow stack operations have minimal overhead
+- Memory usage increases due to additional shadow stacks</p>
+<p><strong>Compatibility Issues</strong>:
+- Ensure all code is compiled with Zicfiss-aware toolchain
+- Verify hardware actually supports the Zicfiss extension</p>
+</section>
+<section id="zicfiss-references">
+<h4>Zicfiss References<a class="headerlink" href="#zicfiss-references" title="Permalink to this heading"></a></h4>
+<ul class="simple">
+<li><p>RISC-V Zicfiss Extension Specification</p></li>
+<li><p>RISC-V Control Flow Integrity Technical Specification</p></li>
+<li><p>GCC Shadow Stack Documentation</p></li>
+<li><p>RISC-V ISA Manual - Chapter on Code Integrity Extensions</p></li>
 </ul>
 </section>
 </section>

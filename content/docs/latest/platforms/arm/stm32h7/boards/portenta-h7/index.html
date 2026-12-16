@@ -467,6 +467,68 @@ J5-7.</p></li>
 output 7, so the debugger cannot be used with the carrier.</p></li>
 </ul>
 </section>
+<section id="sdram">
+<h2>SDRAM<a class="headerlink" href="#sdram" title="Permalink to this heading"></a></h2>
+<p>The 8 MB SDRAM is on FMC SDRAM bank 1 (0xc0000000) with a 50 MHz clock.
+With <code class="docutils literal notranslate"><span class="pre">CONFIG_STM32_FMC</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_ARM_MPU</span></code> it is mapped as normal
+memory and added to the heap (one more <code class="docutils literal notranslate"><span class="pre">CONFIG_MM_REGIONS</span></code>).</p>
+</section>
+<section id="qspi-flash">
+<h2>QSPI flash<a class="headerlink" href="#qspi-flash" title="Permalink to this heading"></a></h2>
+<p>The 16 MB MX25L12833F is on QUADSPI bank 1 and registered as the MTD device
+<code class="docutils literal notranslate"><span class="pre">/dev/mx25</span></code> (<code class="docutils literal notranslate"><span class="pre">CONFIG_MTD_MX25RXX</span></code> with <code class="docutils literal notranslate"><span class="pre">CONFIG_MX25RXX_LXX</span></code>).</p>
+</section>
+<section id="battery">
+<h2>Battery<a class="headerlink" href="#battery" title="Permalink to this heading"></a></h2>
+<p>The PF1550 charger and the MAX17262 fuel gauge on I2C1 are registered as
+<code class="docutils literal notranslate"><span class="pre">/dev/charge0</span></code> (<code class="docutils literal notranslate"><span class="pre">CONFIG_PF1550</span></code>) and <code class="docutils literal notranslate"><span class="pre">/dev/batt0</span></code>
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_MAX1726X</span></code>). The battery parameters loaded into the gauge after
+its reset are set with <code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_BATTERY_CAPACITY</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_BATTERY_ICHGTERM</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_BATTERY_VEMPTY</span></code>.</p>
+</section>
+<section id="secure-element">
+<h2>Secure element<a class="headerlink" href="#secure-element" title="Permalink to this heading"></a></h2>
+<p>The ATECC608 on I2C1 is registered as <code class="docutils literal notranslate"><span class="pre">/dev/atecc608</span></code>
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_ATECC608</span></code>).</p>
+</section>
+<section id="wi-fi">
+<h2>Wi-Fi<a class="headerlink" href="#wi-fi" title="Permalink to this heading"></a></h2>
+<p>The Murata 1DX (CYW4343W) is on SDMMC1, WL_REG_ON is PJ1.  It is driven by
+the <code class="docutils literal notranslate"><span class="pre">bcm43xxx</span></code> FullMAC driver (<code class="docutils literal notranslate"><span class="pre">CONFIG_IEEE80211_BROADCOM_BCM43438</span></code>).
+The module has no pull-ups on the SDIO lines, so
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SDMMC1_SDIO_PULLUP</span></code> is required.</p>
+<p>The firmware is not part of NuttX.  Get <code class="docutils literal notranslate"><span class="pre">4343WA1.bin</span></code> and
+<code class="docutils literal notranslate"><span class="pre">4343WA1.clm_blob</span></code> from the Infineon Wi-Fi Host Driver repository
+(Permissive Binary License) and set their absolute paths in
+<code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_WLAN_FIRMWARE</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_WLAN_CLM</span></code>.
+Usage:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; ifup wlan0
+nsh&gt; wapi scan wlan0
+nsh&gt; wapi mode wlan0 2
+nsh&gt; wapi psk wlan0 &lt;passphrase&gt; 3 2
+nsh&gt; wapi essid wlan0 &lt;ssid&gt; 1
+nsh&gt; renew wlan0
+</pre></div>
+</div>
+</section>
+<section id="bluetooth">
+<h2>Bluetooth<a class="headerlink" href="#bluetooth" title="Permalink to this heading"></a></h2>
+<p>The Murata 1DX Bluetooth is on UART7 (PA15/PF6/PF8/PF9 with RTS/CTS),
+BT_REG_ON is PJ12.  <code class="docutils literal notranslate"><span class="pre">CONFIG_BLUETOOTH_BCM4343X</span></code> loads the patch file and
+registers <code class="docutils literal notranslate"><span class="pre">bnep0</span></code>.  <code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_BT_UART</span></code> selects the UART7 device
+(<code class="docutils literal notranslate"><span class="pre">/dev/ttyS1</span></code> by default).</p>
+<p>The patch file is not part of NuttX.  Get
+<code class="docutils literal notranslate"><span class="pre">BCM43430A1_001.002.009.0159.0528.1DX.hcd</span></code> from the Murata
+<code class="docutils literal notranslate"><span class="pre">cyw-bt-patch</span></code> repository (Cypress license) and set its absolute path in
+<code class="docutils literal notranslate"><span class="pre">CONFIG_PORTENTAH7_BT_FIRMWARE</span></code>.  Usage:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; bt bnep0 info
+nsh&gt; bt bnep0 scan start
+nsh&gt; bt bnep0 scan stop
+nsh&gt; bt bnep0 scan get
+</pre></div>
+</div>
+</section>
 <section id="configurations">
 <h2>Configurations<a class="headerlink" href="#configurations" title="Permalink to this heading"></a></h2>
 <p>Each portenta-h7 configuration is maintained in a sub-directory and
@@ -498,7 +560,8 @@ Configuration dedicated for CM7 core.</p>
 </section>
 <section id="machine-control-cm7">
 <h3>machine_control_cm7<a class="headerlink" href="#machine-control-cm7" title="Permalink to this heading"></a></h3>
-<p>NSH on the USB console with the Portenta Machine Control carrier I/O.
+<p>NSH on the USB console with the Portenta Machine Control carrier I/O,
+Ethernet, Wi-Fi and Bluetooth.
 Configuration dedicated for CM7 core.</p>
 </section>
 </section>
