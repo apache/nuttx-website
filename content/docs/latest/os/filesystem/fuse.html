@@ -224,15 +224,98 @@ fuse_transport_ops  --------+------------------------+
 <p>The core owns the filesystem semantics and the request life cycle.  A
 transport only moves the FUSE request/reply bytes between the core and a
 server.  <code class="docutils literal notranslate"><span class="pre">fuse_request()</span></code> computes the request <code class="docutils literal notranslate"><span class="pre">unique</span></code> and <code class="docutils literal notranslate"><span class="pre">len</span></code>,
-submits the request through <code class="docutils literal notranslate"><span class="pre">conn-&gt;transport-&gt;request()</span></code> and blocks on a
-per-request semaphore until the completion path posts it.</p>
+submits the request through <code class="docutils literal notranslate"><span class="pre">conn-&gt;transport-&gt;request()</span></code>. Requests may
+use a completion callback; synchronous requests use a semaphore-backed
+callback.
+The core submits <code class="docutils literal notranslate"><span class="pre">FUSE_INIT</span></code> asynchronously during bind, and subsequent
+requests wait for its completion before proceeding.
+The INIT reply must contain exactly one complete <code class="docutils literal notranslate"><span class="pre">fuse_init_out</span></code> with
+the expected protocol major version.  The completion callback releases the
+INIT request after publishing the negotiated maximum write size.</p>
+</section>
+<section id="server-notifications">
+<h2>Server notifications<a class="headerlink" href="#server-notifications" title="Permalink to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">/dev/fuse</span></code> transport accepts one notification per <code class="docutils literal notranslate"><span class="pre">write()</span></code> or
+<code class="docutils literal notranslate"><span class="pre">writev()</span></code>.  Notifications use <code class="docutils literal notranslate"><span class="pre">fuse_out_header.unique</span> <span class="pre">==</span> <span class="pre">0</span></code> and a
+positive notification code in <code class="docutils literal notranslate"><span class="pre">error</span></code>.  The transport separates them from
+ordinary replies and calls <code class="docutils literal notranslate"><span class="pre">fuse_notify()</span></code> with the payload.  The declared
+message length must fit within the supplied input and match the notification
+layout, including the name length, data size or node count where applicable.
+Invalid lengths return <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code>.  Extra input beyond the declared message
+is not consumed; a successful write returns the number of bytes actually
+consumed. Notifications do not complete an outstanding filesystem request and
+return <code class="docutils literal notranslate"><span class="pre">-ENOTCONN</span></code> before the FUSE_INIT handshake completes or after
+disconnect.</p>
+<p>The client currently has no directory-entry, attribute, readdir or file-data
+cache.  Valid <code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_INVAL_INODE</span></code>, <code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_INVAL_ENTRY</span></code>,
+<code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_DELETE</span></code>, <code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_STORE</span></code>, <code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_INC_EPOCH</span></code> and
+<code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_PRUNE</span></code> notifications therefore succeed without changing local
+state.  Pruning does
+not release active file handles or manufacture <code class="docutils literal notranslate"><span class="pre">FUSE_FORGET</span></code> requests.
+Payload contents, including names and entry flags, are not validated or
+acted upon.
+STORE data is consumed and discarded; it is not written to the server or
+retained locally.</p>
+<p><code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_RETRIEVE</span></code> and <code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_RESEND</span></code> remain unsupported and
+return <code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code>.  RESEND concerns outstanding requests, not cache
+invalidation.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">/dev/fuse</span></code> transport currently delivers server notifications.
+Virtio-fs does not yet negotiate <code class="docutils literal notranslate"><span class="pre">VIRTIO_FS_F_NOTIFICATION</span></code> and continues
+to use queue 0 for hiprio and queue 1 for requests.</p>
+</section>
+<section id="file-polling">
+<h2>File polling<a class="headerlink" href="#file-polling" title="Permalink to this heading"></a></h2>
+<p>Each poll setup sends a synchronous <code class="docutils literal notranslate"><span class="pre">FUSE_POLL</span></code> request containing the file
+handle, requested events and <code class="docutils literal notranslate"><span class="pre">FUSE_POLL_SCHEDULE_NOTIFY</span></code>.  The initial
+reply’s <code class="docutils literal notranslate"><span class="pre">revents</span></code> are reported to the application.  Each registration
+holds a file reference and receives a handle generated from an
+atomic 32-bit counter and carried in the 64-bit <code class="docutils literal notranslate"><span class="pre">kh</span></code> protocol field.</p>
+<p><code class="docutils literal notranslate"><span class="pre">FUSE_NOTIFY_POLL</span></code> carries only <code class="docutils literal notranslate"><span class="pre">kh</span></code>.  After validating and consuming
+its payload, the client reports the matching registration’s requested
+<code class="docutils literal notranslate"><span class="pre">POLLIN</span></code> and <code class="docutils literal notranslate"><span class="pre">POLLOUT</span></code> events without issuing another query.  Unknown
+or expired handles are ignored.  Every transport is expected to deliver
+these notifications; virtio-fs notification reception remains to be
+implemented.</p>
+<p>Teardown removes the registration before releasing the file reference and
+poll storage.  Disconnect wakes registered polls with``POLLERR | POLLHUP``
+and aborts outstanding transport requests.  Poll requests use the synchronous
+FUSE request mechanism and can therefore wait beyond the poll timeout if the
+server does not reply.  Unmount returns <code class="docutils literal notranslate"><span class="pre">-EBUSY</span></code> while registrations remain.
+An <code class="docutils literal notranslate"><span class="pre">-ENOSYS</span></code> reply is returned as an error; there is no local-readiness
+fallback.</p>
+</section>
+<section id="ioctl-forwarding">
+<h2>IOCTL forwarding<a class="headerlink" href="#ioctl-forwarding" title="Permalink to this heading"></a></h2>
+<p>Ioctls not handled by the FUSE core are sent to the server as <code class="docutils literal notranslate"><span class="pre">FUSE_IOCTL</span></code>
+requests.  The client uses <code class="docutils literal notranslate"><span class="pre">ioctl_arglen(cmd,</span> <span class="pre">arg)</span></code> to determine the
+argument size.  For a known size, it sets both <code class="docutils literal notranslate"><span class="pre">in_size</span></code> and <code class="docutils literal notranslate"><span class="pre">out_size</span></code> to
+that value.  For an unknown size, it sets <code class="docutils literal notranslate"><span class="pre">FUSE_IOCTL_UNRESTRICTED</span></code> and both
+sizes to zero so the server can provide input and/or output iovecs.</p>
+<p>A retry response is followed only while the current <code class="docutils literal notranslate"><span class="pre">out_size</span></code> is zero,
+regardless of <code class="docutils literal notranslate"><span class="pre">in_size</span></code>.  The server may provide input and/or output iovecs;
+the client uses them for the next request.  If that request returns another
+retry while its <code class="docutils literal notranslate"><span class="pre">out_size</span></code> is non-zero, the client rejects it.  Zero-length
+output iovec plans may therefore be retried repeatedly.  Retry iovecs use the
+protocol-defined 64-bit layout and their counts are limited by the client’s
+scatter/gather segment arrays.</p>
 </section>
 <section id="concurrency">
 <h2>Concurrency<a class="headerlink" href="#concurrency" title="Permalink to this heading"></a></h2>
-<p>Each in-flight request owns its own <code class="docutils literal notranslate"><span class="pre">sem_t</span></code>.  The connection lock only
-protects request enqueue (transport queue or virtqueue); it never wraps the
-full request round trip.  Multiple VFS calls may therefore be in flight
-concurrently without serializing on a single global lock.</p>
+<p>Each request carries a completion callback and its argument.  Synchronous
+callers use a stack <code class="docutils literal notranslate"><span class="pre">sem_t</span></code> until completion; asynchronous callers provide
+their own callback.  Request IDs use an atomic counter, and the connection’s
+<code class="docutils literal notranslate"><span class="pre">initdone</span></code> gates requests while <code class="docutils literal notranslate"><span class="pre">initerror</span></code> is <code class="docutils literal notranslate"><span class="pre">-EINPROGRESS</span></code>.
+The completion callback publishes success or the initialization error and
+wakes waiting requests.  Unbind does not wait for an unfinished handshake
+and does not send <code class="docutils literal notranslate"><span class="pre">FUSE_DESTROY</span></code> while initialization is pending.
+The local transport uses its device lock to protect request queues.
+Multiple VFS calls may therefore be in flight concurrently without holding
+a connection lock for the full round trip.</p>
+<p>The local transport holds its device lock during notification processing
+to keep the connection alive.  A separate <code class="docutils literal notranslate"><span class="pre">polllock</span></code> protects poll
+registrations in a doubly linked list and event delivery.  Lock ordering
+is device lock before poll lock; FUSE requests are issued without the poll
+lock held.</p>
 </section>
 <section id="transports">
 <h2>Transports<a class="headerlink" href="#transports" title="Permalink to this heading"></a></h2>

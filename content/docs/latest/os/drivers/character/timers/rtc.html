@@ -244,6 +244,44 @@ and then call <code class="docutils literal notranslate"><span class="pre">clock
 If the architecture does not provide <code class="docutils literal notranslate"><span class="pre">up_rtc_initialize()</span></code> when no
 on-chip RTC driver is enabled, the board must provide it (it can simply
 return <code class="docutils literal notranslate"><span class="pre">OK</span></code>).</p>
+<section id="pcf50605">
+<h3>PCF50605<a class="headerlink" href="#pcf50605" title="Permalink to this heading"></a></h3>
+<p>The NXP PCF50605 is a power management unit with a real-time clock, on I2C
+address <code class="docutils literal notranslate"><span class="pre">0x08</span></code>.  This driver is for the clock only.</p>
+<ul class="simple">
+<li><p><strong>Driver</strong>: <code class="docutils literal notranslate"><span class="pre">drivers/timers/pcf50605_rtc.c</span></code></p></li>
+<li><p><strong>Header</strong>: <code class="docutils literal notranslate"><span class="pre">include/nuttx/timers/pcf50605_rtc.h</span></code></p></li>
+<li><p><strong>Configuration</strong>: <code class="docutils literal notranslate"><span class="pre">CONFIG_RTC</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_RTC_DATETIME</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_RTC_EXTERNAL</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_RTC_PCF50605</span></code>.</p></li>
+</ul>
+<p>Behavior:</p>
+<ul class="simple">
+<li><p>The chip stores two digits of year, and its leap year logic is only
+valid for 2000-2099, so only that range is supported.
+<code class="docutils literal notranslate"><span class="pre">up_rtc_settime()</span></code> fails with <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> for a date outside it and
+leaves the registers as they are; <code class="docutils literal notranslate"><span class="pre">clock_settime()</span></code> does not report
+that error, so the system time changes and the RTC does not.</p></li>
+<li><p>The chip does not latch its counters during a read.  The driver reads
+the seven time registers and then the seconds again, and repeats the
+read if the seconds went back, up to three times before it fails with
+<code class="docutils literal notranslate"><span class="pre">-EIO</span></code>.</p></li>
+<li><p>The weekday is calculated from the date; the weekday register is written,
+and ignored when read.</p></li>
+<li><p>The time is written one register per I2C message, so that the driver
+works on any I2C controller.  The seconds are read back after the seven
+writes, and the writes are repeated if they went back, up to three times
+before it fails with <code class="docutils literal notranslate"><span class="pre">-EIO</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">up_rtc_getdatetime()</span></code> fails with <code class="docutils literal notranslate"><span class="pre">-EIO</span></code> if the registers do not hold
+a time of day or a date.</p></li>
+<li><p>The alarm is not supported.</p></li>
+</ul>
+<p>The board binds the driver with <code class="docutils literal notranslate"><span class="pre">pcf50605_rtc_initialize(i2c)</span></code> and then
+calls <code class="docutils literal notranslate"><span class="pre">clock_synchronize()</span></code>.  <code class="docutils literal notranslate"><span class="pre">clock_synchronize(NULL)</span></code> reads the RTC with
+interrupts disabled, so an I2C driver whose timeout counts system ticks
+cannot time out there.  Such a board reads the time with
+<code class="docutils literal notranslate"><span class="pre">up_rtc_getdatetime()</span></code> first and passes it, converted with <code class="docutils literal notranslate"><span class="pre">timegm()</span></code>, to
+<code class="docutils literal notranslate"><span class="pre">clock_synchronize()</span></code>.</p>
+</section>
 <section id="pcf85063">
 <h3>PCF85063<a class="headerlink" href="#pcf85063" title="Permalink to this heading"></a></h3>
 <p>The NXP PCF85063A/PCF85063TP is an I2C real-time clock with a 32.768 kHz

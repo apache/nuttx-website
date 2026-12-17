@@ -388,6 +388,35 @@ must run a configuration that boots the network core, for example
 <code class="docutils literal notranslate"><span class="pre">/dev/ieee0</span></code> (console on J-Link VCOM1). The application core must run a
 configuration that boots the network core, for example <code class="docutils literal notranslate"><span class="pre">nsh_cpuapp</span></code>.</p>
 </section>
+<section id="ieee802154-rpmsg-cpuapp">
+<h3>ieee802154_rpmsg_cpuapp<a class="headerlink" href="#ieee802154-rpmsg-cpuapp" title="Permalink to this heading"></a></h3>
+<p>IPv6 on the application core over the RPMSG net driver (<code class="docutils literal notranslate"><span class="pre">eth0</span></code>), with
+<code class="docutils literal notranslate"><span class="pre">ping6</span></code> and the <code class="docutils literal notranslate"><span class="pre">udp</span></code> and <code class="docutils literal notranslate"><span class="pre">nettest</span></code> examples. Pair with
+<code class="docutils literal notranslate"><span class="pre">ieee802154_rpmsg_cpunet</span></code>.</p>
+</section>
+<section id="ieee802154-rpmsg-cpunet">
+<h3>ieee802154_rpmsg_cpunet<a class="headerlink" href="#ieee802154-rpmsg-cpunet" title="Permalink to this heading"></a></h3>
+<p>6LoWPAN on the network core (<code class="docutils literal notranslate"><span class="pre">wpan0</span></code>) with the RPMSG net driver server
+(<code class="docutils literal notranslate"><span class="pre">eth0</span></code>) and IPv6 forwarding between the two interfaces, with <code class="docutils literal notranslate"><span class="pre">i8sak</span></code>
+and <code class="docutils literal notranslate"><span class="pre">ping6</span></code>. Pair with <code class="docutils literal notranslate"><span class="pre">ieee802154_rpmsg_cpuapp</span></code>.</p>
+<p>Example, the network core is the PAN coordinator and a remote node
+associated with it got the short address <code class="docutils literal notranslate"><span class="pre">0B:00</span></code>:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>cpunet: i8 /dev/ieee0 startpan cd:ab
+cpunet: i8 set saddr 0A:00
+cpunet: i8 acceptassoc
+remote: i8 /dev/ieee0 assoc -p cd:ab -s 0A:00
+remote: ifup wpan0
+remote: ifconfig wpan0 inet6 fd00:2::ff:fe00:b prefixlen 64 dr fd00:2::ff:fe00:a
+cpunet: ifup wpan0
+cpunet: ifconfig wpan0 inet6 fd00:2::ff:fe00:a prefixlen 64
+cpunet: ifconfig eth0 inet6 fd00:1::1 prefixlen 64
+cpunet: ifup eth0
+cpuapp: ifconfig eth0 inet6 fd00:1::2 prefixlen 64 dr fd00:1::1
+cpuapp: ifup eth0
+cpuapp: ping6 fd00:2::ff:fe00:b
+</pre></div>
+</div>
+</section>
 <section id="ieee802154-starhub-cpunet">
 <h3>ieee802154_starhub_cpunet<a class="headerlink" href="#ieee802154-starhub-cpunet" title="Permalink to this heading"></a></h3>
 <p>6LoWPAN star hub on the network core (<code class="docutils literal notranslate"><span class="pre">wpan0</span></code>), run on the PAN

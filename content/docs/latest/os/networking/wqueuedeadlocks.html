@@ -285,11 +285,13 @@ efficiently buffer variable sized network packet data. This is a much more
 efficient use of buffering space than full packet buffers since the packets
 content is often much smaller than the full packet size (the MSS).</p>
 <p>The network allocates IOBs to support TCP and UDP read-ahead buffering and write
-buffering. Read-head buffering is used when TCP/UDP data is received and there is
+buffering. Read-head buffering is used when UDP data is received and there is
 no receiver in place waiting to accept the data. In this case, the received
 payload is buffered in the IOB-based, read-ahead buffers. When the application
 next calls <code class="docutils literal notranslate"><span class="pre">revc()</span></code> or <code class="docutils literal notranslate"><span class="pre">recvfrom()</span></code>, the date will be removed from the read-ahead
-buffer and returned to the caller immediately.</p>
+buffer and returned to the caller immediately. TCP data always goes to the
+read-ahead buffers: a receiver that waits is woken up and removes the data from
+the read-ahead buffers in its own context.</p>
 <p>Write-buffering refers to the similar feature on the outgoing side. When application
 calls <code class="docutils literal notranslate"><span class="pre">send()</span></code> or <code class="docutils literal notranslate"><span class="pre">sendto()</span></code> and the driver is not available to accept the new packet
 data, then data is buffered in IOBs in the write buffer chain. When the network
