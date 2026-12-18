@@ -240,6 +240,37 @@ type.  Selects <code class="docutils literal notranslate"><span class="pre">CONF
 </dd>
 </dl>
 </section>
+<section id="testing">
+<h2>Testing<a class="headerlink" href="#testing" title="Permalink to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">qemu-armv7a:virtiofs</span></code> configuration runs the guest transport against a
+host <code class="docutils literal notranslate"><span class="pre">virtiofsd</span></code> (vhost-user virtio-fs) server.  Start the host daemon,
+sharing a directory:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>virtiofsd --socket-path=/tmp/vfsd.sock --shared-dir=/path/to/share \
+    --sandbox none
+</pre></div>
+</div>
+<p>Then launch QEMU with a virtio-fs device bound to that socket.  virtio-fs
+requires a shared memory backend:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>qemu-system-arm -cpu cortex-a7 -nographic \
+    -machine virt,highmem=off,virtualization=off,gic-version=2 \
+    -m 256 -object memory-backend-memfd,id=mem,size=256M,share=on \
+    -numa node,memdev=mem \
+    -chardev socket,id=char0,path=/tmp/vfsd.sock \
+    -device vhost-user-fs-device,chardev=char0,tag=myfs,bus=virtio-mmio-bus.0 \
+    -global virtio-mmio.force-legacy=false \
+    -kernel nuttx
+</pre></div>
+</div>
+<p>At the NSH prompt, mount and access the host directory:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; mount -t virtiofs -o tag=myfs none /mnt
+nsh&gt; ls /mnt
+nsh&gt; cat /mnt/&lt;file&gt;
+</pre></div>
+</div>
+<p>The configuration also enables <code class="docutils literal notranslate"><span class="pre">CONFIG_DEVICE_TREE</span></code> (to discover the
+virtio-mmio devices from the QEMU device tree) and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_SIMPLE_ADDRENV</span></code> (for the virtqueue DMA address translation).</p>
+</section>
 </section>
 
 

@@ -656,6 +656,168 @@ nsh&gt; ping -c 3 10.0.0.1
 <p>The default regulatory domain is US (<code class="docutils literal notranslate"><span class="pre">CONFIG_IEEE80211_MORSE_COUNTRY</span></code>). It
 can be changed while disconnected with <code class="docutils literal notranslate"><span class="pre">wapi</span> <span class="pre">country</span> <span class="pre">wlan0</span> <span class="pre">AU</span></code>.</p>
 </section>
+<section id="esphosted">
+<h3>esphosted<a class="headerlink" href="#esphosted" title="Permalink to this heading"></a></h3>
+<p>This config enables a Wi-Fi network interface through a co-processor connected
+to SPI2, which runs a firmware compatible with the esp-hosted-mcu 3.1.0
+protocol. It was tested with an ESP32-C3 and a GD32VW553. See
+<a class="reference internal" href="../../../../../os/drivers/special/wireless/esp_hosted.html"><span class="doc">Wi-Fi Co-processor (esp-hosted Protocol)</span></a> for the driver and the firmware
+of the co-processor.</p>
+<p>The serial console is UART4 at 115200 bps, TX on PA0 and RX on PA1, because the
+pins of USART1 are used by SPI2.</p>
+<p>The co-processor is wired as below. Its pins depend on its firmware, these are
+the ones used in the tests:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Signal</p></th>
+<th class="head"><p>WeAct H743</p></th>
+<th class="head"><p>ESP32-C3</p></th>
+<th class="head"><p>GD32VW553</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>GND</p></td>
+<td><p>GND</p></td>
+<td><p>GND</p></td>
+<td><p>GND</p></td>
+<td><p>Keep it next to the SPI wires</p></td>
+</tr>
+<tr class="row-odd"><td><p>CS</p></td>
+<td><p>PB12</p></td>
+<td><p>IO4</p></td>
+<td><p>PA4</p></td>
+<td><p>GPIO chip select</p></td>
+</tr>
+<tr class="row-even"><td><p>SCK</p></td>
+<td><p>PB13</p></td>
+<td><p>IO3</p></td>
+<td><p>PA2</p></td>
+<td><p>SPI2_SCK</p></td>
+</tr>
+<tr class="row-odd"><td><p>MISO</p></td>
+<td><p>PB14</p></td>
+<td><p>IO2</p></td>
+<td><p>PA1</p></td>
+<td><p>SPI2_MISO</p></td>
+</tr>
+<tr class="row-even"><td><p>MOSI</p></td>
+<td><p>PB15</p></td>
+<td><p>IO1</p></td>
+<td><p>PA0</p></td>
+<td><p>SPI2_MOSI</p></td>
+</tr>
+<tr class="row-odd"><td><p>RESET</p></td>
+<td><p>PD8</p></td>
+<td><p>IO7</p></td>
+<td><p>PB0</p></td>
+<td><p>GPIO, a low pulse restarts it</p></td>
+</tr>
+<tr class="row-even"><td><p>DATA READY</p></td>
+<td><p>PD9</p></td>
+<td><p>IO6</p></td>
+<td><p>PA3</p></td>
+<td><p>EXTI9, active high, pull-down</p></td>
+</tr>
+<tr class="row-odd"><td><p>HANDSHAKE</p></td>
+<td><p>PD10</p></td>
+<td><p>IO5</p></td>
+<td><p>PA5</p></td>
+<td><p>EXTI10, active high, pull-down</p></td>
+</tr>
+</tbody>
+</table>
+<p>The SPI clock is 18.75 MHz (75 MHz / 4) and the transfers use DMA, through a
+1600-byte buffer that holds one frame.</p>
+<p>Join a WPA2 network and get an address with DHCP:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; ifup wlan0
+nsh&gt; wapi scan wlan0
+nsh&gt; wapi psk wlan0 mypassphrase 3 2
+nsh&gt; wapi essid wlan0 myssid 1
+nsh&gt; renew wlan0
+nsh&gt; ping -c 3 10.0.0.1
+</pre></div>
+</div>
+<p>The boot takes about two seconds more, while the co-processor starts. If it does
+not answer, the board boots without <code class="docutils literal notranslate"><span class="pre">wlan0</span></code>.</p>
+</section>
+<section id="esphosted-ble">
+<h3>esphosted-ble<a class="headerlink" href="#esphosted-ble" title="Permalink to this heading"></a></h3>
+<p>The same as <code class="docutils literal notranslate"><span class="pre">esphosted</span></code> plus the Bluetooth LE controller of the co-processor,
+as the <code class="docutils literal notranslate"><span class="pre">bnep0</span></code> network device. Use it with the
+<a class="reference internal" href="../../../../../applications/wireless/btsak/index.html"><span class="doc">btsak</span></a> tool:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; bt bnep0 scan start
+nsh&gt; bt bnep0 scan get
+nsh&gt; bt bnep0 scan stop
+</pre></div>
+</div>
+<p>It was tested with an ESP32-C3 and a GD32VW553. With a co-processor without
+Bluetooth only <code class="docutils literal notranslate"><span class="pre">wlan0</span></code> is registered.</p>
+<p>The NuttX Bluetooth stack starts advertising at boot, and the ESP32-C3 has one
+radio for Wi-Fi and Bluetooth: to get the full Wi-Fi speed, stop it with
+<code class="docutils literal notranslate"><span class="pre">bt</span> <span class="pre">bnep0</span> <span class="pre">advertise</span> <span class="pre">stop</span></code>.</p>
+</section>
+<section id="esphosted-sdcard">
+<h3>esphosted-sdcard<a class="headerlink" href="#esphosted-sdcard" title="Permalink to this heading"></a></h3>
+<p>The same as <code class="docutils literal notranslate"><span class="pre">esphosted</span></code> plus the microSD card slot and the <code class="docutils literal notranslate"><span class="pre">curl</span></code> command, to
+transfer files through the Wi-Fi. Join the network as above, then mount the card
+(FAT):</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; mkdir /mnt
+nsh&gt; mount -t vfat /dev/mmcsd0 /mnt/sd
+nsh&gt; curl -o /mnt/sd/file.bin http://10.0.0.2:8000/file.bin
+nsh&gt; md5 -f /mnt/sd/file.bin
+nsh&gt; curl -F file=@/mnt/sd/file.bin http://10.0.0.2:8000/upload
+</pre></div>
+</div>
+<p>It also has <code class="docutils literal notranslate"><span class="pre">/dev/esp_hosted_fw</span></code>, to update the firmware of the co-processor
+with an image from the card:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; cp /mnt/sd/fw.bin /dev/esp_hosted_fw
+</pre></div>
+</div>
+<p>This config has larger TCP buffers than <code class="docutils literal notranslate"><span class="pre">esphosted</span></code>, which make the transfers
+two to three times as fast, depending on the co-processor, and need about 115 KB
+more RAM.</p>
+</section>
+<section id="esphosted-uart">
+<h3>esphosted-uart<a class="headerlink" href="#esphosted-uart" title="Permalink to this heading"></a></h3>
+<p>The same as <code class="docutils literal notranslate"><span class="pre">esphosted</span></code>, but the co-processor is connected to USART1 at
+4 Mbaud, without hardware flow control. The console is also UART4. It was
+tested with a GD32VW553, wired as below, and with an ESP32-C3 on other pins of
+USART1:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Signal</p></th>
+<th class="head"><p>WeAct H743</p></th>
+<th class="head"><p>GD32VW553</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>GND</p></td>
+<td><p>GND</p></td>
+<td><p>GND</p></td>
+<td><p>Keep it next to the UART wires</p></td>
+</tr>
+<tr class="row-odd"><td><p>TX</p></td>
+<td><p>PA9</p></td>
+<td><p>PA8</p></td>
+<td><p>USART1_TX, to the RX of the co-processor</p></td>
+</tr>
+<tr class="row-even"><td><p>RX</p></td>
+<td><p>PA10</p></td>
+<td><p>PB15</p></td>
+<td><p>USART1_RX, received with DMA</p></td>
+</tr>
+<tr class="row-odd"><td><p>RESET</p></td>
+<td><p>PD8</p></td>
+<td><p>PB0</p></td>
+<td><p>GPIO, a low pulse restarts it</p></td>
+</tr>
+</tbody>
+</table>
+<p>The baud rate is <code class="docutils literal notranslate"><span class="pre">CONFIG_USART1_BAUD</span></code> and must be the one of the firmware of
+the co-processor.</p>
+</section>
 <section id="iis3dwb10is">
 <h3>iis3dwb10is<a class="headerlink" href="#iis3dwb10is" title="Permalink to this heading"></a></h3>
 <p>This config registers an ST IIS3DWB10IS vibration sensor on SPI1 as

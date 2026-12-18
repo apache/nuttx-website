@@ -411,6 +411,73 @@ application logic.</p>
 </div>
 </section>
 </section>
+<section id="gsm-07-10-multiplexer-gsmmux">
+<h2>GSM 07.10 Multiplexer (GSMMUX)<a class="headerlink" href="#gsm-07-10-multiplexer-gsmmux" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">drivers/serial/uart_gsmmux.c</span></code> runs several virtual serial ports over one
+physical serial port, with the basic mode framing of GSM 07.10
+(3GPP TS 27.010).  Each virtual port is a normal serial device, so it can be
+used for a shell, a log or any other byte stream while the other ports keep
+working.</p>
+<p>NuttX is the responding side of the multiplexer:</p>
+<ul class="simple">
+<li><p>The peer must open the control channel (DLCI 0) and each data channel with
+SABM.  NuttX answers SABM with UA and DISC with DM; it never sends SABM
+itself.</p></li>
+<li><p>Data is carried in UIH frames.  Received UI frames are accepted as data
+too.</p></li>
+<li><p>On the control channel only MSC is answered (it is sent back as
+received); the other control commands are ignored.</p></li>
+<li><p>Only basic mode (frames delimited by <code class="docutils literal notranslate"><span class="pre">0xF9</span></code>) is supported.</p></li>
+</ul>
+<p>The physical port is opened, in raw mode, when the first virtual port is
+opened, and closed when the last one is closed.</p>
+<section id="configuration">
+<h3>Configuration<a class="headerlink" href="#configuration" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX</span></code> enables the driver.  It selects
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SERIAL_TXDMA</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_SERIAL_RXDMA</span></code> for the virtual ports.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_DEVNAME</span></code>: the physical port, for example
+<code class="docutils literal notranslate"><span class="pre">&quot;/dev/ttyS1&quot;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_CONSOLE</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_TTYGSM1</span></code> to
+<code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_TTYGSM3</span></code>: the virtual ports to create.  They get
+DLCI 1, 2, … in this order, counting only the enabled ones.  With
+<code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_CONSOLE</span></code> the first channel is <code class="docutils literal notranslate"><span class="pre">/dev/console</span></code> and is
+also registered as <code class="docutils literal notranslate"><span class="pre">/dev/ttyGSM0</span></code>; the board must then not register a
+console of its own on <code class="docutils literal notranslate"><span class="pre">/dev/console</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_BUFFER_SIZE</span></code>: the largest payload of a frame, used
+for both directions (default 127).  Longer data is split into several
+frames; a received frame with a longer payload is dropped.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_RXBUF_SIZE</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_TXBUF_SIZE</span></code>:
+the receive and transmit buffer of each virtual port.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_UART_GSMMUX_DEBUG</span></code>: a bit mask of the messages to log:
+<code class="docutils literal notranslate"><span class="pre">0x01</span></code> errors, <code class="docutils literal notranslate"><span class="pre">0x02</span></code> warnings, <code class="docutils literal notranslate"><span class="pre">0x04</span></code> information, <code class="docutils literal notranslate"><span class="pre">0x08</span></code> frames
+and <code class="docutils literal notranslate"><span class="pre">0x10</span></code> payloads.</p></li>
+</ul>
+<p>When one of the virtual ports is enabled, <code class="docutils literal notranslate"><span class="pre">gsmmux_initialize()</span></code> registers
+them from the common driver initialization.  A board that needs another set
+of ports can call <code class="docutils literal notranslate"><span class="pre">gsmmux_register()</span></code> from <code class="docutils literal notranslate"><span class="pre">include/nuttx/serial/gsmmux.h</span></code>
+with its own device list; the devices get DLCI 1, 2, … in the order of the
+list.</p>
+<p>The peer can be any GSM 07.10 basic mode implementation that acts as the
+initiator, for example the <code class="docutils literal notranslate"><span class="pre">n_gsm</span></code> line discipline of Linux configured as
+initiator.</p>
+</section>
+<section id="example-on-the-simulator">
+<h3>Example on the Simulator<a class="headerlink" href="#example-on-the-simulator" title="Permalink to this heading"></a></h3>
+<p>The simulator can expose a UART as a host pseudoterminal, which gives the
+multiplexer a physical port to run on:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>CONFIG_SIM_UART_NUMBER=1
+CONFIG_SIM_UART_PTY=y
+CONFIG_UART_GSMMUX=y
+CONFIG_UART_GSMMUX_DEVNAME="/dev/ttySIM0"
+CONFIG_UART_GSMMUX_TTYGSM1=y
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">/dev/ttyGSM1</span></code> is then on DLCI 1.  The host pseudoterminal is created when
+<code class="docutils literal notranslate"><span class="pre">/dev/ttySIM0</span></code> is opened, that is when <code class="docutils literal notranslate"><span class="pre">/dev/ttyGSM1</span></code> is first opened, and
+its path is printed at that time.</p>
+</section>
+</section>
 </section>
 
 

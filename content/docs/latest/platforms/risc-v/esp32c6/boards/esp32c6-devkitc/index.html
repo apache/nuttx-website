@@ -572,6 +572,80 @@ option to prevent possible damages on chip.</p>
 <p>To find offset and count variables for related eFuse,
 please refer to Espressif’s Technical Reference Manuals.</p>
 </section>
+<section id="esphosted">
+<h2>esphosted<a class="headerlink" href="#esphosted" title="Permalink to this heading"></a></h2>
+<p>This configuration enables a Wi-Fi network interface through a second chip, a
+co-processor connected to SPI2, instead of the radio of the ESP32-C6. The
+co-processor runs a firmware compatible with the esp-hosted-mcu 3.1.0 protocol.
+See <a class="reference internal" href="../../../../../os/drivers/special/wireless/esp_hosted.html"><span class="doc">Wi-Fi Co-processor (esp-hosted Protocol)</span></a> for the driver and the
+firmware of the co-processor.</p>
+<p>The co-processor is wired as below. Its pins depend on its firmware, the ones of
+the table are for an ESP32-C5-DevKitC-1:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Signal</p></th>
+<th class="head"><p>ESP32-C6 Pin</p></th>
+<th class="head"><p>ESP32-C5</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>GND</p></td>
+<td><p>GND</p></td>
+<td><p>GND</p></td>
+<td><p>Keep it next to the SPI wires</p></td>
+</tr>
+<tr class="row-odd"><td><p>SCK</p></td>
+<td><p>6</p></td>
+<td><p>6</p></td>
+<td><p>SPI2 clock, mode 3</p></td>
+</tr>
+<tr class="row-even"><td><p>MOSI</p></td>
+<td><p>7</p></td>
+<td><p>4</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>MISO</p></td>
+<td><p>2</p></td>
+<td><p>5</p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>CS</p></td>
+<td><p>10</p></td>
+<td><p>23</p></td>
+<td><p>GPIO chip select</p></td>
+</tr>
+<tr class="row-odd"><td><p>HANDSHAKE</p></td>
+<td><p>11</p></td>
+<td><p>24</p></td>
+<td><p>Interrupt, active high, pull-down</p></td>
+</tr>
+<tr class="row-even"><td><p>DATA READY</p></td>
+<td><p>3</p></td>
+<td><p>1</p></td>
+<td><p>Interrupt, active high, pull-down</p></td>
+</tr>
+<tr class="row-odd"><td><p>RESET</p></td>
+<td><p>1</p></td>
+<td><p>RST</p></td>
+<td><p>Open drain, a low pulse restarts it</p></td>
+</tr>
+</tbody>
+</table>
+<p>The SPI clock is 26.7 MHz (80 MHz / 3) and the transfers use DMA. The radio of
+the ESP32-C6 is not used.</p>
+<p>Join a WPA2 network and get an address with DHCP:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; ifup wlan0
+nsh&gt; wapi scan wlan0
+nsh&gt; wapi psk wlan0 mypassphrase 3 2
+nsh&gt; wapi essid wlan0 myssid 1
+nsh&gt; renew wlan0
+nsh&gt; ping -c 3 10.0.0.1
+</pre></div>
+</div>
+<p>The boot takes about two seconds more, while the co-processor starts. If it does
+not answer, the board boots without <code class="docutils literal notranslate"><span class="pre">wlan0</span></code>.</p>
+</section>
 <section id="gpio">
 <h2>gpio<a class="headerlink" href="#gpio" title="Permalink to this heading"></a></h2>
 <p>This is a test for the GPIO driver. It uses GPIO1 and GPIO2 as outputs and
