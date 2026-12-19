@@ -230,6 +230,32 @@ bus width or speed switching.</p></li>
 <p>Implementers of SDIO lower-half drivers should refer to the
 <a class="reference internal" href="sdio.html"><span class="doc">SDIO Driver Documentation</span></a> for details on R2/CSD response
 handling and correctly implementing the lower-half interface.</p>
+<section id="sdhci-host-controllers">
+<h2>SDHCI host controllers<a class="headerlink" href="#sdhci-host-controllers" title="Permalink to this heading"></a></h2>
+<p>A controller that implements the SD Host Controller Standard Specification
+has its own register set, and a card on one is still driven by the
+<code class="docutils literal notranslate"><span class="pre">mmcsd_sdio.c</span></code> upper half.  <code class="docutils literal notranslate"><span class="pre">CONFIG_MMCSD_SDHCI</span></code> adds
+<code class="docutils literal notranslate"><span class="pre">drivers/mmcsd/mmcsd_sdhci.c</span></code>, a lower half that speaks those registers
+and hands back a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">sdio_dev_s</span></code>:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">sdio_dev_s</span><span class="w"> </span><span class="o">*</span><span class="n">sdhci</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sdhci_initialize</span><span class="p">(</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">irq</span><span class="p">);</span>
+
+<span class="n">mmcsd_slotinitialize</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">sdhci</span><span class="p">);</span><span class="w">     </span><span class="cm">/* becomes /dev/mmcsd0 */</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">base</span></code> is the MMIO window of the controller and <code class="docutils literal notranslate"><span class="pre">irq</span></code> its interrupt.
+Both the 8-bit (V1/V2) and the 10-bit (V3+) divided clock modes are handled,
+selected from the host version register, and the bus width is negotiated from
+the capabilities the controller reports.</p>
+<p>Data moves by programmed I/O by default.  <code class="docutils literal notranslate"><span class="pre">CONFIG_MMCSD_SDHCI_SDMA</span></code> switches to
+single operation DMA instead, where the controller walks the buffer itself
+once the transfer mode register says so; the driver then only keeps the SDMA
+system address and the block count current.</p>
+<p>On a PCI bus the controller is found rather than placed by board logic.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_PCI_SDHCI</span></code> adds <code class="docutils literal notranslate"><span class="pre">drivers/pci/pci_sdhci.c</span></code>, which matches class
+<code class="docutils literal notranslate"><span class="pre">0x080500</span></code> (System SDHCI), enables bus mastering, and registers the slot
+with the base address and interrupt it read from configuration space.  The
+QEMU <code class="docutils literal notranslate"><span class="pre">sdhci-pci</span></code> device is an example of such a controller.</p>
+</section>
 <section id="registering-a-card-slot">
 <h2>Registering a card slot<a class="headerlink" href="#registering-a-card-slot" title="Permalink to this heading"></a></h2>
 <p>Board logic registers one slot per card, once the bus it is on exists. For a

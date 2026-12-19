@@ -260,6 +260,9 @@ satisfied.</p>
 <p>Because the framework counts consumers, a driver should hold a rail for
 exactly as long as it needs it, and should not assume that disabling it turns
 anything off.</p>
+<p>The calls on a rail hold its lock while they call the driver, which may wait
+on a bus.  The lock is a mutex, so call them from a task, not from an
+interrupt handler or the idle task, unless the driver sets <code class="docutils literal notranslate"><span class="pre">lock_spin</span></code>.</p>
 </section>
 <section id="writing-a-regulator-driver">
 <h2>Writing a regulator driver<a class="headerlink" href="#writing-a-regulator-driver" title="Permalink to this heading"></a></h2>
@@ -295,6 +298,11 @@ it behaves at start up:</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">apply_uv</span></code></p></td>
 <td><p>Apply a voltage during initialisation</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lock_spin</span></code></p></td>
+<td><p>Lock the rail with a spinlock instead of a mutex, so
+that it can be used in interrupt context.  The driver
+operations must not sleep then.</p></td>
 </tr>
 </tbody>
 </table>
@@ -385,8 +393,8 @@ set.</p>
 <p>The voltage and the enabled state are read back from the hardware rather than
 recalled, so a rail the boot loader set and nothing has touched since reads as
 it actually is.  For a regulator on a bus that means a transfer per rail per
-read, which is why the entry takes the list mutex rather than the framework’s
-own lock: that one also disables interrupts, and a bus transfer waits.</p>
+read, which is why the entry takes the list mutex rather than the list
+spinlock: a spinlock cannot be held while a bus transfer waits.</p>
 <p>The entry is read only.  What voltage a rail may be is knowledge its consumers
 hold, and arranging the order between them is what the framework is for, so
 moving one from a shell would step around the part that matters.</p>

@@ -159,7 +159,13 @@
 <li class="toctree-l4"><a class="reference internal" href="bridge.html">Ethernet Bridge</a></li>
 <li class="toctree-l4"><a class="reference internal" href="netdev.html">Network Devices</a></li>
 <li class="toctree-l4"><a class="reference internal" href="netdriver.html">Network Drivers</a></li>
-<li class="toctree-l4 current"><a class="current reference internal" href="#">Netpoll</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Netpoll</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#configuration">Configuration</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#udp">UDP</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#can">CAN</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="#iso-tp">ISO-TP</a></li>
 <li class="toctree-l4"><a class="reference internal" href="note.html">Note over NETDEV</a></li>
 <li class="toctree-l4"><a class="reference internal" href="syslog.html">Syslog over NETDEV</a></li>
 <li class="toctree-l4"><a class="reference internal" href="mdio.html">MDIO Bus Driver</a></li>
@@ -221,11 +227,71 @@
 <p>Netpoll is a tool inspired by a similar tool in Linux that allows you to use
 network interfaces in places where the network stack is normally inaccessible,
 such as interrupts.</p>
-<p>It allows sending and receiving UDP packets with minimal kernel involvement,
+<p>It allows sending and receiving packets with minimal kernel involvement,
 which can be used to implement kernel debugging features over network interface.</p>
 <p>The NuttX implementation is based on the <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">netdev_lowerhalf_s</span></code> which
 means that the network interface using netpoll must be based on
-the <a class="reference internal" href="netdriver.html#netdriver"><span class="std std-ref">Netdev Lowerhalf</span></a> implementation.</p>
+the <a class="reference internal" href="netdriver.html#netdriver"><span class="std std-ref">Netdev Lowerhalf</span></a> implementation.
+The driver must implement <code class="docutils literal notranslate"><span class="pre">transmit</span></code>, <code class="docutils literal notranslate"><span class="pre">receive</span></code>, and <code class="docutils literal notranslate"><span class="pre">poll</span></code>.
+<code class="docutils literal notranslate"><span class="pre">poll(dev,</span> <span class="pre">NETPKT_TX)</span></code> is called when no TX packet can be allocated or
+the driver refuses a packet with <code class="docutils literal notranslate"><span class="pre">-EBUSY</span></code>; it releases the packets of
+the finished transmissions.  <code class="docutils literal notranslate"><span class="pre">poll(dev,</span> <span class="pre">NETPKT_RX)</span></code> is called before
+every <code class="docutils literal notranslate"><span class="pre">receive</span></code> attempt, so a driver that stages received frames from
+its interrupt handler can make progress with interrupts disabled.</p>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NET_NETPOLL</span></code> - enable the netpoll subsystem</p></li>
+</ul>
+</section>
+<section id="udp">
+<h2>UDP<a class="headerlink" href="#udp" title="Permalink to this heading"></a></h2>
+<p>The UDP transport sends and receives IPv4/UDP datagrams over an Ethernet
+interface. It is the simplest way to expose a kernel debugging channel
+over an existing Ethernet network - the peer only needs a standard UDP
+socket.</p>
+</section>
+<section id="can">
+<h2>CAN<a class="headerlink" href="#can" title="Permalink to this heading"></a></h2>
+<p>The CAN transport sends raw payloads directly on a CAN bus. Large
+payloads are transparently split across multiple CAN frames, each carried
+in its own IOB. The CAN frame header is written into the IOB guard space
+so the payload bytes require no copy. Netpoll transmits one prepared frame
+per <code class="docutils literal notranslate"><span class="pre">transmit</span></code> call.</p>
+<p>Receive is not supported. For bidirectional communication use the ISO-TP
+transport.</p>
+<p>The frame format and CAN ID width are selected at compile time:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NET_CAN_CANFD</span></code> - when enabled, all transmitted frames use
+CAN FD format with a 64-byte data field and the <code class="docutils literal notranslate"><span class="pre">CANFD_FDF</span></code> flag set.
+When disabled, classic CAN frames with an 8-byte data field are used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NET_CAN_EXTID</span></code> - when enabled, all transmitted frames use the
+29-bit extended CAN ID (<code class="docutils literal notranslate"><span class="pre">CAN_EFF_FLAG</span></code>). When disabled, the 11-bit
+base CAN ID is used.</p></li>
+</ul>
+<p>NOTE: for CAN FD, the data segment length can only take specific
+predefined values. Therefore, when the last data segment to be sent has
+an invalid length, padding is required. Netpoll adds the necessary padding
+and fills it with zeros.</p>
+</section>
+</section>
+<section id="iso-tp">
+<h1>ISO-TP<a class="headerlink" href="#iso-tp" title="Permalink to this heading"></a></h1>
+<p>The ISO-TP transport adds bidirectional, message-oriented communication on
+top of the CAN netpoll layer. Payloads up to 4095 bytes are supported,
+or larger ones with <code class="docutils literal notranslate"><span class="pre">CONFIG_LIBC_CAN_ISOTP_LONG_PDU</span></code>.
+Both send and receive block until the exchange completes or a timeout
+occurs. On receive, a partial message is discarded and reception restarts
+if no consecutive frame arrives within the N_Cr timeout.</p>
+<p>The frame format and CAN ID width are selected at compile time:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NET_CAN_CANFD</span></code> - when enabled, all transmitted frames use
+CAN FD format with a 64-byte data field and the <code class="docutils literal notranslate"><span class="pre">CANFD_FDF</span></code> flag set.
+When disabled, classic CAN frames with an 8-byte data field are used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NET_CAN_EXTID</span></code> - when enabled, all transmitted frames use the
+29-bit extended CAN ID (<code class="docutils literal notranslate"><span class="pre">CAN_EFF_FLAG</span></code>). When disabled, the 11-bit
+base CAN ID is used.</p></li>
+</ul>
 </section>
 
 
