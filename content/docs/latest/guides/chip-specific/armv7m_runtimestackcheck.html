@@ -290,7 +290,7 @@ coloring at the base of the stack.</p>
 <section id="per-function-call">
 <h3>Per function Call<a class="headerlink" href="#per-function-call" title="Permalink to this heading"></a></h3>
 <p>This method of stack checking leverages the profiler hook mechanism supported
-by the compiler. Once enabled using <code class="docutils literal notranslate"><span class="pre">CONFIG_ARMV7M_STACKCHECK</span></code>, one register
+by the compiler. Once enabled using <code class="docutils literal notranslate"><span class="pre">CONFIG_ARM_STACKCHECK</span></code>, one register
 is set aside (<code class="docutils literal notranslate"><span class="pre">R10</span></code> is the default) and the value of the base of stack is
 saved there (<code class="docutils literal notranslate"><span class="pre">rBS</span></code>). Then every function call will have a preamble and a
 postamble code added to it. The preamble (<code class="docutils literal notranslate"><span class="pre">__cyg_profile_func_enter</span></code>) checks
@@ -334,7 +334,7 @@ requires the following components:</p>
 below). Yet to do this the start function must NOT have the preamble and
 postamble code added to it. This is accomplished with the use the following
 gcc attribute:</p>
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#ifdef CONFIG_ARMV7M_STACKCHECK</span>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#ifdef CONFIG_ARM_STACKCHECK</span>
 <span class="cm">/* we need to get r10 set before we can allow instrumentation calls */</span>
 
 <span class="kt">void</span><span class="w"> </span><span class="nf">__start</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="n">__attribute__</span><span class="w"> </span><span class="p">((</span><span class="n">no_instrument_function</span><span class="p">));</span>
@@ -347,7 +347,7 @@ gcc attribute:</p>
 <span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="o">*</span><span class="n">src</span><span class="p">;</span>
 <span class="w">  </span><span class="kt">uint32_t</span><span class="w"> </span><span class="o">*</span><span class="n">dest</span><span class="p">;</span>
 
-<span class="cp">#ifdef CONFIG_ARMV7M_STACKCHECK</span>
+<span class="cp">#ifdef CONFIG_ARM_STACKCHECK</span>
 
 <span class="w">  </span><span class="cm">/* Set the stack limit before we attempt to call any functions */</span>
 
@@ -371,7 +371,7 @@ This may be adding another 64 bytes of margin</p>
 
 <span class="w">  </span><span class="n">xcp</span><span class="o">-&gt;</span><span class="n">regs</span><span class="p">[</span><span class="n">REG_SP</span><span class="p">]</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="p">)</span><span class="n">tcb</span><span class="o">-&gt;</span><span class="n">adj_stack_ptr</span><span class="p">;</span>
 
-<span class="cp">#ifdef CONFIG_ARMV7M_STACKCHECK</span>
+<span class="cp">#ifdef CONFIG_ARM_STACKCHECK</span>
 <span class="w">  </span><span class="cm">/* Set the stack limit value */</span>
 
 <span class="w">  </span><span class="n">xcp</span><span class="o">-&gt;</span><span class="n">regs</span><span class="p">[</span><span class="n">REG_R10</span><span class="p">]</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="p">)</span><span class="n">tcb</span><span class="o">-&gt;</span><span class="n">stack_alloc_ptr</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">64</span><span class="p">;</span>
@@ -381,14 +381,14 @@ This may be adding another 64 bytes of margin</p>
 <p>And finally up_stackcheck.c needs to be included in the build and the compiler
 flags set to reserve <code class="docutils literal notranslate"><span class="pre">R10</span></code> and enable the instrumentation.</p>
 <p>This is done for a given architecture in nuttx/arch/arm/src/&lt;arch&gt;/Make.defs:</p>
-<div class="highlight-makefile notranslate"><div class="highlight"><pre><span></span><span class="cp">ifeq ($(CONFIG_ARMV7M_STACKCHECK),y)</span>
+<div class="highlight-makefile notranslate"><div class="highlight"><pre><span></span><span class="cp">ifeq ($(CONFIG_ARM_STACKCHECK),y)</span>
 <span class="nv">CMN_CSRCS</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span>up_stackcheck.c
 <span class="cp">endif</span>
 </pre></div>
 </div>
 <p>The compiler flags are added in <code class="docutils literal notranslate"><span class="pre">nuttx/arch/arm/src/arm_m/Toolchain.defs</span></code>.</p>
 <div class="highlight-makefile notranslate"><div class="highlight"><pre><span></span><span class="c"># enable precise stack overflow tracking</span>
-<span class="cp">ifeq ($(CONFIG_ARMV7M_STACKCHECK),y)</span>
+<span class="cp">ifeq ($(CONFIG_ARM_STACKCHECK),y)</span>
 <span class="nv">INSTRUMENTATIONDEFINES</span><span class="w">   </span><span class="o">=</span><span class="w"> </span>-finstrument-functions<span class="w"> </span>-ffixed-r10
 <span class="cp">endif</span>
 </pre></div>
@@ -398,7 +398,7 @@ flags set to reserve <code class="docutils literal notranslate"><span class="pre
 <h3>Other Considerations<a class="headerlink" href="#other-considerations" title="Permalink to this heading"></a></h3>
 <p>If using the export build feature of Nuttx: For the runtime stack checking both
 the Application and Nuttx need to be built with the
-<code class="docutils literal notranslate"><span class="pre">CONFIG_ARMV7M_STACKCHECK</span></code> option set the same state, enabled or disabled.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_ARM_STACKCHECK</span></code> option set the same state, enabled or disabled.
 Any mismatch will created either compile time or runtime issues.</p>
 </section>
 </section>

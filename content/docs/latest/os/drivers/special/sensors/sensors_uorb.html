@@ -223,15 +223,38 @@ within the driver, and device nodes are registered separately through the API
 (sensor_register) provided by the upper half.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>When writing a uORB driver for GNSS/GPS devices, please use the <a class="reference internal" href="gnss_lowerhalf.html"><span class="doc">GNSS
-lower-half driver</span></a>. This
-driver abstracts parsing and advertising of NMEA information.</p>
+<p>When writing a sensor framework driver for GNSS/GPS devices, please use the
+<a class="reference internal" href="gnss_lowerhalf.html"><span class="doc">GNSS lower-half driver</span></a>.
+This driver abstracts parsing and advertising of NMEA information.</p>
 </div>
 <section id="naming">
 <h2>Naming<a class="headerlink" href="#naming" title="Permalink to this heading"></a></h2>
 <p>The name used for this component in NuttX may be misleading because this sensor
 framework is not dependent on “uORB” in any way. Sensors implemented in this way
 can be used as general character drivers with a standardized interface.</p>
+</section>
+<section id="using-a-sensor-as-a-character-device">
+<h2>Using a sensor as a character device<a class="headerlink" href="#using-a-sensor-as-a-character-device" title="Permalink to this heading"></a></h2>
+<p>The framework does not need the “uORB” library of NuttX Apps (<code class="docutils literal notranslate"><span class="pre">CONFIG_UORB</span></code>)
+or any uORB code. A driver only depends on <code class="docutils literal notranslate"><span class="pre">CONFIG_SENSORS</span></code>, and the upper
+half registers its node with <code class="docutils literal notranslate"><span class="pre">sensor_register()</span></code>, as
+<code class="docutils literal notranslate"><span class="pre">/dev/uorb/sensor_&lt;name&gt;&lt;devno&gt;</span></code> (for example <code class="docutils literal notranslate"><span class="pre">/dev/uorb/sensor_accel0</span></code>).
+That node is a plain character device, which an application uses with
+<code class="docutils literal notranslate"><span class="pre">open()</span></code>, <code class="docutils literal notranslate"><span class="pre">read()</span></code>, <code class="docutils literal notranslate"><span class="pre">poll()</span></code> and <code class="docutils literal notranslate"><span class="pre">ioctl()</span></code>. <code class="docutils literal notranslate"><span class="pre">read()</span></code> returns one event
+in the structure of the sensor type, defined in <code class="docutils literal notranslate"><span class="pre">include/nuttx/uorb.h</span></code>
+(<code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">sensor_accel</span></code> for <code class="docutils literal notranslate"><span class="pre">sensor_accel0</span></code>).</p>
+<p>The first <code class="docutils literal notranslate"><span class="pre">open()</span></code> for reading calls <code class="docutils literal notranslate"><span class="pre">activate()</span></code> of the lower half. How
+<code class="docutils literal notranslate"><span class="pre">read()</span></code> gets its data depends on the lower half:</p>
+<ul class="simple">
+<li><p>If it implements <code class="docutils literal notranslate"><span class="pre">fetch()</span></code>, no polling thread and no ring buffer are used.
+Each <code class="docutils literal notranslate"><span class="pre">read()</span></code> calls <code class="docutils literal notranslate"><span class="pre">fetch()</span></code>, which reads the sensor on the bus, and
+<code class="docutils literal notranslate"><span class="pre">poll()</span></code> reports <code class="docutils literal notranslate"><span class="pre">POLLIN</span></code> immediately (or once per interval, if one was
+set with <code class="docutils literal notranslate"><span class="pre">SNIOC_SET_INTERVAL</span></code>).</p></li>
+<li><p>Otherwise the lower half pushes events to the ring buffer of the upper half
+with <code class="docutils literal notranslate"><span class="pre">push_event()</span></code>, from an interrupt or from its own worker. <code class="docutils literal notranslate"><span class="pre">read()</span></code>
+does not block: it returns <code class="docutils literal notranslate"><span class="pre">-ENODATA</span></code> while there is no event, so wait for
+<code class="docutils literal notranslate"><span class="pre">POLLIN</span></code> with <code class="docutils literal notranslate"><span class="pre">poll()</span></code>.</p></li>
+</ul>
 </section>
 <section id="driver-model">
 <h2><strong>Driver Model</strong><a class="headerlink" href="#driver-model" title="Permalink to this heading"></a></h2>
@@ -256,7 +279,15 @@ targets without FPU.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">b16_t</span></code> if <code class="docutils literal notranslate"><span class="pre">CONFIG_SENSORS_USE_B16=y</span></code>, recommended for targets without
 FPU.</p></li>
 </ol>
-<p>Currently all sensors support <code class="docutils literal notranslate"><span class="pre">float</span></code>, support for <code class="docutils literal notranslate"><span class="pre">b16_t</span></code> is work-in-progress.</p>
+<p>All drivers support <code class="docutils literal notranslate"><span class="pre">float</span></code>. Support for <code class="docutils literal notranslate"><span class="pre">b16_t</span></code> is per driver. These
+drivers support it:</p>
+<p><code class="docutils literal notranslate"><span class="pre">adxl362</span></code>, <code class="docutils literal notranslate"><span class="pre">adxl367</span></code>, <code class="docutils literal notranslate"><span class="pre">adxl372</span></code>, <code class="docutils literal notranslate"><span class="pre">bh1745nuc</span></code>, <code class="docutils literal notranslate"><span class="pre">bh1749nuc</span></code>, <code class="docutils literal notranslate"><span class="pre">bmi270</span></code>,
+<code class="docutils literal notranslate"><span class="pre">bmm150</span></code>, <code class="docutils literal notranslate"><span class="pre">bmp280</span></code>, <code class="docutils literal notranslate"><span class="pre">hts221</span></code>, <code class="docutils literal notranslate"><span class="pre">hyt271</span></code>, <code class="docutils literal notranslate"><span class="pre">iis3dwb10is</span></code>, <code class="docutils literal notranslate"><span class="pre">ina226</span></code>,
+<code class="docutils literal notranslate"><span class="pre">lis2mdl</span></code>, <code class="docutils literal notranslate"><span class="pre">lps22hb</span></code>, <code class="docutils literal notranslate"><span class="pre">lsm303agr</span></code>, <code class="docutils literal notranslate"><span class="pre">lsm6ds3trc</span></code>, <code class="docutils literal notranslate"><span class="pre">max31865</span></code>,
+<code class="docutils literal notranslate"><span class="pre">scl3300</span></code>, <code class="docutils literal notranslate"><span class="pre">tc74</span></code>, <code class="docutils literal notranslate"><span class="pre">tmp112</span></code> and the RM57 ADC temperature sensor.</p>
+<p>The other drivers fail at build time with
+<code class="docutils literal notranslate"><span class="pre">#error</span> <span class="pre">fixed-point</span> <span class="pre">data</span> <span class="pre">type</span> <span class="pre">not</span> <span class="pre">supported</span> <span class="pre">yet</span></code> when
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SENSORS_USE_B16=y</span></code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Using fixed-point math instead of floating point may cause sensors measurements
@@ -290,7 +321,7 @@ Should be used only for compile-time constants.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sensor_data_div(f1,</span> <span class="pre">f2)</span></code> - divide two sensor data numbers</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sensor_data_divi(f1,</span> <span class="pre">i)</span></code> - divide sensor data with int</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sensor_data_abs(f1)</span></code> - get absolute value for sensor data number</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sensor_data_sqrt(f1)</span></code> - get sqrt for sensro data number</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sensor_data_sqrt(f1)</span></code> - get sqrt for sensor data number</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sensor_data_usat(f1)</span></code> - unsigned saturation for sensor data.</p></li>
 </ul>
 <p>To print or parse a <code class="docutils literal notranslate"><span class="pre">sensor_data_t</span></code> member in a uORB format string, use
@@ -328,9 +359,7 @@ the sensor.</p>
 <p>This is a custom type used for irregular sensor devices where the event structure
 changes or is dynamically altered. It is registered using <code class="docutils literal notranslate"><span class="pre">sensor_custom_register</span></code>.</p>
 <p><strong>SENSOR_TYPE_ACCELEROMETER</strong></p>
-<p>Accelerometer, used to measure the acceleration vector of the device. Units: m/s=2.
-Event data structure: (This indicates that there is a specific data structure for
-accelerometer events, but the actual structure is not provided in the text you gave.)</p>
+<p>Accelerometer, used to measure the acceleration vector of the device. Units: m/s^2.</p>
 <p><strong>SENSOR_TYPE_INCLINOMETER</strong></p>
 <p>Inclinometer, used to measure the static tilt of the device X, Y and Z axes
 relative to the horizontal plane, derived from the gravity vector. Units:
@@ -401,7 +430,7 @@ including registration and timestamp acquisition.</p>
 <p>For the 50+ types of sensors, the sensor_register function can be used to register
 a character device. The parameter dev represents the handle of the lower half,
 and devno is the index of the device name. If the registration is successful,
-a node will be created under <code class="docutils literal notranslate"><span class="pre">/dev/{topic}</span></code>, for example: <code class="docutils literal notranslate"><span class="pre">/dev/topic/sensor_accel0</span></code>.
+a node will be created under <code class="docutils literal notranslate"><span class="pre">/dev/uorb</span></code>, for example: <code class="docutils literal notranslate"><span class="pre">/dev/uorb/sensor_accel0</span></code>.
 If it fails, an error code will be returned.</p>
 <p>For custom special-type drivers, the <code class="docutils literal notranslate"><span class="pre">sensor_custom_register</span></code> function needs
 to be used to register a character device. The parameter dev is the handle of
@@ -564,8 +593,9 @@ still not met, the control command with custom controls can be used.</p>
 </section>
 <section id="downsampling">
 <h3><strong>Downsampling</strong><a class="headerlink" href="#downsampling" title="Permalink to this heading"></a></h3>
-<p>The downsampling capability of Vela Sensor is provided by the sensor upper half
-at the driver layer, supporting both aligned and unaligned downsampling mechanisms.
+<p>The downsampling capability of the sensor framework is provided by the sensor
+upper half at the driver layer, supporting both aligned and unaligned
+downsampling mechanisms.
 When the publisher pushes the main line index each time, the subscriber retrieves
 data from its own index. If the difference between the two indexes exceeds the
 length of the internal queue, data will be lost. Otherwise, the next theoretical
@@ -574,9 +604,9 @@ frequency factor, and the current index.</p>
 </section>
 <section id="multi-core-mechanism">
 <h3><strong>Multi-Core Mechanism</strong><a class="headerlink" href="#multi-core-mechanism" title="Permalink to this heading"></a></h3>
-<p>The cross-core capability of Vela Sensor is provided by the sensor rpmsg lower
-half at the driver layer, which is primarily responsible for sending or receiving
-subscription and broadcast messages from other cores.</p>
+<p>The cross-core capability of the sensor framework is provided by the sensor
+rpmsg lower half at the driver layer, which is primarily responsible for
+sending or receiving subscription and broadcast messages from other cores.</p>
 </section>
 <section id="publishing-topics">
 <h3><strong>Publishing Topics</strong><a class="headerlink" href="#publishing-topics" title="Permalink to this heading"></a></h3>
@@ -623,7 +653,7 @@ interrupt-driven, and polling. The proactive method allows filling sensor events
 using a buffer passed in by the app, reducing memory copy operations.
 The interrupt-driven and polling methods open an internal circular buffer, where
 each event is automatically pushed upon generation. The size of the buffer is set
-by sensor_lowerhalf_s::buffer_size. For sensors with high sampling rates, it is
+by sensor_lowerhalf_s::nbuffer. For sensors with high sampling rates, it is
 recommended to set the buffer size for 2-3 events, while for sensors with low
 sampling rates, setting it for 1 event is sufficient.</p>
 <section id="proactive-retrieval">

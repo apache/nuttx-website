@@ -157,7 +157,16 @@
 <li class="toctree-l3"><a class="reference internal" href="../fio/index.html"><code class="docutils literal notranslate"><span class="pre">FIO</span></code> FIO Benchmark</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../iozone/index.html"><code class="docutils literal notranslate"><span class="pre">iozone</span></code> IOzone, filesystem benchmark tool</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../mtd/index.html"><code class="docutils literal notranslate"><span class="pre">mtd</span></code> MTD test and transfer rate benchmark</a></li>
-<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">osperf</span></code> System performance profiling</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">osperf</span></code> System performance profiling</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#configuration">Configuration</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#timing-source">Timing source</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="#usage">Usage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tests">Tests</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#reading-the-output">Reading the output</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="../ramspeed/index.html"><code class="docutils literal notranslate"><span class="pre">ramspeed</span></code> RAM Speed Test</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../superpi/index.html"><code class="docutils literal notranslate"><span class="pre">superpi</span></code> SuperPI test</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../whetstone/index.html"><code class="docutils literal notranslate"><span class="pre">whetstone</span></code> Whetstone FPU Benchmark</a></li>
@@ -217,6 +226,159 @@
              
   <section id="osperf-system-performance-profiling">
 <h1><code class="docutils literal notranslate"><span class="pre">osperf</span></code> System performance profiling<a class="headerlink" href="#osperf-system-performance-profiling" title="Permalink to this heading"></a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">osperf</span></code> measures how long common operating system operations take:
+creating and switching threads, waking a thread through a semaphore,
+condition variable or message queue, pipes, <code class="docutils literal notranslate"><span class="pre">poll()</span></code>, the
+high-priority work queue, and a few baselines.  Each test is run many
+times and the longest, shortest and average times are printed in
+nanoseconds.</p>
+<p>Use it to compare boards, configurations or compiler settings, or to
+check that a change to the scheduler or a driver did not make these
+paths slower.</p>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Permalink to this heading"></a></h2>
+<p>Enable the application:</p>
+<div class="highlight-kconfig notranslate"><div class="highlight"><pre><span></span>CONFIG_BENCHMARK_OSPERF=y
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_BENCHMARK_OSPERF</span></code> depends on <code class="docutils literal notranslate"><span class="pre">CONFIG_PIPES</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_HPWORK</span></code>.</p>
+<p>Other options:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_BENCHMARK_OSPERF_PRIORITY</span></code>: priority of the <code class="docutils literal notranslate"><span class="pre">osperf</span></code> task
+(default 100).  Tests that need a second thread create it with
+<code class="docutils literal notranslate"><span class="pre">SCHED_FIFO</span></code> at this priority, or one above or below it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_BENCHMARK_OSPERF_STACKSIZE</span></code>: stack size of the <code class="docutils literal notranslate"><span class="pre">osperf</span></code>
+task (default <code class="docutils literal notranslate"><span class="pre">CONFIG_DEFAULT_TASK_STACKSIZE</span></code>).</p></li>
+</ul>
+<section id="timing-source">
+<h3>Timing source<a class="headerlink" href="#timing-source" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">osperf</span></code> reads the time with <code class="docutils literal notranslate"><span class="pre">perf_gettime()</span></code>.  For results finer
+than one system tick, the board needs a high-resolution counter:</p>
+<ul class="simple">
+<li><p>If the architecture has a hardware performance counter
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_HAVE_PERF_EVENTS</span></code>), enable <code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_PERF_EVENTS</span></code>.
+On Arm Cortex-M this uses the DWT cycle counter.</p></li>
+<li><p>If the architecture has no such counter, the arch alarm or timer
+driver (<code class="docutils literal notranslate"><span class="pre">CONFIG_ALARM_ARCH</span></code> or <code class="docutils literal notranslate"><span class="pre">CONFIG_TIMER_ARCH</span></code>) is used when it
+is present.  This is how the simulator gets its time.</p></li>
+</ul>
+<p>In any other case <code class="docutils literal notranslate"><span class="pre">perf_gettime()</span></code> falls back to the system tick, and
+most results will be 0 or a whole tick (10 ms with the default
+<code class="docutils literal notranslate"><span class="pre">CONFIG_USEC_PER_TICK</span></code>).</p>
+</section>
+</section>
+<section id="usage">
+<h2>Usage<a class="headerlink" href="#usage" title="Permalink to this heading"></a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">osperf [-c count] [-d] [-h] [-l] [name]</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">-c</span> <span class="pre">count</span></code>: number of times to run each test (default 100).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-d</span></code>: also print the time of every run.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-h</span></code>: show the help text.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-l</span></code>: list the tests available in this build.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">name</span></code>: run only this test.  Without a name, all tests are run.</p></li>
+</ul>
+<p>Examples:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; osperf</span>
+<span class="go">nsh&gt; osperf -l</span>
+<span class="go">nsh&gt; osperf -c 1000 context-switch</span>
+<span class="go">nsh&gt; osperf -c 20 -d semwait</span>
+</pre></div>
+</div>
+</section>
+<section id="tests">
+<h2>Tests<a class="headerlink" href="#tests" title="Permalink to this heading"></a></h2>
+<p>The time for each test covers only the part described below.  Setup,
+such as creating the second thread or opening the pipe, is not counted.</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pthread-create</span></code></dt><dd><p>From <code class="docutils literal notranslate"><span class="pre">pthread_create()</span></code> until the new thread, one priority higher,
+starts running.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">pthread-switch</span></code></dt><dd><p>From <code class="docutils literal notranslate"><span class="pre">sem_post()</span></code> until a higher-priority thread that was waiting on
+the semaphore runs.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">pthread-cond-signal</span></code></dt><dd><p>Lock a mutex, <code class="docutils literal notranslate"><span class="pre">pthread_cond_signal()</span></code> with no thread waiting, and
+unlock the mutex.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">pthread-cond-signal-switch</span></code></dt><dd><p>From locking the mutex and signalling until a higher-priority thread
+waiting on the condition variable wakes up and releases the mutex.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">context-switch</span></code></dt><dd><p>From <code class="docutils literal notranslate"><span class="pre">sched_yield()</span></code> until the other thread, at the same priority,
+returns from its own <code class="docutils literal notranslate"><span class="pre">sched_yield()</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">smp-same-core-switch</span></code>, <code class="docutils literal notranslate"><span class="pre">smp-cross-core-switch</span></code></dt><dd><p>Only with <code class="docutils literal notranslate"><span class="pre">CONFIG_SMP</span></code>.  From <code class="docutils literal notranslate"><span class="pre">sem_post()</span></code> until a higher-priority
+thread pinned to the same CPU, or to another CPU, runs.  The cross-core
+test needs more than one CPU.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">hpwork</span></code></dt><dd><p>Only in flat builds (<code class="docutils literal notranslate"><span class="pre">CONFIG_BUILD_FLAT</span></code>).  From <code class="docutils literal notranslate"><span class="pre">work_queue()</span></code> on
+the high-priority work queue, with no delay, until the work function
+runs.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">poll-write</span></code></dt><dd><p>A lower-priority thread writes one byte to a pipe while the main
+thread waits in <code class="docutils literal notranslate"><span class="pre">poll()</span></code>.  The time runs from just before the
+<code class="docutils literal notranslate"><span class="pre">write()</span></code> until <code class="docutils literal notranslate"><span class="pre">poll()</span></code> returns.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">pipe-rw</span></code></dt><dd><p>Write one byte to a pipe and read it back in the same thread.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">mqueue-send</span></code></dt><dd><p>Not available with <code class="docutils literal notranslate"><span class="pre">CONFIG_DISABLE_MQUEUE</span></code>.  From <code class="docutils literal notranslate"><span class="pre">mq_send()</span></code>
+until a higher-priority thread waiting in <code class="docutils literal notranslate"><span class="pre">mq_receive()</span></code> runs.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">semwait</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">sem_wait()</span></code> on a semaphore that is available, so it does not block.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sempost</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">sem_post()</span></code> with no thread waiting.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">mutex-lock</span></code>, <code class="docutils literal notranslate"><span class="pre">mutex-unlock</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">nxmutex_lock()</span></code> on a free mutex, and <code class="docutils literal notranslate"><span class="pre">nxmutex_unlock()</span></code> with no
+thread waiting.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">null-op</span></code></dt><dd><p>Two time reads back to back.  This is the cost of the measurement
+itself, and is a floor for the other results.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">atomic-calculate</span></code></dt><dd><p>A sequence of eight atomic operations: set, read, add, subtract, AND,
+OR, XOR and compare-exchange.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">function-call</span></code></dt><dd><p>One call to an empty function through a function pointer.</p>
+</dd>
+</dl>
+<p>In flat builds, <code class="docutils literal notranslate"><span class="pre">osperf</span></code> disables interrupts around each run to
+reduce noise from timer ticks and other interrupts.</p>
+</section>
+<section id="reading-the-output">
+<h2>Reading the output<a class="headerlink" href="#reading-the-output" title="Permalink to this heading"></a></h2>
+<p>Example from the simulator (<code class="docutils literal notranslate"><span class="pre">sim:nsh</span></code>, NuttX 13.1.1, on an x86-64
+Linux host):</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; osperf</span>
+<span class="go">OS performance args: count:100, detail:false</span>
+<span class="go">==============================================================</span>
+<span class="go">Describe                                Max        Min        Avg</span>
+<span class="go">pthread-create                         8360       3123       3365</span>
+<span class="go">pthread-switch                         1459        618        671</span>
+<span class="go">pthread-cond-signal                     753         89         99</span>
+<span class="go">pthread-cond-signal-switch             3268       2666       2704</span>
+<span class="go">context-switch                          746        621        663</span>
+<span class="go">hpwork                                 3756       1909       1984</span>
+<span class="go">poll-write                             3408       2330       2428</span>
+<span class="go">pipe-rw                                2906       1846       1903</span>
+<span class="go">mqueue-send                            2709       1635       1760</span>
+<span class="go">semwait                                 147         39         43</span>
+<span class="go">sempost                                 184         37         53</span>
+<span class="go">mutex-lock                              188         42         45</span>
+<span class="go">mutex-unlock                             54         36         39</span>
+<span class="go">null-op                                  47         26         28</span>
+<span class="go">atomic-calculate                         59         54         55</span>
+<span class="go">function-call                          7564         25        102</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Max</span></code>, <code class="docutils literal notranslate"><span class="pre">Min</span></code> and <code class="docutils literal notranslate"><span class="pre">Avg</span></code> are the longest, shortest and average time
+of the runs, in nanoseconds.  <code class="docutils literal notranslate"><span class="pre">Avg</span></code> is rounded down to a whole number.</p>
+<p>A single slow run, such as the first one or, on the simulator, one
+delayed by the host, can make <code class="docutils literal notranslate"><span class="pre">Max</span></code> much larger than <code class="docutils literal notranslate"><span class="pre">Avg</span></code>.  Use
+<code class="docutils literal notranslate"><span class="pre">-d</span></code> to see every run, and a larger <code class="docutils literal notranslate"><span class="pre">-c</span></code> for a more stable average.</p>
+<p>Simulator numbers depend on the host machine and are not a guide to
+real hardware.  Compare results from the same board, with the same
+configuration and compiler options.</p>
+</section>
 </section>
 
 
