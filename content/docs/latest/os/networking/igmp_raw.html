@@ -155,7 +155,9 @@
 <li class="toctree-l4"><a class="reference internal" href="pkt.html">“Raw” packet socket support</a></li>
 <li class="toctree-l4 current"><a class="current reference internal" href="#">Raw IPPROTO_IGMP Sockets</a><ul>
 <li class="toctree-l5"><a class="reference internal" href="#configuration-options">Configuration Options</a></li>
-<li class="toctree-l5"><a class="reference internal" href="#behavior">Behavior</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#receiving">Receiving</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#sending">Sending</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#limitations">Limitations</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#usage">Usage</a></li>
 </ul>
 </li>
@@ -225,8 +227,9 @@
   <section id="raw-ipproto-igmp-sockets">
 <h1>Raw IPPROTO_IGMP Sockets<a class="headerlink" href="#raw-ipproto-igmp-sockets" title="Permalink to this heading"></a></h1>
 <p>A raw IGMP socket, <code class="docutils literal notranslate"><span class="pre">socket(AF_INET,</span> <span class="pre">SOCK_RAW,</span> <span class="pre">IPPROTO_IGMP)</span></code>, receives a
-copy of every IGMP packet that is accepted by the host.  Multicast routing
-applications use it to see the IGMP traffic of the attached networks.</p>
+copy of every IGMP packet that is accepted by the host, and sends IGMP
+messages.  Multicast routing applications use it to see the IGMP traffic
+of the attached networks and to send queries.</p>
 <section id="configuration-options">
 <h2>Configuration Options<a class="headerlink" href="#configuration-options" title="Permalink to this heading"></a></h2>
 <dl class="simple">
@@ -237,8 +240,8 @@ and its connection structures (<code class="docutils literal notranslate"><span 
 </dd>
 </dl>
 </section>
-<section id="behavior">
-<h2>Behavior<a class="headerlink" href="#behavior" title="Permalink to this heading"></a></h2>
+<section id="receiving">
+<h2>Receiving<a class="headerlink" href="#receiving" title="Permalink to this heading"></a></h2>
 <p>The behavior follows Linux raw sockets for what is implemented:</p>
 <blockquote>
 <div><ul class="simple">
@@ -255,10 +258,44 @@ port.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ICMP_FILTER</span></code> returns <code class="docutils literal notranslate"><span class="pre">EOPNOTSUPP</span></code>.</p></li>
 </ul>
 </div></blockquote>
-<p>Not supported yet: sending (<code class="docutils literal notranslate"><span class="pre">EOPNOTSUPP</span></code>), <code class="docutils literal notranslate"><span class="pre">bind()</span></code> and <code class="docutils literal notranslate"><span class="pre">connect()</span></code>,
-and <code class="docutils literal notranslate"><span class="pre">MSG_TRUNC</span></code> in the flags of <code class="docutils literal notranslate"><span class="pre">recv()</span></code>.  Packets are kept in the
-read-ahead queue of the socket until they are read, so a socket that is
-not read holds I/O buffers.</p>
+</section>
+<section id="sending">
+<h2>Sending<a class="headerlink" href="#sending" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">sendto()</span></code> and <code class="docutils literal notranslate"><span class="pre">sendmsg()</span></code> send one IGMP message, as on Linux without
+<code class="docutils literal notranslate"><span class="pre">IP_HDRINCL</span></code>:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>The data is the whole IGMP message, its checksum included.  The
+stack does not check or change it.  It must be at least 8 bytes
+(<code class="docutils literal notranslate"><span class="pre">EINVAL</span></code> otherwise) and in one buffer (<code class="docutils literal notranslate"><span class="pre">ENOTSUP</span></code> for more than one
+<code class="docutils literal notranslate"><span class="pre">iovec</span></code>).  A destination address is needed (<code class="docutils literal notranslate"><span class="pre">EDESTADDRREQ</span></code>).</p></li>
+<li><p>The stack adds the IPv4 header: protocol 2, the Router Alert option
+(RFC 2236 section 2, RFC 3376 section 4), the address of the device
+as the source, and the TTL below.  The message is not fragmented: one
+that does not fit in a packet fails with <code class="docutils literal notranslate"><span class="pre">EMSGSIZE</span></code>.</p></li>
+<li><p>The device is the one of <code class="docutils literal notranslate"><span class="pre">SO_BINDTODEVICE</span></code>; else, for a multicast
+destination, the one of <code class="docutils literal notranslate"><span class="pre">IP_MULTICAST_IF</span></code>; else the one of the
+routing lookup.</p></li>
+<li><p>The TTL of a multicast destination is <code class="docutils literal notranslate"><span class="pre">IP_MULTICAST_TTL</span></code> (0 to 255,
+default 1); with 0 the message does not leave the host:
+<code class="docutils literal notranslate"><span class="pre">sendto()</span></code> succeeds and nothing is sent.  The TTL of another
+destination is <code class="docutils literal notranslate"><span class="pre">IP_TTL</span></code> (1 to 255, default <code class="docutils literal notranslate"><span class="pre">IP_TTL_DEFAULT</span></code>).  -1
+restores the default.</p></li>
+</ul>
+</div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">IP_MULTICAST_IF</span></code> takes a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">ip_mreqn</span></code> (the interface index, else
+the local address), a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">ip_mreq</span></code> or a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">in_addr</span></code> (the local
+address).  An unknown interface or address fails with <code class="docutils literal notranslate"><span class="pre">EADDRNOTAVAIL</span></code>.
+With <code class="docutils literal notranslate"><span class="pre">SO_BINDTODEVICE</span></code>, another interface than the bound one fails with
+<code class="docutils literal notranslate"><span class="pre">EINVAL</span></code>.  Index 0 with <code class="docutils literal notranslate"><span class="pre">INADDR_ANY</span></code> clears it.</p>
+</section>
+<section id="limitations">
+<h2>Limitations<a class="headerlink" href="#limitations" title="Permalink to this heading"></a></h2>
+<p>Not supported yet: <code class="docutils literal notranslate"><span class="pre">IP_HDRINCL</span></code>, <code class="docutils literal notranslate"><span class="pre">bind()</span></code> and <code class="docutils literal notranslate"><span class="pre">connect()</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">MSG_TRUNC</span></code> in the flags of <code class="docutils literal notranslate"><span class="pre">recv()</span></code>.  <code class="docutils literal notranslate"><span class="pre">getsockopt()</span></code> does not
+return <code class="docutils literal notranslate"><span class="pre">IP_MULTICAST_IF</span></code>, <code class="docutils literal notranslate"><span class="pre">IP_TTL</span></code> or <code class="docutils literal notranslate"><span class="pre">IP_MULTICAST_TTL</span></code>.  Packets
+are kept in the read-ahead queue of the socket until they are read, so a
+socket that is not read holds I/O buffers.</p>
 </section>
 <section id="usage">
 <h2>Usage<a class="headerlink" href="#usage" title="Permalink to this heading"></a></h2>
@@ -271,6 +308,30 @@ not read holds I/O buffers.</p>
 
 <span class="n">recvfrom</span><span class="p">(</span><span class="n">sd</span><span class="p">,</span><span class="w"> </span><span class="n">buffer</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">buffer</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
 <span class="w">         </span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">sockaddr</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fromlen</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>Sending a general query on <code class="docutils literal notranslate"><span class="pre">eth0</span></code>:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">query</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="mh">0x11</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="w">                  </span><span class="cm">/* Membership query, 10 s */</span>
+<span class="w">  </span><span class="p">};</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">ip_mreqn</span><span class="w"> </span><span class="n">mreq</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="p">.</span><span class="n">imr_ifindex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">if_nametoindex</span><span class="p">(</span><span class="s">"eth0"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">};</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">sockaddr_in</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="p">.</span><span class="n">sin_family</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AF_INET</span><span class="p">,</span>
+<span class="w">    </span><span class="p">.</span><span class="n">sin_addr</span><span class="p">.</span><span class="n">s_addr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HTONL</span><span class="p">(</span><span class="mh">0xe0000001</span><span class="p">)</span><span class="w">   </span><span class="cm">/* 224.0.0.1 */</span>
+<span class="w">  </span><span class="p">};</span>
+
+<span class="cm">/* query[2..3]: the checksum of the 8 bytes, computed by the caller */</span>
+
+<span class="n">setsockopt</span><span class="p">(</span><span class="n">sd</span><span class="p">,</span><span class="w"> </span><span class="n">IPPROTO_IP</span><span class="p">,</span><span class="w"> </span><span class="n">IP_MULTICAST_IF</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mreq</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">mreq</span><span class="p">));</span>
+<span class="n">sendto</span><span class="p">(</span><span class="n">sd</span><span class="p">,</span><span class="w"> </span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">query</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">sockaddr</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">to</span><span class="p">,</span>
+<span class="w">       </span><span class="k">sizeof</span><span class="p">(</span><span class="n">to</span><span class="p">));</span>
 </pre></div>
 </div>
 </section>
