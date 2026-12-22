@@ -333,47 +333,51 @@ It is enabled with <code class="docutils literal notranslate"><span class="pre">
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>PA1</p></td>
+<tr class="row-even"><td><p>PA0</p></td>
+<td><p>TIMER0_CC0</p></td>
+<td><p>PWM channel 1 (mikroBUS PWM)</p></td>
+</tr>
+<tr class="row-odd"><td><p>PA1</p></td>
 <td><p>SWCLK</p></td>
 <td><p>Debugger</p></td>
 </tr>
-<tr class="row-odd"><td><p>PA2</p></td>
+<tr class="row-even"><td><p>PA2</p></td>
 <td><p>SWDIO</p></td>
 <td><p>Debugger</p></td>
 </tr>
-<tr class="row-even"><td><p>PA3</p></td>
+<tr class="row-odd"><td><p>PA3</p></td>
 <td><p>SWO</p></td>
 <td><p>Debugger</p></td>
 </tr>
-<tr class="row-odd"><td><p>PA4</p></td>
+<tr class="row-even"><td><p>PA4</p></td>
 <td><p>LED0</p></td>
 <td></td>
 </tr>
-<tr class="row-even"><td><p>PA5</p></td>
+<tr class="row-odd"><td><p>PA5</p></td>
 <td><p>USART0_TX</p></td>
 <td><p>Serial console (VCOM TX)</p></td>
 </tr>
-<tr class="row-odd"><td><p>PA6</p></td>
+<tr class="row-even"><td><p>PA6</p></td>
 <td><p>USART0_RX</p></td>
 <td><p>Serial console (VCOM RX)</p></td>
 </tr>
-<tr class="row-even"><td><p>PA7</p></td>
+<tr class="row-odd"><td><p>PA7</p></td>
 <td><p>LED1</p></td>
 <td></td>
 </tr>
-<tr class="row-odd"><td><p>PA8</p></td>
+<tr class="row-even"><td><p>PA8</p></td>
 <td><p>VCOM_RTS</p></td>
 <td><p>Not used</p></td>
 </tr>
-<tr class="row-even"><td><p>PA9</p></td>
+<tr class="row-odd"><td><p>PA9</p></td>
 <td><p>VCOM_CTS</p></td>
 <td><p>Not used</p></td>
 </tr>
-<tr class="row-odd"><td><p>PB2</p></td>
+<tr class="row-even"><td><p>PB2</p></td>
 <td><p>BTN0</p></td>
 <td></td>
 </tr>
-<tr class="row-even"><td><p>PB3</p></td>
+<tr class="row-odd"><td><p>PB3</p></td>
 <td><p>BTN1</p></td>
 <td></td>
 </tr>
@@ -418,6 +422,43 @@ on-board debugger, with <code class="docutils literal notranslate"><span class="
 <section id="ostest">
 <h3>ostest<a class="headerlink" href="#ostest" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">nsh</span></code> with <a class="reference internal" href="../../../../../applications/testing/ostest/index.html"><span class="doc">ostest</span></a>.</p>
+</section>
+<section id="pwm">
+<h3>pwm<a class="headerlink" href="#pwm" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">nsh</span></code> with TIMER0 as <code class="docutils literal notranslate"><span class="pre">/dev/pwm0</span></code> (<code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER0_PWM</span></code>) and the
+<code class="docutils literal notranslate"><span class="pre">pwm</span></code> example (<code class="docutils literal notranslate"><span class="pre">CONFIG_EXAMPLES_PWM</span></code>). Channel 1 is TIMER0 CC0 on PA0,
+the PWM pin of the mikroBUS socket (breakout pad BREAKOUT_LEFT10). The
+TIMER counts the 78 MHz EM01GRPACLK, so a period is a whole number of
+12.8 ns clocks: 1 kHz has about 16 bits of duty resolution and 100 kHz
+about 9.6 bits. 0 % and 100 % give a constant low and high level. The
+counter stops, and the output holds its level, while a debugger halts the
+core. The other TIMERs are enabled with <code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER1_PWM</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER2_PWM</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER3_PWM</span></code> or
+<code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER4_PWM</span></code> and a <code class="docutils literal notranslate"><span class="pre">GPIO_TIMERn_CCc</span></code> pin in <code class="docutils literal notranslate"><span class="pre">board.h</span></code>.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; pwm -f 1000 -d 25 -t 5</span>
+</pre></div>
+</div>
+<p>The example outputs 1 kHz at 25 % duty on PA0 for 5 seconds, then stops.
+A stopped output is driven at its idle level (low, or high with
+<code class="docutils literal notranslate"><span class="pre">PWM_DCPOL_HIGH</span></code>) while <code class="docutils literal notranslate"><span class="pre">/dev/pwm0</span></code> is open; when the last user closes it,
+the pin is disabled and floats.</p>
+</section>
+<section id="timer">
+<h3>timer<a class="headerlink" href="#timer" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">nsh</span></code> with TIMER1 as <code class="docutils literal notranslate"><span class="pre">/dev/timer0</span></code> (<code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER1_TIMER</span></code>) and
+the <code class="docutils literal notranslate"><span class="pre">timer</span></code> example (<code class="docutils literal notranslate"><span class="pre">CONFIG_EXAMPLES_TIMER</span></code>). The TIMER counts
+microseconds (78 MHz EM01GRPACLK divided by 78). TIMER0 and TIMER1 are
+32-bit, with intervals up to UINT32_MAX us (about 71.6 minutes); TIMER2-4
+are 16-bit, up to 65536 us. A new interval set while the timer runs starts
+after the current one. <code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER0_TIMER</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER2_TIMER</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER3_TIMER</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_TIMER4_TIMER</span></code> enable the other TIMERs, which the board does
+not register; a TIMER is either a PWM or a timer device.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; timer</span>
+</pre></div>
+</div>
+<p>The example starts a 1 second periodic timer, prints its status (time left
+and number of expiry signals) 20 times, 100 ms apart, and stops it.</p>
 </section>
 <section id="watchdog">
 <h3>watchdog<a class="headerlink" href="#watchdog" title="Permalink to this heading"></a></h3>

@@ -170,7 +170,15 @@
 <li class="toctree-l3"><a class="reference internal" href="../atomic/index.html"><code class="docutils literal notranslate"><span class="pre">atomic</span></code> “Test atomic” testing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../batterydump/index.html"><code class="docutils literal notranslate"><span class="pre">batterydump</span></code> Battery dump for test</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../cmocka/index.html"><code class="docutils literal notranslate"><span class="pre">cmocka</span></code> libcmocka</a></li>
-<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">cpuload</span></code> cpuload test</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">cpuload</span></code> cpuload test</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#how-it-works">How it works</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#configuration">Configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#usage">Usage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#options">Options</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#example">Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#see-also">See also</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="../crypto/index.html"><code class="docutils literal notranslate"><span class="pre">crypto</span></code> crypto test</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../cxx-oot-build/index.html"><code class="docutils literal notranslate"><span class="pre">cxx-oot-build</span></code> Out-of-Tree Build Test</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../cxxtest/index.html"><code class="docutils literal notranslate"><span class="pre">cxxtest</span></code> C++ test program</a></li>
@@ -250,6 +258,110 @@
              
   <section id="cpuload-cpuload-test">
 <h1><code class="docutils literal notranslate"><span class="pre">cpuload</span></code> cpuload test<a class="headerlink" href="#cpuload-cpuload-test" title="Permalink to this heading"></a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">cpuload</span></code> keeps the CPU busy at a fixed percentage. It is useful for
+checking the CPU load measurement (<code class="docutils literal notranslate"><span class="pre">ps</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">/proc/cpuload</span></code>) and
+for watching how the rest of the system behaves while one task takes a known
+share of the CPU.</p>
+<p>The source is in <code class="docutils literal notranslate"><span class="pre">apps/system/cpuload</span></code>.</p>
+<section id="how-it-works">
+<h2>How it works<a class="headerlink" href="#how-it-works" title="Permalink to this heading"></a></h2>
+<p>The task runs a loop that never returns. Each pass busy-waits with
+<code class="docutils literal notranslate"><span class="pre">up_udelay()</span></code> and then sleeps with <code class="docutils literal notranslate"><span class="pre">usleep()</span></code>. One pass lasts 100 CPU load
+ticks, and the <code class="docutils literal notranslate"><span class="pre">-p</span></code> value sets how much of that time is spent busy-waiting.
+With the default 10 ms system tick, one pass takes one second, so
+<code class="docutils literal notranslate"><span class="pre">cpuload</span> <span class="pre">-p</span> <span class="pre">30</span></code> busy-waits for 300 ms and sleeps for 700 ms.</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_CPULOAD_EXTCLK</span></code> is set, the tick length comes from
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_CPULOAD_TICKSPERSEC</span></code> instead of the system tick.</p>
+<p>The task is started with priority 253, so it runs ahead of most other tasks
+while it is busy-waiting.</p>
+</section>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Permalink to this heading"></a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CPULOAD</span></code></dt><dd><p>Builds the <code class="docutils literal notranslate"><span class="pre">cpuload</span></code> command.</p>
+</dd>
+</dl>
+<p>The command works without anything else, but these options are needed to see
+and control it:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_CPULOAD_SYSCLK</span></code> (or another CPU load clock source)</dt><dd><p>Enables CPU load measurement, so <code class="docutils literal notranslate"><span class="pre">ps</span></code> shows a <code class="docutils literal notranslate"><span class="pre">CPU</span></code> column.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_CPULOAD_NONE</span></code> turns measurement off.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">CONFIG_SIG_DEFAULT</span></code></dt><dd><p>Enables the default signal actions. Without it, <code class="docutils literal notranslate"><span class="pre">kill</span></code> does not stop the
+task.</p>
+</dd>
+</dl>
+</section>
+<section id="usage">
+<h2>Usage<a class="headerlink" href="#usage" title="Permalink to this heading"></a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cpuload [-c cpu] -p percent</span>
+</pre></div>
+</div>
+</section>
+<section id="options">
+<h2>Options<a class="headerlink" href="#options" title="Permalink to this heading"></a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">percent</span></code></dt><dd><p>Share of each pass spent busy-waiting, from 1 to 100. The default is 50.
+A value outside this range prints the usage text and exits.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-c</span> <span class="pre">cpu</span></code></dt><dd><p>Bind the task to one CPU. CPUs are numbered from 0. This only has an effect
+when <code class="docutils literal notranslate"><span class="pre">CONFIG_SMP</span></code> is enabled. Without <code class="docutils literal notranslate"><span class="pre">-c</span></code> the task is not bound to any
+CPU.</p>
+</dd>
+</dl>
+</section>
+<section id="example">
+<h2>Example<a class="headerlink" href="#example" title="Permalink to this heading"></a></h2>
+<p>This output is from <code class="docutils literal notranslate"><span class="pre">sim:nsh</span></code> with <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CPULOAD</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_CPULOAD_SYSCLK</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_SIG_DEFAULT</span></code> enabled.</p>
+<p>Start the task in the background, since it never exits:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; cpuload -p 30 &amp;</span>
+<span class="go">cpuload [6:253]</span>
+</pre></div>
+</div>
+<p>After a few seconds, <code class="docutils literal notranslate"><span class="pre">ps</span></code> shows the load:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; ps</span>
+<span class="go">  TID   PID  PPID PRI POLICY   TYPE    NPX STATE    EVENT     SIGMASK            STACK    CPU COMMAND</span>
+<span class="go">    0     0     0   0 FIFO     Kthread   - Ready              0000000000000000 0069584 62.8% Idle_Task</span>
+<span class="go">    1     0     0 224 FIFO     Kthread   - Waiting  Semaphore 0000000000000000 0067456  0.0% sim_loop_wq 0x1095743a0 0x109574420</span>
+<span class="go">    2     0     0 224 FIFO     Kthread   - Waiting  Semaphore 0000000000000000 0067472  0.0% hpwork 0x1047e1218 0x1047e1298</span>
+<span class="go">    4     4     0 100 FIFO     Task      - Waiting  Semaphore 0000000000000000 0067504  0.0% init_main</span>
+<span class="go">    5     5     4 100 FIFO     Task      - Running            0000000000000000 0067504  0.8% sh</span>
+<span class="go">    6     6     5 253 FIFO     Task      - Waiting  Signal    0000000000000000 0067488 36.8% cpuload -p 30</span>
+</pre></div>
+</div>
+<p>The measured value is a little above 30% because the load is averaged over
+time and includes the loop’s own overhead.</p>
+<p>Stop the task with <code class="docutils literal notranslate"><span class="pre">kill</span></code>. The idle task goes back to 100%:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; kill 6</span>
+<span class="go">nsh&gt; ps</span>
+<span class="go">  TID   PID  PPID PRI POLICY   TYPE    NPX STATE    EVENT     SIGMASK            STACK    CPU COMMAND</span>
+<span class="go">    0     0     0   0 FIFO     Kthread   - Ready              0000000000000000 0069584 100.0% Idle_Task</span>
+<span class="go">    1     0     0 224 FIFO     Kthread   - Waiting  Semaphore 0000000000000000 0067456  0.0% sim_loop_wq 0x1095743a0 0x109574420</span>
+<span class="go">    2     0     0 224 FIFO     Kthread   - Waiting  Semaphore 0000000000000000 0067472  0.0% hpwork 0x1047e1218 0x1047e1298</span>
+<span class="go">    4     4     0 100 FIFO     Task      - Waiting  Semaphore 0000000000000000 0067504  0.0% init_main</span>
+<span class="go">    5     5     4 100 FIFO     Task      - Running            0000000000000000 0067504  0.0% sh</span>
+</pre></div>
+</div>
+<p>An invalid percentage prints the usage text:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; cpuload -p 0</span>
+<span class="go">Missing required arguments</span>
+
+<span class="go">Usage: cpuload [-c cpu] -p percent</span>
+
+<span class="go">Where:</span>
+<span class="go">  -c bind to specific CPU, don't bind CPU if no this option</span>
+<span class="go">  -p process percent[1-100], exectime / (exectime + idletime)</span>
+</pre></div>
+</div>
+</section>
+<section id="see-also">
+<h2>See also<a class="headerlink" href="#see-also" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="../../nsh/commands.html#cmdps"><span class="std std-ref">ps Show Current Tasks and Threads</span></a></p></li>
+<li><p><a class="reference internal" href="../../nsh/commands.html#cmdkill"><span class="std std-ref">kill Send a signal to a task</span></a></p></li>
+</ul>
+</section>
 </section>
 
 
