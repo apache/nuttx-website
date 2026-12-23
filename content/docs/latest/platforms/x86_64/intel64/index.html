@@ -255,6 +255,17 @@ timer does not support <code class="docutils literal notranslate"><span class="p
 <p><code class="docutils literal notranslate"><span class="pre">CONFIG_RTC_HIRES</span></code> needs the TSC DEADLINE timer or the APIC timer: the
 high resolution RTC counts the TSC and needs its frequency, which only these
 two timers set.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_INTEL64_HPET_ALARM_TSC=y</span></code> the kernel chooses at boot.  It
+uses the TSC DEADLINE timer if the CPU has it and the TSC is stable, with a
+frequency that it measures against the HPET.  Otherwise it uses the HPET.  A
+TSC is stable if the CPU shows the invariant TSC, or under KVM if kvmclock shows
+a stable TSC.  If the time of a HPET read changes too much during the measure,
+the kernel uses the TSC frequency of kvmclock when it agrees with the measure,
+else the HPET.  The boot log shows the timer, the frequency and its source.
+This option is for a kernel that must run with and without a hypervisor that
+accelerates the CPU: under a hypervisor each access to the HPET is a trap, which
+costs microseconds, and a system with round-robin tasks accesses it on each
+context switch.</p>
 </section>
 <section id="smp">
 <h3>SMP<a class="headerlink" href="#smp" title="Permalink to this heading"></a></h3>

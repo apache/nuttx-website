@@ -302,6 +302,15 @@ arch, chip and board files.</p>
 <li><p>The <em>current</em> board directory gets symlinked to <code class="docutils literal notranslate"><span class="pre">nutt/include/arch/board</span></code>.</p></li>
 <li><p>The <em>current</em> arch directory gets symlinked to <code class="docutils literal notranslate"><span class="pre">nutt/include/arch</span></code>.</p></li>
 </ul>
+<p><code class="docutils literal notranslate"><span class="pre">tools/configure.sh</span></code> links the selected board’s <code class="docutils literal notranslate"><span class="pre">Make.defs</span></code> into the
+NuttX root as <code class="docutils literal notranslate"><span class="pre">Make.defs</span></code>. For files inside the tree, the link is
+relative so that <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">distclean</span></code> still works after moving the tree.
+Files outside the tree use absolute paths because the board directory
+may stay in place.</p>
+<p>After moving a configured tree, save any local configuration changes
+before running <code class="docutils literal notranslate"><span class="pre">tools/configure.sh</span> <span class="pre">-E</span></code> with the board selection.
+This removes generated dependencies that may still refer to the old
+location and configures the board again.</p>
 <p>The board config is stored as <code class="docutils literal notranslate"><span class="pre">defconfig</span></code> file, which is a minimal config,
 storing only the configs that differs from default config values.
 Due to NuttX’s particularity of strict dependence on the <code class="docutils literal notranslate"><span class="pre">app</span></code>
@@ -310,15 +319,13 @@ directory, the <code class="docutils literal notranslate"><span class="pre">.con
 script. This script takes a “base” input file (the boards <code class="docutils literal notranslate"><span class="pre">defconfig</span></code> file),
 additional include paths (the most relevant being the <code class="docutils literal notranslate"><span class="pre">apps</span></code> top directory),
 and generate an output file (the <code class="docutils literal notranslate"><span class="pre">$(TOPDIR)/.config</span></code> file).</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp"># </span>part<span class="w"> </span>of<span class="w"> </span>configure.sh<span class="w"> </span>shell<span class="w"> </span>script,<span class="w"> </span>starting<span class="w"> </span>at<span class="w"> </span>line<span class="w"> </span><span class="m">240</span>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp"># </span>Excerpt<span class="w"> </span>from<span class="w"> </span>tools/configure.sh
 <span class="gp">#</span>
 <span class="gp"># </span><span class="nv">src_config</span><span class="o">=</span><span class="si">${</span><span class="nv">configpath</span><span class="si">}</span>/defconfig
 <span class="gp"># </span><span class="nv">dest_config</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">TOPDIR</span><span class="si">}</span><span class="s2">/.config"</span>
 <span class="gp"># </span><span class="nv">original_config</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">TOPDIR</span><span class="si">}</span><span class="s2">/.config.orig"</span>
 <span class="gp"># </span><span class="nv">backup_config</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">TOPDIR</span><span class="si">}</span><span class="s2">/defconfig"</span>
 
-<span class="gp">$ </span>ln<span class="w"> </span>-sf<span class="w"> </span><span class="si">${</span><span class="nv">src_makedefs</span><span class="si">}</span><span class="w"> </span><span class="si">${</span><span class="nv">dest_makedefs</span><span class="si">}</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span><span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Failed to symlink </span><span class="si">${</span><span class="nv">src_makedefs</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
 <span class="gp">$ </span><span class="si">${</span><span class="nv">TOPDIR</span><span class="si">}</span>/tools/process_config.sh<span class="w"> </span>-I<span class="w"> </span><span class="si">${</span><span class="nv">configpath</span><span class="si">}</span>/../../common/configs<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-I<span class="w"> </span><span class="si">${</span><span class="nv">configpath</span><span class="si">}</span>/../common<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-I<span class="w"> </span><span class="si">${</span><span class="nv">configpath</span><span class="si">}</span><span class="w"> </span>-I<span class="w"> </span><span class="si">${</span><span class="nv">TOPDIR</span><span class="si">}</span>/../apps<span class="w"> </span><span class="se">\</span>

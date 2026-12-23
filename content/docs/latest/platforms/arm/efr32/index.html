@@ -305,7 +305,9 @@ which has:</p>
 <li><p>Up to 1536 KB flash and 256 KB RAM</p></li>
 <li><p>HFXO (39 MHz crystal), LFXO, HFRCODPLL with a DPLL, FSRCO, LFRCO</p></li>
 <li><p>USART0, EUSART0 and EUSART1, I2C0 and I2C1, TIMER0-4, IADC, LDMA</p></li>
-<li><p>Peripheral pins routed to any pin of ports A and B through the GPIO block</p></li>
+<li><p>Peripheral pins routed through the GPIO block; most peripherals reach
+ports A-D, some fewer (EUSART0, TIMER2 and TIMER4 only ports A and B,
+TIMER3 only ports C and D)</p></li>
 <li><p>2.4 GHz radio (Bluetooth LE, 802.15.4)</p></li>
 </ul>
 <p>The older EFM32 Series 0/1 parts are in <code class="docutils literal notranslate"><span class="pre">arch/arm/src/efm32</span></code>. Their clock
@@ -354,7 +356,11 @@ DPLL. The board gives the crystal frequency and the DPLL setting in
 <td><p>39 MHz</p></td>
 <td><p>HCLK / 2 (USART0)</p></td>
 </tr>
-<tr class="row-even"><td><p>RHCLK</p></td>
+<tr class="row-even"><td><p>EM01GRPCCLK</p></td>
+<td><p>78 MHz</p></td>
+<td><p>HFRCODPLL, reset source (EUSART1)</p></td>
+</tr>
+<tr class="row-odd"><td><p>RHCLK</p></td>
 <td><p>39 MHz</p></td>
 <td><p>SYSCLK / 2 (radio AHB, at most 40 MHz)</p></td>
 </tr>
@@ -384,16 +390,22 @@ one, otherwise from <code class="docutils literal notranslate"><span class="pre"
 <td><p>USART0, asynchronous mode (console)</p></td>
 </tr>
 <tr class="row-even"><td><p>EUSART</p></td>
-<td><p>No</p></td>
-<td></td>
+<td><p>Yes</p></td>
+<td><p>EUSART1 as SPI master (see SPI) or as UART, one mode at
+a time. UART: 7 or 8 data bits, none, even or odd
+parity, 1 or 2 stop bits, termios, interrupt driven, no
+DMA, no flow control</p></td>
 </tr>
 <tr class="row-odd"><td><p>I2C</p></td>
 <td><p>No</p></td>
 <td></td>
 </tr>
 <tr class="row-even"><td><p>SPI</p></td>
-<td><p>No</p></td>
-<td></td>
+<td><p>Yes</p></td>
+<td><p>EUSART1 in synchronous mode as SPI master: modes 0-3,
+8-16 bit words, MSB or LSB first (CONFIG_SPI_BITORDER),
+304.7 kHz to 19.5 MHz, chip selects as GPIOs. Programmed
+I/O, no DMA, no slave mode</p></td>
 </tr>
 <tr class="row-odd"><td><p>TIMER</p></td>
 <td><p>Yes</p></td>
