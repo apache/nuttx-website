@@ -210,55 +210,66 @@
   <section id="note-driver-interface">
 <h1>Note Driver Interface<a class="headerlink" href="#note-driver-interface" title="Permalink to this heading"></a></h1>
 <p>Note driver is the interface to access the instrumentation data.
-The following devices are provided.</p>
+Each note driver registers its own device node at <code class="docutils literal notranslate"><span class="pre">/dev/note/&lt;driver_name&gt;</span></code>.
+For example:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#notectl"><span class="std std-ref">Notectl Device (/dev/notectl)</span></a></p></li>
-<li><p><a class="reference internal" href="#noteram"><span class="std std-ref">Noteram Device (/dev/note)</span></a></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/dev/note/ram</span></code> - RAM note driver</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/dev/note/log</span></code> - Log note driver</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/dev/note/rpmsg</span></code> - RPMSG note driver</p></li>
 </ul>
-<section id="notectl-device-dev-notectl">
-<span id="notectl"></span><h2>Notectl Device (<code class="docutils literal notranslate"><span class="pre">/dev/notectl</span></code>)<a class="headerlink" href="#notectl-device-dev-notectl" title="Permalink to this heading"></a></h2>
+<p>Each device node supports ioctl commands to control its own instrumentation filter.</p>
+<section id="note-device-dev-note-driver-name">
+<span id="noteram"></span><h2>Note Device (<code class="docutils literal notranslate"><span class="pre">/dev/note/&lt;driver_name&gt;</span></code>)<a class="headerlink" href="#note-device-dev-note-driver-name" title="Permalink to this heading"></a></h2>
 <blockquote>
-<div><p><code class="docutils literal notranslate"><span class="pre">/dev/notectl</span></code> is the device to control an instrumentation filter in NuttX kernel.
-The device has only ioctl function to control the filter.</p>
+<div><p><code class="docutils literal notranslate"><span class="pre">/dev/note/&lt;driver_name&gt;</span></code> is the device to access instrumentation data and control filters.
+Each note driver registers its own device node with its driver name.</p>
 </div></blockquote>
-<section id="dev-notectl-header-files">
-<h3><code class="docutils literal notranslate"><span class="pre">/dev/notectl</span></code> Header Files<a class="headerlink" href="#dev-notectl-header-files" title="Permalink to this heading"></a></h3>
+<section id="common-header-files">
+<h3>Common Header Files<a class="headerlink" href="#common-header-files" title="Permalink to this heading"></a></h3>
 <blockquote>
-<div><p>The header file <code class="docutils literal notranslate"><span class="pre">include/nuttx/note/note_driver.h</span></code> provides the interface definitions of the device.</p>
+<div><p>The header file <code class="docutils literal notranslate"><span class="pre">include/nuttx/note/note_driver.h</span></code> provides the common interface definitions.</p>
 </div></blockquote>
 </section>
-<section id="dev-notectl-data-structures">
-<h3><code class="docutils literal notranslate"><span class="pre">/dev/notectl</span></code> Data Structures<a class="headerlink" href="#dev-notectl-data-structures" title="Permalink to this heading"></a></h3>
+<section id="common-data-structures">
+<h3>Common Data Structures<a class="headerlink" href="#common-data-structures" title="Permalink to this heading"></a></h3>
 <dl class="c struct">
 <dt class="sig sig-object c" id="c.note_filter_mode_s">
 <span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">note_filter_mode_s</span></span></span><a class="headerlink" href="#c.note_filter_mode_s" title="Permalink to this definition"></a><br /></dt>
 <dd><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">note_filter_mode_s</span>
 <span class="p">{</span>
-<span class="w">  </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">flag</span><span class="p">;</span><span class="w">          </span><span class="cm">/* Filter mode flag */</span>
+<span class="w">  </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">type_mask</span><span class="p">;</span><span class="w">         </span><span class="cm">/* Filter mode type mask */</span>
 <span class="cp">#ifdef CONFIG_SMP</span>
-<span class="w">  </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cpuset</span><span class="p">;</span><span class="w">        </span><span class="cm">/* The set of monitored CPUs */</span>
+<span class="w">  </span><span class="kt">cpu_set_t</span><span class="w"> </span><span class="n">cpuset</span><span class="p">;</span><span class="w">           </span><span class="cm">/* The set of monitored CPUs */</span>
 <span class="cp">#endif</span>
 <span class="p">};</span>
 </pre></div>
 </div>
 <ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">flag</span></code> : Filter mode flag. The bitwise OR of the following defines are available.</p>
+<li><p><code class="docutils literal notranslate"><span class="pre">type_mask</span></code> : Filter mode type mask, one bit for each note type of <code class="docutils literal notranslate"><span class="pre">enum</span> <span class="pre">note_type_e</span></code>.
+If a bit is set, the notes of the corresponding type are not recorded.
+The following helper macros are available:</p>
 <dl class="c macro">
-<dt class="sig sig-object c" id="c.note_filter_mode_s.NOTE_FILTER_MODE_FLAG_ENABLE">
-<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_MODE_FLAG_ENABLE</span></span></span><a class="headerlink" href="#c.note_filter_mode_s.NOTE_FILTER_MODE_FLAG_ENABLE" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Enable instrumentation</p>
+<dt class="sig sig-object c" id="c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_SET">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TYPEMASK_SET</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">type</span></span>, <span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_SET" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set note type <cite>type</cite> as masked. <cite>s</cite> specifies the variable of <cite>struct note_filter_mode_s</cite></p>
 </dd></dl>
 
 <dl class="c macro">
-<dt class="sig sig-object c" id="c.note_filter_mode_s.NOTE_FILTER_MODE_FLAG_SYSCALL">
-<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_MODE_FLAG_SYSCALL</span></span></span><a class="headerlink" href="#c.note_filter_mode_s.NOTE_FILTER_MODE_FLAG_SYSCALL" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Enable syscall instrumentation</p>
+<dt class="sig sig-object c" id="c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_CLR">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TYPEMASK_CLR</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">type</span></span>, <span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_CLR" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set note type <cite>type</cite> as unmasked.</p>
 </dd></dl>
 
 <dl class="c macro">
-<dt class="sig sig-object c" id="c.note_filter_mode_s.NOTE_FILTER_MODE_FLAG_IRQ">
-<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_MODE_FLAG_IRQ</span></span></span><a class="headerlink" href="#c.note_filter_mode_s.NOTE_FILTER_MODE_FLAG_IRQ" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Enable IRQ instrumentation</p>
+<dt class="sig sig-object c" id="c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_ISSET">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TYPEMASK_ISSET</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">type</span></span>, <span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_ISSET" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Check whether note type <cite>type</cite> is masked or not. True if masked.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_ZERO">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TYPEMASK_ZERO</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_mode_s.NOTE_FILTER_TYPEMASK_ZERO" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Clear all masks.</p>
 </dd></dl>
 
 </li>
@@ -346,13 +357,74 @@ The following helper macros are available:</p>
 </ul>
 </dd></dl>
 
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.note_filter_tag_s">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">note_filter_tag_s</span></span></span><a class="headerlink" href="#c.note_filter_tag_s" title="Permalink to this definition"></a><br /></dt>
+<dd><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">note_filter_tag_s</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">tag_mask</span><span class="p">[];</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">tag_mask</span></code> : A bitmap array of the tag filter. If a bit is set, the corresponding tag is not recorded.
+The following helper macros are available:</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.note_filter_tag_s.NOTE_FILTER_TAGMASK_SET">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TAGMASK_SET</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">nr</span></span>, <span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_tag_s.NOTE_FILTER_TAGMASK_SET" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set tag number <cite>nr</cite> as masked.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.note_filter_tag_s.NOTE_FILTER_TAGMASK_CLR">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TAGMASK_CLR</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">nr</span></span>, <span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_tag_s.NOTE_FILTER_TAGMASK_CLR" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set tag number <cite>nr</cite> as unmasked.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.note_filter_tag_s.NOTE_FILTER_TAGMASK_ISSET">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TAGMASK_ISSET</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">nr</span></span>, <span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_tag_s.NOTE_FILTER_TAGMASK_ISSET" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Check whether tag number <cite>nr</cite> is masked or not. True if masked.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.note_filter_tag_s.NOTE_FILTER_TAGMASK_ZERO">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_FILTER_TAGMASK_ZERO</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">s</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.note_filter_tag_s.NOTE_FILTER_TAGMASK_ZERO" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Clear all masks.</p>
+</dd></dl>
+
+</li>
+</ul>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.note_filter_level_s">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">note_filter_level_s</span></span></span><a class="headerlink" href="#c.note_filter_level_s" title="Permalink to this definition"></a><br /></dt>
+<dd><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">note_filter_level_s</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">level</span><span class="p">;</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">level</span></code> : The highest syslog priority (<code class="docutils literal notranslate"><span class="pre">LOG_EMERG</span></code> 0 to <code class="docutils literal notranslate"><span class="pre">LOG_DEBUG</span></code> 7) of the dump notes
+that the driver records. With <code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_INSTRUMENTATION_FILTER</span></code>, dump notes with a higher
+value are not recorded. The default is <code class="docutils literal notranslate"><span class="pre">CONFIG_DRIVERS_NOTE_DEFAULT_LEVEL</span></code>.</p></li>
+</ul>
+</dd></dl>
+
 </section>
-<section id="dev-notectl-ioctls">
-<h3><code class="docutils literal notranslate"><span class="pre">/dev/notectl</span></code> Ioctls<a class="headerlink" href="#dev-notectl-ioctls" title="Permalink to this heading"></a></h3>
+<section id="common-ioctls">
+<h3>Common Ioctls<a class="headerlink" href="#common-ioctls" title="Permalink to this heading"></a></h3>
+<blockquote>
+<div><p>The following ioctl commands are supported by all note driver device nodes
+when <code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_INSTRUMENTATION_FILTER</span></code> is enabled. Without it the nodes
+exist too, but only provide the operations of their driver.</p>
+</div></blockquote>
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_GETFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_GETFILTER</span></span></span><a class="headerlink" href="#c.NOTE_GETFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Get note filter mode</p>
+<dd><p>Get note filter mode for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A writable pointer to <a class="reference internal" href="#c.note_filter_mode_s" title="note_filter_mode_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_mode_s</span></code></a></p>
@@ -367,7 +439,7 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_SETFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_SETFILTER</span></span></span><a class="headerlink" href="#c.NOTE_SETFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set note filter mode</p>
+<dd><p>Set note filter mode for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A read-only pointer to <a class="reference internal" href="#c.note_filter_mode_s" title="note_filter_mode_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_mode_s</span></code></a></p>
@@ -382,7 +454,7 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_GETSYSCALLFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_GETSYSCALLFILTER</span></span></span><a class="headerlink" href="#c.NOTE_GETSYSCALLFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Get syscall filter setting</p>
+<dd><p>Get syscall filter setting for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A writable pointer to <a class="reference internal" href="#c.note_filter_syscall_s" title="note_filter_syscall_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_syscall_s</span></code></a></p>
@@ -397,7 +469,7 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_SETSYSCALLFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_SETSYSCALLFILTER</span></span></span><a class="headerlink" href="#c.NOTE_SETSYSCALLFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set syscall filter setting</p>
+<dd><p>Set syscall filter setting for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A read-only pointer to <a class="reference internal" href="#c.note_filter_syscall_s" title="note_filter_syscall_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_syscall_s</span></code></a></p>
@@ -412,7 +484,7 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_GETIRQFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_GETIRQFILTER</span></span></span><a class="headerlink" href="#c.NOTE_GETIRQFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Get IRQ filter setting</p>
+<dd><p>Get IRQ filter setting for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A writable pointer to <a class="reference internal" href="#c.note_filter_irq_s" title="note_filter_irq_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_irq_s</span></code></a></p>
@@ -427,7 +499,7 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_SETIRQFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_SETIRQFILTER</span></span></span><a class="headerlink" href="#c.NOTE_SETIRQFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set IRQ filter setting</p>
+<dd><p>Set IRQ filter setting for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A read-only pointer to <a class="reference internal" href="#c.note_filter_irq_s" title="note_filter_irq_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_irq_s</span></code></a></p>
@@ -442,14 +514,14 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_GETTAGFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_GETTAGFILTER</span></span></span><a class="headerlink" href="#c.NOTE_GETTAGFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Get the tag filter of the dump notes</p>
+<dd><p>Get tag filter setting for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
-<dd class="field-odd"><p>A writable pointer to <code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_named_tag_s</span></code></p>
+<dd class="field-odd"><p>A writable pointer to <a class="reference internal" href="#c.note_filter_tag_s" title="note_filter_tag_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_tag_s</span></code></a></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the current tag filter is stored into the given pointer.
-If the argument is NULL, <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> is returned.</p>
+<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and current tag filter mode is stored into the given pointer.
+If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -457,53 +529,67 @@ If the argument is NULL, <code class="docutils literal notranslate"><span class=
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_SETTAGFILTER">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_SETTAGFILTER</span></span></span><a class="headerlink" href="#c.NOTE_SETTAGFILTER" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set the tag filter of the dump notes</p>
+<dd><p>Set tag filter setting for this driver</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
-<dd class="field-odd"><p>A read-only pointer to <code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_named_tag_s</span></code></p>
+<dd class="field-odd"><p>A read-only pointer to <a class="reference internal" href="#c.note_filter_tag_s" title="note_filter_tag_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_tag_s</span></code></a></p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the given tag filter is set as the current settings.
-If the argument is NULL, <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> is returned.</p>
+<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the given tag filter mode is set as the current settings.
+If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.NOTE_GETLEVEL">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_GETLEVEL</span></span></span><a class="headerlink" href="#c.NOTE_GETLEVEL" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get the level of the dump notes that this driver records
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_INSTRUMENTATION_DUMP</span></code> only)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Argument<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A writable pointer to <a class="reference internal" href="#c.note_filter_level_s" title="note_filter_level_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_level_s</span></code></a></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the current level is stored into the given pointer.
+If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.NOTE_SETLEVEL">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_SETLEVEL</span></span></span><a class="headerlink" href="#c.NOTE_SETLEVEL" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set the level of the dump notes that this driver records
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_SCHED_INSTRUMENTATION_DUMP</span></code> only)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Argument<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A read-only pointer to <a class="reference internal" href="#c.note_filter_level_s" title="note_filter_level_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_level_s</span></code></a></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the given level is set as the current setting.
+If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
 </dd>
 </dl>
 </dd></dl>
 
 </section>
 </section>
-<section id="noteram-device-dev-note">
-<span id="noteram"></span><h2>Noteram Device (<code class="docutils literal notranslate"><span class="pre">/dev/note</span></code>)<a class="headerlink" href="#noteram-device-dev-note" title="Permalink to this heading"></a></h2>
+<section id="noteram-device-dev-note-ram">
+<h2>Noteram Device (<code class="docutils literal notranslate"><span class="pre">/dev/note/ram</span></code>)<a class="headerlink" href="#noteram-device-dev-note-ram" title="Permalink to this heading"></a></h2>
 <blockquote>
-<div><p><code class="docutils literal notranslate"><span class="pre">/dev/note</span></code> is the device to get the trace (instrumentation) data.
-The device has read function to get the data and ioctl function to control the buffer mode.</p>
+<div><p><code class="docutils literal notranslate"><span class="pre">/dev/note/ram</span></code> is the RAM-based note driver device.
+In addition to common ioctls, it provides read function to get the trace data
+and additional ioctls to control the buffer mode.</p>
 </div></blockquote>
-<section id="dev-note-header-files">
-<h3><code class="docutils literal notranslate"><span class="pre">/dev/note</span></code> Header Files<a class="headerlink" href="#dev-note-header-files" title="Permalink to this heading"></a></h3>
+<section id="dev-note-ram-header-files">
+<h3><code class="docutils literal notranslate"><span class="pre">/dev/note/ram</span></code> Header Files<a class="headerlink" href="#dev-note-ram-header-files" title="Permalink to this heading"></a></h3>
 <blockquote>
-<div><p>The header file <code class="docutils literal notranslate"><span class="pre">include/nuttx/note/note_driver.h</span></code> provides the ioctl definitions of the device.</p>
+<div><p>The header file <code class="docutils literal notranslate"><span class="pre">include/nuttx/note/noteram_driver.h</span></code> provides the interface definitions of the device.</p>
 </div></blockquote>
 </section>
-<section id="dev-note-data-structures">
-<h3><code class="docutils literal notranslate"><span class="pre">/dev/note</span></code> Data Structures<a class="headerlink" href="#dev-note-data-structures" title="Permalink to this heading"></a></h3>
-<dl class="c struct">
-<dt class="sig sig-object c" id="c.noteram_get_taskname_s">
-<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">noteram_get_taskname_s</span></span></span><a class="headerlink" href="#c.noteram_get_taskname_s" title="Permalink to this definition"></a><br /></dt>
-<dd><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">noteram_get_taskname_s</span>
-<span class="p">{</span>
-<span class="w">  </span><span class="kt">pid_t</span><span class="w"> </span><span class="n">pid</span><span class="p">;</span>
-<span class="w">  </span><span class="kt">char</span><span class="w"> </span><span class="n">taskname</span><span class="p">[</span><span class="n">CONFIG_TASK_NAME_SIZE</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span>
-<span class="p">};</span>
-</pre></div>
-</div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">pid</span></code> : Task ID to get the task name.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">taskname</span></code> : The task name string corresponding to given pid.</p></li>
-</ul>
-</dd></dl>
-
-</section>
-<section id="dev-note-ioctls">
-<h3><code class="docutils literal notranslate"><span class="pre">/dev/note</span></code> Ioctls<a class="headerlink" href="#dev-note-ioctls" title="Permalink to this heading"></a></h3>
+<section id="dev-note-ram-additional-ioctls">
+<h3><code class="docutils literal notranslate"><span class="pre">/dev/note/ram</span></code> Additional Ioctls<a class="headerlink" href="#dev-note-ram-additional-ioctls" title="Permalink to this heading"></a></h3>
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.NOTE_CLEAR">
 <span class="sig-name descname"><span class="n"><span class="pre">NOTE_CLEAR</span></span></span><a class="headerlink" href="#c.NOTE_CLEAR" title="Permalink to this definition"></a><br /></dt>
@@ -562,6 +648,36 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the given overwriter mode is set as the current settings.
+If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.NOTE_GETREADMODE">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_GETREADMODE</span></span></span><a class="headerlink" href="#c.NOTE_GETREADMODE" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Get read mode (binary or text)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Argument<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A writable pointer to <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and current read mode is stored into the given pointer.
+If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.NOTE_SETREADMODE">
+<span class="sig-name descname"><span class="n"><span class="pre">NOTE_SETREADMODE</span></span></span><a class="headerlink" href="#c.NOTE_SETREADMODE" title="Permalink to this definition"></a><br /></dt>
+<dd><p>Set read mode (binary or text)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Argument<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A read-only pointer to <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the given read mode is set as the current settings.
 If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
 </dd>
 </dl>
@@ -637,75 +753,6 @@ If the argument is NULL, <code class="docutils literal notranslate"><span class=
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Always returns 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>).</p>
-</dd>
-</dl>
-</dd></dl>
-
-</section>
-</section>
-<section id="filter-control-apis">
-<h2>Filter control APIs<a class="headerlink" href="#filter-control-apis" title="Permalink to this heading"></a></h2>
-<p>The following APIs are the functions to control note filters directly.
-These are kernel APIs and application can use them only in FLAT build.</p>
-<p>The header file <code class="docutils literal notranslate"><span class="pre">include/nuttx/note/note_driver.h</span></code> is needed to use the following APIs.</p>
-<section id="api-description">
-<h3>API description<a class="headerlink" href="#api-description" title="Permalink to this heading"></a></h3>
-<dl class="c function">
-<dt class="sig sig-object c" id="c.note_filter_mode">
-<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">note_filter_mode</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#c.note_filter_mode_s" title="note_filter_mode_s"><span class="n"><span class="pre">note_filter_mode_s</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">oldm</span></span>, <span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#c.note_filter_mode_s" title="note_filter_mode_s"><span class="n"><span class="pre">note_filter_mode_s</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">newm</span></span><span class="sig-paren">)</span><span class="p"><span class="pre">;</span></span><a class="headerlink" href="#c.note_filter_mode" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set and get note filter mode.
-(Same as <a class="reference internal" href="#c.NOTE_GETFILTER" title="NOTE_GETFILTER"><code class="xref c c-macro docutils literal notranslate"><span class="pre">NOTE_GETFILTER</span></code></a> / <a class="reference internal" href="#c.NOTE_SETFILTER" title="NOTE_SETFILTER"><code class="xref c c-macro docutils literal notranslate"><span class="pre">NOTE_SETFILTER</span></code></a> ioctls)</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>oldm</strong> – A writable pointer to <a class="reference internal" href="#c.note_filter_mode_s" title="note_filter_mode_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_mode_s</span></code></a> to get current filter mode.
-If 0, no data is written.</p></li>
-<li><p><strong>newm</strong> – A read-only pointer to <a class="reference internal" href="#c.note_filter_mode_s" title="note_filter_mode_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_mode_s</span></code></a> which holds the new filter mode.
-If 0, the filter mode is not updated.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>None</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="c function">
-<dt class="sig sig-object c" id="c.note_filter_syscall">
-<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">note_filter_syscall</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#c.note_filter_syscall_s" title="note_filter_syscall_s"><span class="n"><span class="pre">note_filter_syscall_s</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">oldf</span></span>, <span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#c.note_filter_syscall_s" title="note_filter_syscall_s"><span class="n"><span class="pre">note_filter_syscall_s</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">newf</span></span><span class="sig-paren">)</span><span class="p"><span class="pre">;</span></span><a class="headerlink" href="#c.note_filter_syscall" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set and get syscall filter setting.
-(Same as <a class="reference internal" href="#c.NOTE_GETSYSCALLFILTER" title="NOTE_GETSYSCALLFILTER"><code class="xref c c-macro docutils literal notranslate"><span class="pre">NOTE_GETSYSCALLFILTER</span></code></a> / <a class="reference internal" href="#c.NOTE_SETSYSCALLFILTER" title="NOTE_SETSYSCALLFILTER"><code class="xref c c-macro docutils literal notranslate"><span class="pre">NOTE_SETSYSCALLFILTER</span></code></a> ioctls)</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>oldf</strong> – A writable pointer to <a class="reference internal" href="#c.note_filter_syscall_s" title="note_filter_syscall_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_syscall_s</span></code></a> to get current syscall filter setting.
-If 0, no data is written.</p></li>
-<li><p><strong>newf</strong> – A read-only pointer to <a class="reference internal" href="#c.note_filter_syscall_s" title="note_filter_syscall_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_syscall_s</span></code></a> of the new syscall filter setting.
-If 0, the setting is not updated.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>None</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="c function">
-<dt class="sig sig-object c" id="c.note_filter_irq">
-<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">note_filter_irq</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#c.note_filter_irq_s" title="note_filter_irq_s"><span class="n"><span class="pre">note_filter_irq_s</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">oldf</span></span>, <span class="k"><span class="pre">struct</span></span><span class="w"> </span><a class="reference internal" href="#c.note_filter_irq_s" title="note_filter_irq_s"><span class="n"><span class="pre">note_filter_irq_s</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">newf</span></span><span class="sig-paren">)</span><span class="p"><span class="pre">;</span></span><a class="headerlink" href="#c.note_filter_irq" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set and get IRQ filter setting.
-(Same as <a class="reference internal" href="#c.NOTE_GETIRQFILTER" title="NOTE_GETIRQFILTER"><code class="xref c c-macro docutils literal notranslate"><span class="pre">NOTE_GETIRQFILTER</span></code></a> / <a class="reference internal" href="#c.NOTE_SETIRQFILTER" title="NOTE_SETIRQFILTER"><code class="xref c c-macro docutils literal notranslate"><span class="pre">NOTE_SETIRQFILTER</span></code></a> ioctls)</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>oldf</strong> – A writable pointer to <a class="reference internal" href="#c.note_filter_irq_s" title="note_filter_irq_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_irq_s</span></code></a> to get current IRQ filter setting.
-If 0, no data is written.</p></li>
-<li><p><strong>newf</strong> – A read-only pointer to <a class="reference internal" href="#c.note_filter_irq_s" title="note_filter_irq_s"><code class="xref c c-struct docutils literal notranslate"><span class="pre">note_filter_irq_s</span></code></a> of the new IRQ filter setting.
-If 0, the setting is not updated.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>None</p>
 </dd>
 </dl>
 </dd></dl>

@@ -179,6 +179,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../cu/index.html"><code class="docutils literal notranslate"><span class="pre">cu</span></code> CU minimal serial terminal</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">curl</span></code> HTTP client command</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#configuration">Configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#https">HTTPS</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#example-a-public-https-server">Example: a public HTTPS server</a></li>
+</ul>
+</li>
 <li class="toctree-l4"><a class="reference internal" href="#usage">Usage</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#examples">Examples</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#see-also">See Also</a></li>
@@ -305,7 +309,8 @@
 <code class="docutils literal notranslate"><span class="pre">netutils</span></code> webclient library. It mimics a subset of the well known
 <a class="reference external" href="https://curl.se/docs/manpage.html">curl</a> tool so the same option syntax can
 be used to exercise HTTP servers from the NuttShell (NSH).</p>
-<p>It is <strong>HTTP only</strong> (no HTTPS/TLS) and supports the following options:</p>
+<p>It handles <code class="docutils literal notranslate"><span class="pre">http://</span></code> URLs and, with <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_TLS</span></code>,
+<code class="docutils literal notranslate"><span class="pre">https://</span></code> URLs (see <a class="reference internal" href="#https">HTTPS</a>). It supports the following options:</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Option</p></th>
@@ -314,22 +319,38 @@ be used to exercise HTTP servers from the NuttShell (NSH).</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-X</span></code></p></td>
-<td><p>HTTP method (default <code class="docutils literal notranslate"><span class="pre">GET</span></code>, or <code class="docutils literal notranslate"><span class="pre">POST</span></code> when a body is sent).</p></td>
+<td><p>HTTP method (default <code class="docutils literal notranslate"><span class="pre">GET</span></code>, or <code class="docutils literal notranslate"><span class="pre">POST</span></code> when a body is
+sent).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-H</span></code></p></td>
-<td><p>Add a request header (e.g. <code class="docutils literal notranslate"><span class="pre">-H</span> <span class="pre">Content-Type:application/json</span></code>).</p></td>
+<td><p>Add a request header (e.g.
+<code class="docutils literal notranslate"><span class="pre">-H</span> <span class="pre">Content-Type:application/json</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-d</span></code></p></td>
 <td><p>Raw request body; <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">&#64;file</span></code> reads the body from a file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-F</span></code></p></td>
-<td><p>multipart/form-data field; <code class="docutils literal notranslate"><span class="pre">-F</span> <span class="pre">name=&#64;file</span></code> uploads a file.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--data-binary</span></code></p></td>
+<td><p>Like <code class="docutils literal notranslate"><span class="pre">-d</span></code>, but data without <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> is never interpreted.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-o</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-F</span></code></p></td>
+<td><p>multipart/form-data field; <code class="docutils literal notranslate"><span class="pre">-F</span> <span class="pre">name=&#64;file</span></code> uploads a
+file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-o</span></code>,</p></td>
 <td><p>Write the response body to a file instead of stdout.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--output</span></code></p></td>
+<td></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-v</span></code></p></td>
 <td><p>Verbose: print the request line and status.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--cacert</span></code></p></td>
+<td><p>CA certificate file for <code class="docutils literal notranslate"><span class="pre">https://</span></code> (only with
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_TLS</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-h</span></code></p></td>
+<td><p>Show the help.</p></td>
 </tr>
 </tbody>
 </table>
@@ -348,7 +369,120 @@ be used to exercise HTTP servers from the NuttShell (NSH).</p>
 client needs a comfortable stack; 8192 is a safe value.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_BUFFERSIZE</span></code> - Transfer buffer size (default: 512).
 It must be large enough to hold the whole request/response header line.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_TLS</span></code> - Accept <code class="docutils literal notranslate"><span class="pre">https://</span></code> URLs, with mbedTLS
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_CRYPTO_MBEDTLS</span></code> with <code class="docutils literal notranslate"><span class="pre">CONFIG_MBEDTLS_SSL_CLI_C</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_MBEDTLS_NET_C</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_MBEDTLS_FS_IO</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_MBEDTLS_X509_CRT_PARSE_C</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_MBEDTLS_CTR_DRBG_C</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_CAFILE</span></code> - CA certificate file used when <code class="docutils literal notranslate"><span class="pre">--cacert</span></code>
+is not given (default: <code class="docutils literal notranslate"><span class="pre">/etc/ssl/certs/ca.pem</span></code>).</p></li>
 </ul>
+</section>
+<section id="https">
+<h2>HTTPS<a class="headerlink" href="#https" title="Permalink to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_TLS</span></code> the server certificate is always verified,
+and there is no option to skip the verification. The certificate must:</p>
+<ul class="simple">
+<li><p>chain to a CA certificate of <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_CAFILE</span></code> or of the file
+given with <code class="docutils literal notranslate"><span class="pre">--cacert</span></code> (PEM or DER, one or more certificates);</p></li>
+<li><p>name the host of the URL in its subjectAltName (DNS name or IP address);</p></li>
+<li><p>be within its validity dates. The system clock must be set (for example
+with <code class="docutils literal notranslate"><span class="pre">date</span> <span class="pre">-s</span></code>, NTP or an RTC) before the first <code class="docutils literal notranslate"><span class="pre">https://</span></code> request.</p></li>
+</ul>
+<p>The CA certificate file is read only from a ROMFS or CROMFS file system:
+<code class="docutils literal notranslate"><span class="pre">curl</span></code> checks it with <code class="docutils literal notranslate"><span class="pre">statfs()</span></code> and refuses any other file system before
+it opens the connection. These file systems are part of the firmware image,
+so the image signature also covers the trusted CAs. A CA file in a file
+system that the device can write (LittleFS, FAT, tmpfs, hostfs) would let
+anyone who can write that file choose which servers the device trusts.</p>
+<p>To put a CA certificate in <code class="docutils literal notranslate"><span class="pre">/etc</span></code>, enable <code class="docutils literal notranslate"><span class="pre">CONFIG_ETC_ROMFS</span></code> and add the
+file to the ROMFS of the board, as the <code class="docutils literal notranslate"><span class="pre">RCRAWS</span></code> of the board
+<code class="docutils literal notranslate"><span class="pre">src/Makefile</span></code> (for example <code class="docutils literal notranslate"><span class="pre">etc/ssl/certs/ca.pem</span></code>). Changing the CA then
+takes a new firmware image.</p>
+<p>mbedTLS needs an entropy source (<code class="docutils literal notranslate"><span class="pre">/dev/urandom</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_URANDOM</span></code> or a hardware random number generator). Without it
+<code class="docutils literal notranslate"><span class="pre">curl</span></code> stops with <code class="docutils literal notranslate"><span class="pre">curl:</span> <span class="pre">psa_crypto_init:</span> <span class="pre">&lt;error&gt;</span></code>. The TLS handshake
+also needs a larger <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_STACKSIZE</span></code> than plain HTTP; check
+the peak use with <code class="docutils literal notranslate"><span class="pre">CONFIG_STACK_COLORATION</span></code>.</p>
+<p>The output below is from two runs of the simulator (<code class="docutils literal notranslate"><span class="pre">CONFIG_SIM_NETUSRSOCK</span></code>) against a
+test HTTPS server at 127.0.0.1, whose certificate is signed by the CA of
+<code class="docutils literal notranslate"><span class="pre">/etc/ssl/certs/ca.pem</span></code> and names <code class="docutils literal notranslate"><span class="pre">IP:127.0.0.1</span></code>.
+<code class="docutils literal notranslate"><span class="pre">/etc/ssl/certs/outra.pem</span></code> is the certificate of another CA:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>nsh&gt; curl -o /tmp/a.bin https://127.0.0.1:9443/arquivo.bin
+curl: TLSv1.3, TLS1-3-AES-256-GCM-SHA384, certificate verified
+curl: HTTP 200
+nsh&gt; curl --cacert /etc/ssl/certs/outra.pem -o /tmp/c2 https://127.0.0.1:9443/a.bin
+curl: TLS handshake: -0x2700 X509 - Certificate verification failed, e.g. CRL, CA or signature check failed
+curl: certificate: The certificate is not correctly signed by the trusted CA
+curl: request failed: -5
+nsh&gt; curl -o /tmp/c5.bin https://127.0.0.2:9443/arquivo.bin
+curl: TLS handshake: -0x2700 X509 - Certificate verification failed, e.g. CRL, CA or signature check failed
+curl: certificate: The certificate Common Name (CN) does not match with the expected CN
+curl: request failed: -5
+nsh&gt; cp /etc/ssl/certs/ca.pem /tmp/ca.pem
+nsh&gt; curl --cacert /tmp/ca.pem -o /tmp/c3.bin https://127.0.0.1:9443/arquivo.bin
+curl: CA certificate '/tmp/ca.pem' is not in a read-only file system of the firmware (ROMFS, CROMFS)
+</pre></div>
+</div>
+<p>A failed request does not create the <code class="docutils literal notranslate"><span class="pre">-o</span></code> file.</p>
+<section id="example-a-public-https-server">
+<h3>Example: a public HTTPS server<a class="headerlink" href="#example-a-public-https-server" title="Permalink to this heading"></a></h3>
+<p>This example sends a DNS-over-HTTPS query to <code class="docutils literal notranslate"><span class="pre">https://1.1.1.1</span></code>. The certificate of
+that server names its IP address, so the board needs no DNS client for it.</p>
+<ol class="arabic">
+<li><p>Find the root CA of the server. On a PC, <code class="docutils literal notranslate"><span class="pre">openssl</span> <span class="pre">s_client</span></code> shows the chain the
+server sends:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>openssl<span class="w"> </span>s_client<span class="w"> </span>-connect<span class="w"> </span><span class="m">1</span>.1.1.1:443<span class="w"> </span>-showcerts<span class="w"> </span>&lt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^ *[0-9] s:|i:'</span>
+<span class="go"> 0 s:C = US, ST = California, L = San Francisco, O = "Cloudflare, Inc.", CN = cloudflare-dns.com</span>
+<span class="go">   i:C = US, O = SSL Corporation, CN = SSL.com TLS Issuing ECC CA R2</span>
+<span class="go"> 1 s:C = US, O = SSL Corporation, CN = SSL.com TLS Issuing ECC CA R2</span>
+<span class="go">   i:C = US, O = SSL Corporation, CN = SSL.com TLS ECC Root CA 2022</span>
+<span class="go"> 2 s:C = US, O = SSL Corporation, CN = SSL.com TLS ECC Root CA 2022</span>
+<span class="go">   i:C = US, O = SecureTrust Corporation, CN = SecureTrust CA</span>
+</pre></div>
+</div>
+<p>Trust the root (<code class="docutils literal notranslate"><span class="pre">SSL.com</span> <span class="pre">TLS</span> <span class="pre">ECC</span> <span class="pre">Root</span> <span class="pre">CA</span> <span class="pre">2022</span></code>), not the server or the
+intermediate certificate: those are replaced every few months, the root stays
+valid until 2046. Take the root from a trusted CA store, not from the
+connection, for example the Mozilla store of the <code class="docutils literal notranslate"><span class="pre">ca-certificates</span></code> package
+of the Linux distribution:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>cp<span class="w"> </span>/usr/share/ca-certificates/mozilla/SSL.com_TLS_ECC_Root_CA_2022.crt<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>boards/&lt;arch&gt;/&lt;chip&gt;/&lt;board&gt;/src/etc/ssl/certs/sslcom-tls-ecc-root-ca-2022.pem
+</pre></div>
+</div>
+</li>
+<li><p>Add the file to the ROMFS of the board, in the board <code class="docutils literal notranslate"><span class="pre">src/Makefile</span></code>:</p>
+<div class="highlight-makefile notranslate"><div class="highlight"><pre><span></span><span class="cp">ifeq ($(CONFIG_ETC_ROMFS),y)</span>
+<span class="nv">RCSRCS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>etc/init.d/rc.sysinit<span class="w"> </span>etc/init.d/rcS
+<span class="nv">RCRAWS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>etc/ssl/certs/ca.pem<span class="w"> </span>etc/ssl/certs/sslcom-tls-ecc-root-ca-2022.pem
+<span class="cp">endif</span>
+</pre></div>
+</div>
+<p>As a file of its own, the root is used only when <code class="docutils literal notranslate"><span class="pre">--cacert</span></code> names it:
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_CAFILE</span></code> keeps its own CA list.</p>
+</li>
+<li><p>Enable in mbedTLS the algorithms of the chain. This chain uses ECDSA P-384 with
+SHA-384: <code class="docutils literal notranslate"><span class="pre">CONFIG_MBEDTLS_ECP_DP_SECP384R1_ENABLED</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_MBEDTLS_SHA384_C</span></code>.</p></li>
+<li><p>Build and flash the firmware, bring up the network, set the clock and send
+the request. <code class="docutils literal notranslate"><span class="pre">-H</span></code> asks for the JSON answer, and the quotes keep NSH from
+reading the <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> of the URL:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>nsh&gt; date -s "Dec 22 16:19:36 2026"
+nsh&gt; curl --cacert /etc/ssl/certs/sslcom-tls-ecc-root-ca-2022.pem -H accept:application/dns-json "https://1.1.1.1/dns-query?name=nuttx.apache.org&amp;type=A"
+curl: TLSv1.3, TLS1-3-CHACHA20-POLY1305-SHA256, certificate verified
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"nuttx.apache.org","type":1}],"Answer":[{"name":"nuttx.apache.org","type":1,"TTL":1679,"data":"151.101.2.132"}]}curl: HTTP 200
+nsh&gt; curl -H accept:application/dns-json "https://1.1.1.1/dns-query?name=nuttx.apache.org&amp;type=A"
+curl: TLS handshake: -0x2700 X509 - Certificate verification failed, e.g. CRL, CA or signature check failed
+curl: certificate: The certificate is not correctly signed by the trusted CA
+curl: request failed: -5
+</pre></div>
+</div>
+<p>The second request uses the default <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_CAFILE</span></code>, which does
+not hold the SSL.com root, so <code class="docutils literal notranslate"><span class="pre">curl</span></code> refuses the server. The answer has no
+final newline, so the status line follows it on the same line. This output is
+from a GD32H779I-EVAL board with Wi-Fi through the <code class="docutils literal notranslate"><span class="pre">esp_hosted</span></code> driver.</p>
+</li>
+</ol>
+</section>
 </section>
 <section id="usage">
 <h2>Usage<a class="headerlink" href="#usage" title="Permalink to this heading"></a></h2>
@@ -402,8 +536,8 @@ curl: HTTP 200
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The webclient transfer buffer is small and the request has a short timeout,
-so prefer small files (a few KB up to ~100 KB). HTTPS is not supported; use
-plain <code class="docutils literal notranslate"><span class="pre">http://</span></code> URLs only.</p>
+so prefer small files (a few KB up to ~100 KB), or raise
+<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_CURL_BUFFERSIZE</span></code>.</p>
 </div>
 </section>
 <section id="see-also">

@@ -164,22 +164,36 @@
 <li class="toctree-l4"><a class="reference internal" href="#peripheral-support">Peripheral support</a><ul>
 <li class="toctree-l5"><a class="reference internal" href="#mdma">MDMA</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#exmc-sdram">EXMC SDRAM</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#ipa">IPA</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#watchdogs">Watchdogs</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#rtc">RTC</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#trng">TRNG</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#ctc">CTC</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#hwsem">HWSEM</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#tmu">TMU</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#fft">FFT</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#fac">FAC</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#edout">EDOUT</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#cau-and-hau">CAU and HAU</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#pkcau">PKCAU</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#lpdts">LPDTS</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#pwm">PWM</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#basic-timers">Basic timers</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#adc">ADC</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#cmp">CMP</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#internal-flash">Internal flash</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#rtdec">RTDEC</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#cpdm">CPDM</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#usbhs0-and-usbhs1">USBHS0 and USBHS1</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#enet0-and-enet1">ENET0 and ENET1</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#mdio-slave">MDIO slave</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#i2s">I2S</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#sai">SAI</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#rspdif">RSPDIF</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#hpdf">HPDF</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#gpsi">GPSI</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#edim">EDIM</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#rdcm">RDCM</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#can">CAN</a></li>
 </ul>
 </li>
@@ -434,6 +448,10 @@ and ADC2 (external channels), DAC0, I2C2, OSPI0, SDIO0, TLI, DCI, TIMER0
 SAI1, HPDF, CAN0-2, the LPDTS, the TMU, the FFT, the PKCAU, CMP0 and the
 internal flash (progmem) were tested; the other drivers are only built for
 that line.</p>
+<p>The pin maps (<code class="docutils literal notranslate"><span class="pre">hardware/gd32h73x_75x_pinmap.h</span></code> and
+<code class="docutils literal notranslate"><span class="pre">hardware/gd32h77x_78x_pinmap.h</span></code>) list every pin of the signals that the
+drivers use, with the alternate functions of the GD32H759, GD32H779 and
+GD32H789 datasheets (the GD32H779 and the GD32H789 have the same ones).</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Peripheral</p></th>
@@ -478,6 +496,14 @@ that line.</p>
 <td><p>Yes</p></td>
 <td><p>/dev/random, LFSR mode, clocked by the IRC48M</p></td>
 </tr>
+<tr class="row-odd"><td><p>CTC</p></td>
+<td><p>Partial</p></td>
+<td><p>IRC48M trim on CTC_SYNC or LXTAL, /dev/ctc; not tested</p></td>
+</tr>
+<tr class="row-even"><td><p>HWSEM</p></td>
+<td><p>Partial</p></td>
+<td><p>32 semaphores, 1/2-step lock, unlock all, /dev/hwsem</p></td>
+</tr>
 <tr class="row-odd"><td><p>TMU</p></td>
 <td><p>Yes</p></td>
 <td><p>CORDIC co-processor, /dev/cordicN, q1.31; no IRQ or DMA</p></td>
@@ -486,53 +512,85 @@ that line.</p>
 <td><p>Yes</p></td>
 <td><p>FFT/IFFT 16-4096, DCT-II/III/IV 8-2048, float, /dev/fftN</p></td>
 </tr>
-<tr class="row-odd"><td><p>CRC</p></td>
+<tr class="row-odd"><td><p>FAC</p></td>
+<td><p>Partial</p></td>
+<td><p>FIR/IIR, q1.15 or float, /dev/fac by polling; not tested</p></td>
+</tr>
+<tr class="row-even"><td><p>CRC</p></td>
 <td><p>Yes</p></td>
 <td><p>CRC-32/MPEG-2 (reset polynomial and initial value)</p></td>
 </tr>
-<tr class="row-even"><td><p>CAU</p></td>
+<tr class="row-odd"><td><p>CAU</p></td>
 <td><p>Yes</p></td>
 <td><p>AES-128/192/256 ECB, CBC, CTR by polling; /dev/crypto</p></td>
 </tr>
-<tr class="row-odd"><td><p>HAU</p></td>
+<tr class="row-even"><td><p>HAU</p></td>
 <td><p>Yes</p></td>
 <td><p>MD5, SHA-1, SHA-224, SHA-256 and HMAC; /dev/crypto</p></td>
 </tr>
-<tr class="row-even"><td><p>PKCAU</p></td>
+<tr class="row-odd"><td><p>PKCAU</p></td>
 <td><p>Yes</p></td>
 <td><p>RSA, ECDSA/ECDH P-256 (/dev/crypto), /dev/mpi0; no X25519</p></td>
 </tr>
-<tr class="row-odd"><td><p>LPDTS</p></td>
+<tr class="row-even"><td><p>LPDTS</p></td>
 <td><p>Yes</p></td>
 <td><p>Die temperature, /dev/uorb/sensor_temp; PCLK4 or LXTAL</p></td>
 </tr>
-<tr class="row-even"><td><p>TIMER/PWM</p></td>
+<tr class="row-odd"><td><p>TIMER/PWM</p></td>
 <td><p>Partial</p></td>
-<td><p>PWM on CH0..CH3 of TIMER0/1/2/3/4/7; no MCHx, DMA, capture</p></td>
+<td><p>PWM on TIMER0-4/7/14-16/22/23/30/31/40-44, MCHx; no DMA</p></td>
 </tr>
-<tr class="row-odd"><td><p>QENCODER</p></td>
+<tr class="row-even"><td><p>QENCODER</p></td>
 <td><p>Partial</p></td>
-<td><p>TIMER0/1/2/3/4/7 quadrature, x4; no index; TIMER2 tested</p></td>
+<td><p>TIMER0-4/7/22/23/30/31, x4; no index; TIMER2 tested</p></td>
 </tr>
-<tr class="row-even"><td><p>OSPI</p></td>
+<tr class="row-odd"><td><p>TIMER</p></td>
 <td><p>Partial</p></td>
-<td><p>OSPI0 quad and octal (STR), polled, memory-mapped read</p></td>
+<td><p>TIMER5/6/50/51 as /dev/timerN or oneshot (count interface)</p></td>
 </tr>
-<tr class="row-odd"><td><p>EXMC</p></td>
+<tr class="row-even"><td><p>EDOUT</p></td>
 <td><p>Partial</p></td>
-<td><p>SDRAM on device 0; 8-bit DMA reads, see EXMC SDRAM</p></td>
+<td><p>A/B/Z encoder output, /dev/edout; not tested</p></td>
 </tr>
-<tr class="row-even"><td><p>TLI</p></td>
+<tr class="row-odd"><td><p>OSPI</p></td>
+<td><p>Partial</p></td>
+<td><p>OSPI0/1 quad and octal (STR), polled, memory-mapped read</p></td>
+</tr>
+<tr class="row-even"><td><p>RTDEC</p></td>
+<td><p>Partial</p></td>
+<td><p>RTDEC0/1, decrypts the OSPI windows; API only, no device</p></td>
+</tr>
+<tr class="row-odd"><td><p>CPDM</p></td>
+<td><p>Partial</p></td>
+<td><p>SDIO0/1 (and OSPI0/1 on H77x/78x) clock phase, /dev/cpdmN</p></td>
+</tr>
+<tr class="row-even"><td><p>EXMC</p></td>
+<td><p>Partial</p></td>
+<td><p>SDRAM on devices 0 and 1; 8-bit DMA reads, see EXMC SDRAM</p></td>
+</tr>
+<tr class="row-odd"><td><p>TLI</p></td>
 <td><p>Partial</p></td>
 <td><p>One RGB565 layer in the SDRAM or the AXI SRAM, page flip</p></td>
+</tr>
+<tr class="row-even"><td><p>IPA</p></td>
+<td><p>Partial</p></td>
+<td><p>Fill, copy/convert, blend; direct formats; TLI overlays</p></td>
 </tr>
 <tr class="row-odd"><td><p>DCI</p></td>
 <td><p>Partial</p></td>
 <td><p>8-bit bus, hardware sync, 2 bytes/pixel or JPEG; V4L2</p></td>
 </tr>
-<tr class="row-even"><td><p>ENET</p></td>
+<tr class="row-even"><td><p>GPSI</p></td>
 <td><p>Partial</p></td>
-<td><p>ENET0/1, RMII, no PTP; pins in the GD32H77x/78x pin map</p></td>
+<td><p>H77x/78x, 8/16-bit slave, /dev/gpsi read()/write() by DMA</p></td>
+</tr>
+<tr class="row-odd"><td><p>ENET</p></td>
+<td><p>Partial</p></td>
+<td><p>ENET0/1, RMII, no PTP</p></td>
+</tr>
+<tr class="row-even"><td><p>MDIO</p></td>
+<td><p>Partial</p></td>
+<td><p>Clause 45 slave, register table, /dev/mdio; not tested</p></td>
 </tr>
 <tr class="row-odd"><td><p>ADC</p></td>
 <td><p>Partial</p></td>
@@ -560,17 +618,29 @@ that line.</p>
 </tr>
 <tr class="row-odd"><td><p>SAI</p></td>
 <td><p>Partial</p></td>
-<td><p>SAI0-2, one block, master TX, I2S or MSB, mono/stereo, DMA</p></td>
+<td><p>SAI0-3 (SAI3: H77x/78x), one block, master TX, I2S/MSB, DMA</p></td>
 </tr>
-<tr class="row-even"><td><p>HPDF</p></td>
+<tr class="row-even"><td><p>RSPDIF</p></td>
+<td><p>Partial</p></td>
+<td><p>S/PDIF receiver, one input of CH0-3, 16/32 bits, DMA</p></td>
+</tr>
+<tr class="row-odd"><td><p>HPDF</p></td>
 <td><p>Partial</p></td>
 <td><p>One or two PDM microphones on one pin pair, Sinc4, DMA</p></td>
 </tr>
-<tr class="row-odd"><td><p>SDIO</p></td>
+<tr class="row-even"><td><p>EDIM</p></td>
+<td><p>Partial</p></td>
+<td><p>H77x/78x, A-format, T-format, EnDat, BiSS-C; polled; no DSL</p></td>
+</tr>
+<tr class="row-odd"><td><p>RDCM</p></td>
+<td><p>Partial</p></td>
+<td><p>H77x/78x, /dev/rdcm, exciter, I/Q chain, tracking loop</p></td>
+</tr>
+<tr class="row-even"><td><p>SDIO</p></td>
 <td><p>Yes</p></td>
 <td><p>SDIO0/1, 4-bit, internal DMA with a bounce buffer</p></td>
 </tr>
-<tr class="row-even"><td><p>CAN</p></td>
+<tr class="row-odd"><td><p>CAN</p></td>
 <td><p>Partial</p></td>
 <td><p>CAN0-2 SocketCAN, classic and FD; Rx FIFO DMA (classic)</p></td>
 </tr>
@@ -651,7 +721,12 @@ AHB clock:</p>
 </section>
 <section id="exmc-sdram">
 <h3>EXMC SDRAM<a class="headerlink" href="#exmc-sdram" title="Permalink to this heading"></a></h3>
-<p>The board sets the SDRAM in <code class="docutils literal notranslate"><span class="pre">board.h</span></code> (<code class="docutils literal notranslate"><span class="pre">BOARD_SDRAM_*</span></code>). The burst read
+<p>The board sets the SDRAM of device 0 (<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_EXMC_SDRAM</span></code>) in
+<code class="docutils literal notranslate"><span class="pre">board.h</span></code> with <code class="docutils literal notranslate"><span class="pre">BOARD_SDRAM_*</span></code>, and the one of device 1
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_EXMC_SDRAM1</span></code>, not tested on hardware) with
+<code class="docutils literal notranslate"><span class="pre">BOARD_SDRAM1_*</span></code>. The two devices share the SDCLK divider, the burst read
+and the pipe delay, and get the longest ARFD, WRD and RPD of the two;
+<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SDRAM1_HEAP</span></code> adds device 1 to the heap. The burst read
 of the controller (<code class="docutils literal notranslate"><span class="pre">EXMC_SDCTL_BRSTRD</span></code>) stays off. With it on, a DMA
 master that reads the SDRAM while another master reads it with bursts gets
 words of a neighbouring address: on the <code class="docutils literal notranslate"><span class="pre">gd32h779i-eval</span></code>, DMA0 reads of
@@ -695,6 +770,27 @@ and reading the buffer again through the data cache: 0 of 2000 sends left
 a wrong buffer, against 157 of 2000 with the DMA reading the SDRAM. The data
 reached the SPI flash and the I2C EEPROM unchanged either way.</p>
 </section>
+<section id="ipa">
+<h3>IPA<a class="headerlink" href="#ipa" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_IPA</span></code> adds the driver of the image processing accelerator
+(<code class="docutils literal notranslate"><span class="pre">gd32h7_ipa.h</span></code>). <code class="docutils literal notranslate"><span class="pre">gd32_ipa_fill()</span></code> fills an area with a color,
+<code class="docutils literal notranslate"><span class="pre">gd32_ipa_blit()</span></code> copies an area to another surface and converts the pixel
+format if the two differ, and <code class="docutils literal notranslate"><span class="pre">gd32_ipa_blend()</span></code> blends a foreground over a
+background with the alpha of each pixel times a global alpha. The surfaces are
+ARGB8888, RGB888, RGB565, ARGB1555 or ARGB4444. Each call sleeps until the
+transfer ends, and one runs at a time.</p>
+<p>The IPA reads and writes the AXI SRAM, SRAM0/1, the SDRAM and the flash, but
+not the TCMs: an area there gives <code class="docutils literal notranslate"><span class="pre">-EFAULT</span></code>. The driver cleans the sources in
+the D-cache before the transfer, and cleans and invalidates the destination
+before and after it.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TLI_IPA</span></code> (and <code class="docutils literal notranslate"><span class="pre">CONFIG_FB_OVERLAY</span></code>) each frame of the
+TLI framebuffer is also an overlay: <code class="docutils literal notranslate"><span class="pre">FBIOSET_AREA</span></code> and <code class="docutils literal notranslate"><span class="pre">FBIOSET_COLOR</span></code> fill
+an area, and with <code class="docutils literal notranslate"><span class="pre">CONFIG_FB_OVERLAY_BLIT</span></code> <code class="docutils literal notranslate"><span class="pre">FBIOSET_BLIT</span></code> and
+<code class="docutils literal notranslate"><span class="pre">FBIOSET_BLEND</span></code> copy and blend areas between the frames. Without that option
+the TLI driver is the same. The indirect formats with their LUTs, A8/A4, the
+YUV formats, scaling, rotation and the BGR formats of the GD32H77x/78x are not
+supported. Not tested on hardware.</p>
+</section>
 <section id="watchdogs">
 <h3>Watchdogs<a class="headerlink" href="#watchdogs" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_FWDGT</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_WWDGT</span></code> register the free and the
@@ -717,6 +813,39 @@ the RTC as <code class="docutils literal notranslate"><span class="pre">/dev/rtc
 <h3>TRNG<a class="headerlink" href="#trng" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_RNG</span></code> registers <code class="docutils literal notranslate"><span class="pre">/dev/random</span></code>. The driver switches CK48M to
 the internal 48 MHz RC oscillator, which the TRNG needs.</p>
+</section>
+<section id="ctc">
+<h3>CTC<a class="headerlink" href="#ctc" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_CTC</span></code> adds the clock trim controller, which counts IRC48M
+cycles between two pulses of a reference and trims the IRC48M. The board
+registers it with <code class="docutils literal notranslate"><span class="pre">gd32h7_ctc_register()</span></code>, e.g. as <code class="docutils literal notranslate"><span class="pre">/dev/ctc</span></code>, with the
+<code class="docutils literal notranslate"><span class="pre">CTCIOC_*</span></code> commands of <code class="docutils literal notranslate"><span class="pre">&lt;arch/chip/ctc.h&gt;</span></code>: <code class="docutils literal notranslate"><span class="pre">CTCIOC_CONFIGURE</span></code> sets the
+reference (the CTC_SYNC pin, <code class="docutils literal notranslate"><span class="pre">GPIO_CTC_SYNC</span></code> in <code class="docutils literal notranslate"><span class="pre">board.h</span></code>, or the LXTAL),
+the prescaler, the polarity, the reload value and the limit (computed from
+the reference frequency when given), the automatic trim and the events that
+interrupt; <code class="docutils literal notranslate"><span class="pre">CTCIOC_START</span></code>, <code class="docutils literal notranslate"><span class="pre">CTCIOC_STOP</span></code>, <code class="docutils literal notranslate"><span class="pre">CTCIOC_SETTRIM</span></code> (manual trim,
+32 at reset, about 57 kHz a step) and <code class="docutils literal notranslate"><span class="pre">CTCIOC_SWPULSE</span></code>.
+<code class="docutils literal notranslate"><span class="pre">CTCIOC_GETSTATUS</span></code> returns the trim value, the counter captured at the last
+pulse, its direction and the events since the last read; <code class="docutils literal notranslate"><span class="pre">CTCIOC_WAIT</span></code> and
+<code class="docutils literal notranslate"><span class="pre">poll()</span></code> wait for an event. The driver turns the IRC48M on. The GD32H7 has
+no USB SOF reference (that selection is reserved), so the CTC cannot trim the
+IRC48M for a crystal-less USB device. CTC_SYNC is on PB3 only.</p>
+</section>
+<section id="hwsem">
+<h3>HWSEM<a class="headerlink" href="#hwsem" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_HWSEM</span></code> adds the 32 hardware semaphores (not on the
+GD32H75E). The GD32H7 has one core, and only its bus master ID (0xb) can
+lock and unlock, so the semaphores arbitrate between processes of the
+Cortex-M7, each with its own process ID. <code class="docutils literal notranslate"><span class="pre">gd32h7_hwsem_trylock()</span></code> is the
+2-step write lock (write, then read back), <code class="docutils literal notranslate"><span class="pre">gd32h7_hwsem_readlock()</span></code> the
+1-step read lock (process ID 0, which every reader sees as its own),
+<code class="docutils literal notranslate"><span class="pre">gd32h7_hwsem_unlock()</span></code> releases, and <code class="docutils literal notranslate"><span class="pre">gd32h7_hwsem_unlockall()</span></code> releases
+all the semaphores when its key matches the one set with
+<code class="docutils literal notranslate"><span class="pre">gd32h7_hwsem_setkey()</span></code>. <code class="docutils literal notranslate"><span class="pre">gd32h7_hwsem_lock()</span></code> waits as the user manual
+asks: two tries, then the release interrupt (<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_HWSEM_IRQ</span></code>) or a
+try every tick. None of them may be called from an interrupt handler.
+<code class="docutils literal notranslate"><span class="pre">gd32h7_hwsem_register()</span></code> exposes them as <code class="docutils literal notranslate"><span class="pre">/dev/hwsem</span></code> with the
+<code class="docutils literal notranslate"><span class="pre">HWSEMIOC_*</span></code> commands of <code class="docutils literal notranslate"><span class="pre">&lt;arch/chip/hwsem.h&gt;</span></code>.</p>
 </section>
 <section id="tmu">
 <h3>TMU<a class="headerlink" href="#tmu" title="Permalink to this heading"></a></h3>
@@ -752,6 +881,36 @@ down sampling of the accelerator are not used. The accelerator reads and
 writes memory with its own bus master: buffers in the AXI SRAM aligned to 32
 bytes are used in place, the others are copied through 16 KB of
 bounce buffers. The end of the calculation comes by interrupt.</p>
+</section>
+<section id="fac">
+<h3>FAC<a class="headerlink" href="#fac" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_FAC</span></code> adds the filter arithmetic accelerator, registered by
+the board with <code class="docutils literal notranslate"><span class="pre">gd32_fac_register()</span></code> (<code class="docutils literal notranslate"><span class="pre">/dev/fac</span></code> for example). The ioctls
+of <code class="docutils literal notranslate"><span class="pre">arch/chip/fac.h</span></code> choose an FIR filter of 2 to 127 taps or an IIR filter
+of 2 to 64 feed-forward and 1 to 63 feedback taps, the sample format (q1.15
+or IEEE-754 float), the gain and the room for samples in the input and
+output buffers, which with the coefficients share 256 words. After the
+coefficients and an optional preload of the buffers, <code class="docutils literal notranslate"><span class="pre">FACIOC_START</span></code> starts
+the filter and each <code class="docutils literal notranslate"><span class="pre">FACIOC_PROCESS</span></code> writes input samples and reads the
+outputs by polling; the filter gives one output per input once the input
+buffer holds as many samples as feed-forward taps. The interrupt and the
+DMA of the unit are not used.</p>
+</section>
+<section id="edout">
+<h3>EDOUT<a class="headerlink" href="#edout" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_EDOUT</span></code> adds the encoder divided output, registered by the
+board with <code class="docutils literal notranslate"><span class="pre">gd32_edout_register()</span></code> (<code class="docutils literal notranslate"><span class="pre">/dev/edout</span></code> for example) on the
+pins <code class="docutils literal notranslate"><span class="pre">GPIO_EDOUT_A</span></code>, <code class="docutils literal notranslate"><span class="pre">GPIO_EDOUT_B</span></code> and, if defined, <code class="docutils literal notranslate"><span class="pre">GPIO_EDOUT_Z</span></code> of
+<code class="docutils literal notranslate"><span class="pre">board.h</span></code>. It outputs a position as the A, B and Z pulses of an
+incremental encoder with 16 to 65536 edges per turn (a multiple of 4).
+<code class="docutils literal notranslate"><span class="pre">EDOUTIOC_CONFIGURE</span></code> of <code class="docutils literal notranslate"><span class="pre">arch/chip/edout.h</span></code> sets the edges per turn,
+the scale of the positions, the initial position, the polarity of B and the
+update rate; <code class="docutils literal notranslate"><span class="pre">EDOUTIOC_SETZ</span></code> sets the Z pulse. While it runs, each
+<code class="docutils literal notranslate"><span class="pre">EDOUTIOC_SETPOS</span></code> (absolute position) or <code class="docutils literal notranslate"><span class="pre">EDOUTIOC_MOVE</span></code> (edges) gives
+the edges of the next update period, which the hardware spreads over the
+period. With <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_EDOUT_TIMTRIG</span></code> the driver starts the update
+periods with TIMER5 or TIMER6 through TRIGSEL; without it the board routes
+a trigger to <code class="docutils literal notranslate"><span class="pre">TRIGSEL_OUTPUT_EDOUT_TRG</span></code>.</p>
 </section>
 <section id="cau-and-hau">
 <h3>CAU and HAU<a class="headerlink" href="#cau-and-hau" title="Permalink to this heading"></a></h3>
@@ -804,6 +963,52 @@ about 0.4 degrees, with PCLK4 at 150 MHz in steps below 0.1 degree:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; sensortest -n 10 temp0
 </pre></div>
 </div>
+</section>
+<section id="pwm">
+<h3>PWM<a class="headerlink" href="#pwm" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_PWM</span></code> drives PWM on the channels CHm enabled with
+<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_CHm</span></code>, on the pins <code class="docutils literal notranslate"><span class="pre">GPIO_TIMERn_CHmOUT</span></code> of
+<code class="docutils literal notranslate"><span class="pre">board.h</span></code>. Hardware channel CHm is PWM channel m + 1 of the upper half.</p>
+<p>The advanced timers TIMER0 and TIMER7 (MCH0..MCH3) and the timers TIMER14..16
+and TIMER40..44 (MCH0) also drive complementary outputs.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_MCHm</span></code> makes the multi mode channel MCHm the inverse of
+CHm, with the same polarity, on the pin <code class="docutils literal notranslate"><span class="pre">GPIO_TIMERn_MCHmOUT</span></code>.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_DEADTIME</span></code> is the time, in nanoseconds, during which
+both outputs of a pair are inactive at each edge. It is rounded up to a value
+of the DTCFG field; above 1008 CK_TIMER cycles the open of the device fails.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_BREAK</span></code> enables the break input BRKIN0, on the pin
+<code class="docutils literal notranslate"><span class="pre">GPIO_TIMERn_BRKIN0</span></code>, active low or, with
+<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_BREAK_HIGH</span></code>, active high. An active break clears the
+primary output enable at once and every output of the timer takes its
+inactive level. The outputs come back with the next <code class="docutils literal notranslate"><span class="pre">pwm_start()</span></code> or, with
+<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_BREAK_AUTO</span></code>, at the first update event after the
+break. Without these options the driver leaves the dead time and break
+registers at their reset value. BREAK1, the inputs BRKIN1 and BRKIN2, the
+comparator and HPDF break sources and the dead time per channel pair
+(FCCHPy) are not supported. The complementary outputs, the dead time and the
+break have not been tested on a board yet.</p>
+</section>
+<section id="basic-timers">
+<h3>Basic timers<a class="headerlink" href="#basic-timers" title="Permalink to this heading"></a></h3>
+<p>TIMER5 and TIMER6 (32-bit counter) and TIMER50 and TIMER51 (64-bit counter)
+only count up and have no channel. <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn</span></code> (n = 5, 6, 50 or
+51) enables one, and the Timer Configuration menu chooses its driver:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_TIM</span></code>: a timer device, registered by the board with
+<code class="docutils literal notranslate"><span class="pre">gd32_timer_initialize(&quot;/dev/timer0&quot;,</span> <span class="pre">n)</span></code>. The counter counts
+microseconds, so the timeout goes up to 2^32 - 1 us.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_TIMERn_ONESHOT</span></code>: a oneshot lower half on the clock count
+interface (<code class="docutils literal notranslate"><span class="pre">CONFIG_ONESHOT_COUNT</span></code>), returned by
+<code class="docutils literal notranslate"><span class="pre">oneshot_initialize(n,</span> <span class="pre">resolution)</span></code>. One count lasts <code class="docutils literal notranslate"><span class="pre">resolution</span></code>
+microseconds, at most 65536 CK_TIMER cycles. The counter runs all the time
+and the driver extends it to 64 bits in software; to fire at a count it
+ends the current counter period at that count.</p></li>
+</ul>
+<p>TIMER5 and TIMER6 are also the trigger timers of the ADC and the DAC
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_ADC_TIMTRIG</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_DAC_TIMTRIG</span></code>): a timer that
+triggers them cannot be enabled here. The board gives the clock of each timer
+in <code class="docutils literal notranslate"><span class="pre">BOARD_TIMERn_FREQUENCY</span></code>. These drivers have not been tested on a board
+yet.</p>
 </section>
 <section id="adc">
 <h3>ADC<a class="headerlink" href="#adc" title="Permalink to this heading"></a></h3>
@@ -958,6 +1163,49 @@ only for the parts with 9728 KB of flash (<code class="docutils literal notransl
 on the other parts a sector covered by the copy is not erased. The driver
 does not change the option bytes.</p>
 </section>
+<section id="rtdec">
+<h3>RTDEC<a class="headerlink" href="#rtdec" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_RTDEC0</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_RTDEC1</span></code> add the real-time
+decryption of the memory-mapped windows of OSPI0 (0x90000000) and OSPI1
+(0x70000000), four areas each, on all the parts but the GD32H75E. There is no
+device: the code that owns the key calls <code class="docutils literal notranslate"><span class="pre">gd32h7_rtdec_setkey()</span></code> with the
+mode (code, data or both), the 16 bytes of the key and their expected CRC-8,
+then <code class="docutils literal notranslate"><span class="pre">gd32h7_rtdec_config()</span></code> with the range (4 KB granule), the nonce and
+the firmware version, and <code class="docutils literal notranslate"><span class="pre">gd32h7_rtdec_enable()</span></code>. The mode is written
+before the key because changing it clears the key. The key never comes from
+Kconfig, is never logged, and the word the driver builds from it is cleared
+after use. <code class="docutils literal notranslate"><span class="pre">gd32h7_rtdec_lock()</span></code> locks the key or the whole area until the
+next reset; the driver never calls it. The RTDEC decrypts only the
+memory-mapped reads of the OSPI (<code class="docutils literal notranslate"><span class="pre">gd32_ospi_enter_memorymapped()</span></code>); indirect
+reads return the encrypted data. After a key error (tamper, debug, protection
+level change) the RTDEC returns zeros until a system reset.</p>
+</section>
+<section id="cpdm">
+<h3>CPDM<a class="headerlink" href="#cpdm" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_CPDM</span></code> adds the clock phase delay modules that delay the
+clock of SDIO0 and SDIO1 and, on the GD32H77x/78x, of OSPI0 and OSPI1 (not
+on the GD32H75E). <code class="docutils literal notranslate"><span class="pre">gd32h7_cpdm_calibrate()</span></code> follows the sequence of the
+user manual: it raises the delay steps per unit delay until the delay line
+covers one period of the input clock, and returns the step count and the
+number of unit delays in a period. <code class="docutils literal notranslate"><span class="pre">gd32h7_cpdm_setphase()</span></code> then delays the
+output clock by 0 to 12 unit delays. The output clock stops while the delay
+line is sampled, and the controller in front of the CPDM must be clocked and
+must output its clock (25 to 208 MHz) for the calibration. A write of the
+delay line configuration completes, and the line is sampled, only on edges of
+the input clock, and the SCK of an OSPI runs only during a transfer: for an
+OSPI the board passes to <code class="docutils literal notranslate"><span class="pre">gd32h7_cpdm_setclock()</span></code> a function that reads the
+memory, which the calibration calls after each step. The board can
+expose an instance with <code class="docutils literal notranslate"><span class="pre">gd32h7_cpdm_register()</span></code> as <code class="docutils literal notranslate"><span class="pre">/dev/cpdmN</span></code>, with
+the <code class="docutils literal notranslate"><span class="pre">CPDMIOC_*</span></code> commands of <code class="docutils literal notranslate"><span class="pre">&lt;arch/chip/cpdm.h&gt;</span></code>. The SDIO driver does
+not use the CPDM. <code class="docutils literal notranslate"><span class="pre">gd32_ospi_sampledelay()</span></code> makes an OSPI sample its read
+data with the output clock of its CPDM (<code class="docutils literal notranslate"><span class="pre">OSPI_DCFG0</span></code> RSCKDEN). The board
+calibrates the CPDM, keeps a phase whose reads match reads on SCK, and runs
+one transfer on SCK after each change of the CPDM: the first transfer with
+the delay after a change starts late (2 SCK cycles measured at 30 MHz). A
+reset of the OSPI (the end of the memory-mapped mode, a failed transfer)
+also clears its CPDM, and a change of SCK leaves the phase wrong: the OSPI
+then samples on SCK again.</p>
+</section>
 <section id="usbhs0-and-usbhs1">
 <h3>USBHS0 and USBHS1<a class="headerlink" href="#usbhs0-and-usbhs1" title="Permalink to this heading"></a></h3>
 <p>Each controller works as a USB device or as a USB host. As a host it runs at
@@ -1009,6 +1257,26 @@ no clock the initialization fails with <code class="docutils literal notranslate
 an oscillator next to the PHY, or from CKOUT0 on PA8 with
 <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_ENET_CKOUT0</span></code> (PLL0P divided by <code class="docutils literal notranslate"><span class="pre">BOARD_CKOUT0_DIV</span></code>).</p>
 </section>
+<section id="mdio-slave">
+<h3>MDIO slave<a class="headerlink" href="#mdio-slave" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_MDIO</span></code> adds the MDIO slave, which answers the clause 45
+frames of an MDIO host as a CFP module does. It is not the MDIO master of
+the MACs. The board registers it with <code class="docutils literal notranslate"><span class="pre">gd32_mdio_register()</span></code>
+(<code class="docutils literal notranslate"><span class="pre">/dev/mdio</span></code> for example) on the pins <code class="docutils literal notranslate"><span class="pre">GPIO_MDIO_MDC</span></code>,
+<code class="docutils literal notranslate"><span class="pre">GPIO_MDIO_MDIO</span></code> and, for the PHY address bits taken from pins,
+<code class="docutils literal notranslate"><span class="pre">GPIO_MDIO_A0</span></code> to <code class="docutils literal notranslate"><span class="pre">GPIO_MDIO_A4</span></code> of <code class="docutils literal notranslate"><span class="pre">board.h</span></code>. <code class="docutils literal notranslate"><span class="pre">MDIOIOC_CONFIGURE</span></code>
+of <code class="docutils literal notranslate"><span class="pre">arch/chip/mdio.h</span></code> sets the PHY address (bits from the pins or from
+software), the device address and the bit timeout.</p>
+<p>The data of a read frame has to be ready 3 MDC cycles before its
+turnaround, a few microseconds after the address frame, so the interrupt
+handler answers the reads from a table of <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_MDIO_NREGS</span></code>
+registers starting at <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_MDIO_BASEADDR</span></code>, which the
+application fills with <code class="docutils literal notranslate"><span class="pre">MDIOIOC_SETREG</span></code>. The writes of the host go to the
+same table. <code class="docutils literal notranslate"><span class="pre">read()</span></code> returns the frames chosen in the configuration
+(address, write, read, errors) and <code class="docutils literal notranslate"><span class="pre">poll()</span></code> waits for them. The MDIO
+interrupt has the priority of the other peripherals: a long critical
+section can make it miss the read of a fast host.</p>
+</section>
 <section id="i2s">
 <h3>I2S<a class="headerlink" href="#i2s" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_I2S0</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_I2S1</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_I2S2</span></code> and
@@ -1032,9 +1300,10 @@ audio keeps the error low: on the GD32H779I-EVAL, PLL2P at 135.23 MHz gives
 </section>
 <section id="sai">
 <h3>SAI<a class="headerlink" href="#sai" title="Permalink to this heading"></a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAI0</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAI1</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAI2</span></code> use
-one audio block of the SAI as a master transmitter, with the same interface
-and the same queueing as the I2S driver. The frame has two slots as wide as
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAI0</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAI1</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAI2</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAI3</span></code> (GD32H77x/78x only) use one audio block of the SAI as a
+master transmitter, with the same interface and the same queueing as the I2S
+driver. The frame has two slots as wide as
 the samples, 16 or 32 bits; a mono buffer is sent in both slots. The data are
 sent in the Philips standard, or in the MSB-justified standard with
 <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_SAIn_MSB</span></code>.</p>
@@ -1044,9 +1313,27 @@ kernel clock with <code class="docutils literal notranslate"><span class="pre">B
 CK_PLL0Q). If it also defines <code class="docutils literal notranslate"><span class="pre">GPIO_SAIn_MCLK</span></code>, the master clock output runs
 at 256 times the sample rate. The kernel clock is divided by 256 times an
 integer from 1 to 63, or by 512 times when the rate is too low for that. SAI0
-shares its kernel clock with the clock output of the HPDF. Tested on hardware
+shares its kernel clock with the clock output of the HPDF, and SAI1 and SAI3
+share one kernel clock selection. Tested on hardware
 on SAI1 of the GD32H779, with MCLK and the MSB-justified standard, from 16 kHz
 to 48 kHz.</p>
+</section>
+<section id="rspdif">
+<h3>RSPDIF<a class="headerlink" href="#rspdif" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_RSPDIF</span></code> receives an IEC 60958 (S/PDIF) stream for
+<code class="docutils literal notranslate"><span class="pre">audio_i2s</span></code> as a receiver, like the HPDF. The board defines
+<code class="docutils literal notranslate"><span class="pre">GPIO_RSPDIF_IN</span></code>, a pin of the input <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_RSPDIF_INPUT</span></code>
+(RSPDIF_CH0 to RSPDIF_CH3), and may define <code class="docutils literal notranslate"><span class="pre">BOARD_RSPDIF_CLKSEL</span></code> and
+<code class="docutils literal notranslate"><span class="pre">BOARD_RSPDIF_FREQUENCY</span></code> for the decoding clock (default CK_PLL0Q). That
+clock must be at least 704 times the sample rate: 135.2 MHz for 192 kHz. The
+sample rate is the one of the stream; the driver only checks that the clock is
+fast enough for the rate that <code class="docutils literal notranslate"><span class="pre">audio_i2s</span></code> asks for.</p>
+<p>The RSPDIF keeps the preamble of each subframe, and the driver pairs the left
+and right samples by it, so a lost word does not swap the channels. The
+samples are given as 16 or 32 bits (24 bits of audio, MSB aligned). On a
+frame, sync or time-out error the RSPDIF stops and the driver starts it again
+after 10 ms. Channel status, user data and non-linear (IEC 61937) streams are
+not supported. Not tested on hardware.</p>
 </section>
 <section id="hpdf">
 <h3>HPDF<a class="headerlink" href="#hpdf" title="Permalink to this heading"></a></h3>
@@ -1066,6 +1353,75 @@ driver picks the CKOUT divider and the oversampling of the Sinc4 filters, from
 dropped while the microphones wake up, and <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_HPDF_DCBLOCK</span></code>
 removes their DC offset. Tested on hardware on the GD32H779 with two
 MP34DT06J microphones, from 8 kHz to 48 kHz.</p>
+</section>
+<section id="gpsi">
+<h3>GPSI<a class="headerlink" href="#gpsi" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_GPSI</span></code> registers the general parallel slave interface of the
+GD32H77x/78x as <code class="docutils literal notranslate"><span class="pre">/dev/gpsi</span></code>. The master clocks the 8 or 16 data lines on
+GPSI_PDCK; <code class="docutils literal notranslate"><span class="pre">read()</span></code> receives a block and <code class="docutils literal notranslate"><span class="pre">write()</span></code> sends one, in multiples
+of 4 bytes, by DMA. A buffer aligned on 32 bytes, of a multiple of 32 bytes and
+out of the TCM is used directly, up to 262112 bytes; any other goes through a
+bounce buffer of <code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_GPSI_BUFSIZE</span></code> bytes. The ioctl commands of
+<code class="docutils literal notranslate"><span class="pre">arch/chip/gpsi.h</span></code> set the direction, the width, the use of the GPSI_DE and
+GPSI_RDY handshake pins, the polarities and the timeout, and read the FIFO
+state and the count of overruns and underruns. The interface runs only during
+a transfer, so GPSI_RDY tells the master when the GPSI waits for data.</p>
+<p>The GPSI shares the pins, the interrupt vector, the reset and the DMA request
+of the DCI, and the two cannot be used together. Its pins are the DCI pins:
+GPSI_PDCK on DCI_PIXCLK and D[15:0] on DCI_D0 to DCI_D15. The documents do not
+tell which DCI pins carry GPSI_DE and GPSI_RDY. The board lists the pins in
+<code class="docutils literal notranslate"><span class="pre">BOARD_GPSI_GPIOS</span></code>. Not tested on hardware.</p>
+</section>
+<section id="edim">
+<h3>EDIM<a class="headerlink" href="#edim" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_EDIM</span></code> registers the encoder interface module of the
+GD32H77x/78x as <code class="docutils literal notranslate"><span class="pre">/dev/edim</span></code>, the master of absolute encoders with the
+A-format, the T-format (Tamagawa), EnDat 2.2 or BiSS-C. <code class="docutils literal notranslate"><span class="pre">EDIMIOC_SETUP</span></code> of
+<code class="docutils literal notranslate"><span class="pre">arch/chip/edim.h</span></code> selects the protocol, its baud rate or clock, the number
+of encoders on the bus and the pin group, 0 or 1, which SYSCFG connects to
+the protocol. The board lists the pins of each group in
+<code class="docutils literal notranslate"><span class="pre">BOARD_EDIM_GROUP0_GPIOS</span></code> and <code class="docutils literal notranslate"><span class="pre">BOARD_EDIM_GROUP1_GPIOS</span></code>.
+<code class="docutils literal notranslate"><span class="pre">EDIMIOC_POSITION</span></code>, <code class="docutils literal notranslate"><span class="pre">EDIMIOC_REGACCESS</span></code>, <code class="docutils literal notranslate"><span class="pre">EDIMIOC_CONTROL</span></code> and
+<code class="docutils literal notranslate"><span class="pre">EDIMIOC_RAW</span></code> run one exchange by software trigger and polling, as the GD32
+firmware library does, and give back the data registers and the status
+register of the protocol; the driver clears the flags before each exchange.
+The BiSS-C register access and control commands run with automatic frames,
+stopped at the end of the exchange.</p>
+<p>The A-format, the T-format and EnDat take their kernel clock from
+<code class="docutils literal notranslate"><span class="pre">BOARD_EDIM_CLKSEL</span></code> (<code class="docutils literal notranslate"><span class="pre">RCU_CFG6_ENCODERSEL_*</span></code>) at <code class="docutils literal notranslate"><span class="pre">BOARD_EDIM_FREQUENCY</span></code>,
+CK_SYS by default, divided to at most 80 MHz (A-format, T-format) or 100 MHz
+(EnDat). The baud rate tables of the firmware library match those
+frequencies, so another kernel clock scales the baud rates: the setup
+returns it. BiSS-C runs on CK_APB1. The external triggers, the DMA, the
+interrupts and HIPERFACE DSL, the largest block of the firmware library, are
+not supported. Not tested on hardware.</p>
+</section>
+<section id="rdcm">
+<h3>RDCM<a class="headerlink" href="#rdcm" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_GD32H7_RDCM</span></code> registers the resolver to digital converter module of
+the GD32H77x/78x as <code class="docutils literal notranslate"><span class="pre">/dev/rdcm</span></code>. The ioctl commands of <code class="docutils literal notranslate"><span class="pre">arch/chip/rdcm.h</span></code>
+follow the configuration structures of the GD32 firmware library:
+<code class="docutils literal notranslate"><span class="pre">RDCMIOC_SETEXC</span></code> sets the exciter (frequency, phase, amplitude, NCO divider
+and trigger edge) and its PWM output, <code class="docutils literal notranslate"><span class="pre">RDCMIOC_SETINPUT</span></code> the trigger of each
+calculation (end of conversion of ADC0 or ADC1, or a TRIGSEL input), the gate,
+the timestamp capture and the source of the samples and of the reference
+signs, <code class="docutils literal notranslate"><span class="pre">RDCMIOC_SETCHAN</span></code> the high pass filter, the reference mixer and the
+demodulator (FIR0, FIR1, CIC3) of the I or the Q channel, <code class="docutils literal notranslate"><span class="pre">RDCMIOC_SETTRACK</span></code>
+the tracking loop and <code class="docutils literal notranslate"><span class="pre">RDCMIOC_SETFAULT</span></code> the four threshold matches.
+<code class="docutils literal notranslate"><span class="pre">RDCMIOC_START</span></code> and <code class="docutils literal notranslate"><span class="pre">RDCMIOC_STOP</span></code> enable and disable the module,
+<code class="docutils literal notranslate"><span class="pre">RDCMIOC_READ</span></code> returns the angle, the velocity, the outputs of each stage
+and the status flags, <code class="docutils literal notranslate"><span class="pre">RDCMIOC_WAIT</span></code> polls for a flag, <code class="docutils literal notranslate"><span class="pre">RDCMIOC_CLRSTATUS</span></code>
+clears flags, <code class="docutils literal notranslate"><span class="pre">RDCMIOC_SIMDATA</span></code> feeds simulation samples and
+<code class="docutils literal notranslate"><span class="pre">RDCMIOC_RESET</span></code> resets the NCO phase or a demodulator. The TRIGSEL routes to
+the RDCM NCO, main chain and timestamp triggers are set when a source is given.</p>
+<p>The sine and cosine samples come from ADC0 and ADC1, the analog exciter from
+the DAC, and the trigger timers from their drivers: this driver does not
+configure them. CK_RDCM is the ADC clock (datasheet clock tree), and the
+exciter must stay between 2 and 100 kHz (datasheet RDCM characteristics). The
+board may list <code class="docutils literal notranslate"><span class="pre">GPIO_RDCM_PWM_P_PA11</span></code>, <code class="docutils literal notranslate"><span class="pre">GPIO_RDCM_PWM_N_PA12</span></code>,
+<code class="docutils literal notranslate"><span class="pre">GPIO_RDCM_ISIGN_PB12</span></code> and <code class="docutils literal notranslate"><span class="pre">GPIO_RDCM_QSIGN_PB13</span></code> in <code class="docutils literal notranslate"><span class="pre">BOARD_RDCM_GPIOS</span></code>;
+the GD32H779I-EVAL uses PA11 and PA12 for USB and lists none. The interrupts,
+the result FIFO and the DMA are not supported. Not tested on hardware.</p>
 </section>
 <section id="can">
 <h3>CAN<a class="headerlink" href="#can" title="Permalink to this heading"></a></h3>
