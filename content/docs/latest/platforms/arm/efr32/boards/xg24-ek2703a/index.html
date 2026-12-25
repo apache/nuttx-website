@@ -278,8 +278,7 @@ SEGGER J-Link debugger with a virtual COM port on its USB Type-C connector.</p>
 <li><p>mikroBUS socket, Qwiic connector and 20 breakout pads</p></li>
 <li><p>Powered from the USB Type-C connector</p></li>
 </ul>
-<p>NuttX does not support the radio, the I2C pins of the mikroBUS socket or
-the Qwiic connector (I2C) yet.</p>
+<p>NuttX does not support the radio yet.</p>
 </section>
 <section id="buttons-and-leds">
 <h2>Buttons and LEDs<a class="headerlink" href="#buttons-and-leds" title="Permalink to this heading"></a></h2>
@@ -381,6 +380,14 @@ It is enabled with <code class="docutils literal notranslate"><span class="pre">
 <td><p>BTN1</p></td>
 <td></td>
 </tr>
+<tr class="row-even"><td><p>PB4</p></td>
+<td><p>I2C0_SCL</p></td>
+<td><p>mikroBUS SCL (J202 pin 5)</p></td>
+</tr>
+<tr class="row-odd"><td><p>PB5</p></td>
+<td><p>I2C0_SDA</p></td>
+<td><p>mikroBUS SDA (J202 pin 6)</p></td>
+</tr>
 <tr class="row-even"><td><p>PC0</p></td>
 <td><p>SPI_CS</p></td>
 <td><p>mikroBUS CS (J201 pin 3), GPIO</p></td>
@@ -396,6 +403,14 @@ It is enabled with <code class="docutils literal notranslate"><span class="pre">
 <tr class="row-odd"><td><p>PC3</p></td>
 <td><p>SPI_MOSI</p></td>
 <td><p>mikroBUS MOSI (J201 pin 6), EUSART1</p></td>
+</tr>
+<tr class="row-even"><td><p>PC4</p></td>
+<td><p>I2C1_SCL</p></td>
+<td><p>Qwiic SCL</p></td>
+</tr>
+<tr class="row-odd"><td><p>PC5</p></td>
+<td><p>I2C1_SDA</p></td>
+<td><p>Qwiic SDA</p></td>
 </tr>
 <tr class="row-even"><td><p>PD4</p></td>
 <td><p>UART_TX</p></td>
@@ -443,6 +458,20 @@ to 4.875 Mbaud. <code class="docutils literal notranslate"><span class="pre">CON
 to TX inside the EUSART, so everything written is read back; it is meant
 for testing the driver with nothing connected.</p>
 </section>
+<section id="i2c-buses">
+<h2>I2C Buses<a class="headerlink" href="#i2c-buses" title="Permalink to this heading"></a></h2>
+<p>The kit has two separate I2C buses: I2C0 on the mikroBUS socket (PB4 SCL,
+PB5 SDA, also breakout pads 6 and 5) and I2C1 on the Qwiic connector (PC4
+SCL, PC5 SDA). The kit user guide says that the Qwiic connector shares the
+mikroBUS I2C signals; the schematic shows two buses. They are enabled with
+<code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_I2C0</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_EFR32_I2C1</span></code> and registered as
+<code class="docutils literal notranslate"><span class="pre">/dev/i2c0</span></code> and <code class="docutils literal notranslate"><span class="pre">/dev/i2c1</span></code> with <code class="docutils literal notranslate"><span class="pre">CONFIG_I2C_DRIVER</span></code>.</p>
+<p>There is no I2C device and no pull-up resistor on the board. The pins are
+open drain with the internal pull-up (about 44 kOhm), which only keeps an
+empty bus idle. Connected devices need external pull-ups, which add-on boards
+(Qwiic, mikroBUS click) usually have. I2C0 runs from LSPCLK (19.5 MHz) and
+reaches 400 kHz; I2C1 runs from PCLK (39 MHz) and reaches 1 MHz.</p>
+</section>
 <section id="power-supply">
 <h2>Power Supply<a class="headerlink" href="#power-supply" title="Permalink to this heading"></a></h2>
 <p>The kit is powered from the USB Type-C connector of the on-board debugger.</p>
@@ -481,6 +510,18 @@ on-board debugger, with <code class="docutils literal notranslate"><span class="
 <section id="ostest">
 <h3>ostest<a class="headerlink" href="#ostest" title="Permalink to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">nsh</span></code> with <a class="reference internal" href="../../../../../applications/testing/ostest/index.html"><span class="doc">ostest</span></a>.</p>
+</section>
+<section id="i2c">
+<h3>i2c<a class="headerlink" href="#i2c" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">nsh</span></code> with I2C0 and I2C1 as <code class="docutils literal notranslate"><span class="pre">/dev/i2c0</span></code> (mikroBUS) and <code class="docutils literal notranslate"><span class="pre">/dev/i2c1</span></code>
+(Qwiic), bus recovery (<code class="docutils literal notranslate"><span class="pre">CONFIG_I2C_RESET</span></code>) and the
+<a class="reference internal" href="../../../../../applications/system/i2c/index.html"><span class="doc">I2C tool</span></a>
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSTEM_I2CTOOL</span></code>) at 100 kHz by default. For example, to scan
+the Qwiic bus and read register 0xd0 of a device at address 0x77:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">nsh&gt; i2c dev -b 1 03 77</span>
+<span class="go">nsh&gt; i2c get -b 1 -a 77 -r d0</span>
+</pre></div>
+</div>
 </section>
 <section id="pwm">
 <h3>pwm<a class="headerlink" href="#pwm" title="Permalink to this heading"></a></h3>
