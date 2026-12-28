@@ -151,6 +151,7 @@
 <li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">mcuboot</span></code> MCUboot</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#description">Description</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#creating-mcuboot-compatible-application-firmware-images">Creating MCUboot-compatible application firmware images</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#the-mcuboot-command">The <code class="docutils literal notranslate"><span class="pre">mcuboot</span></code> command</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#using-mcuboot-on-nuttx-as-a-secure-boot-solution">Using MCUboot on NuttX as a secure boot solution</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#assumptions">Assumptions</a><ul>
 <li class="toctree-l5"><a class="reference internal" href="#ioctl-mtd-commands">IOCTL MTD commands</a></li>
@@ -237,7 +238,11 @@ firmware image SECONDARY slot;</p></li>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_MCUBOOT_WATCHDOG</span></code>: If <code class="docutils literal notranslate"><span class="pre">CONFIG_WATCHDOG</span></code> is enabled, MCUboot shall
 reset the watchdog timer indicated by <code class="docutils literal notranslate"><span class="pre">CONFIG_MCUBOOT_WATCHDOG_DEVPATH</span></code> to
-the current timeout value, preventing any imminent watchdog timeouts.</p></li>
+the current timeout value, preventing any imminent watchdog timeouts.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_MCUBOOT_WATCHDOG_TIMEOUT</span></code> (default 10000 ms) is the timeout that
+MCUboot sets before it starts the watchdog. MCUboot feeds the watchdog while
+it copies and erases the images, and the application that MCUboot starts
+must keep feeding it: once started, the watchdog cannot be stopped.</p></li>
 </ul>
 <p>The porting layer of MCUboot library consists of the following interfaces:</p>
 <ul class="simple">
@@ -249,10 +254,17 @@ the application firmware image slots in the device storage.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;sysflash/sysflash.h&gt;</span></code>, for configuration of the system’s flash area organization.</p></li>
 </ul>
 <p>The NuttX port of MCUboot is implemented at application-level and requires minimal
-knowledge about characteristics of the underlying storage device. This is achieved
-by means of the <code class="docutils literal notranslate"><span class="pre">BCH</span></code> and <code class="docutils literal notranslate"><span class="pre">FTL</span></code> subsystems, which enable MCUboot to manage MTD
-partitions via character device drivers using standard POSIX filesystem operations
-(e.g. <code class="docutils literal notranslate"><span class="pre">open()</span></code> / <code class="docutils literal notranslate"><span class="pre">close()</span></code> / <code class="docutils literal notranslate"><span class="pre">read()</span></code> / <code class="docutils literal notranslate"><span class="pre">write()</span></code>).</p>
+knowledge about characteristics of the underlying storage device. Each slot is an
+MTD partition (for example from <code class="docutils literal notranslate"><span class="pre">mtd_partition()</span></code>) registered as a character device
+with <code class="docutils literal notranslate"><span class="pre">register_mtddriver()</span></code>, and MCUboot manages it with standard POSIX file
+operations (e.g. <code class="docutils literal notranslate"><span class="pre">open()</span></code> / <code class="docutils literal notranslate"><span class="pre">close()</span></code> / <code class="docutils literal notranslate"><span class="pre">read()</span></code> / <code class="docutils literal notranslate"><span class="pre">write()</span></code> / <code class="docutils literal notranslate"><span class="pre">ioctl()</span></code>).</p>
+<p>MCUboot expects raw flash semantics: a write programs the flash without erasing it
+first, and only <code class="docutils literal notranslate"><span class="pre">flash_area_erase()</span></code> erases. So the slots are opened with
+<code class="docutils literal notranslate"><span class="pre">O_DIRECT</span> <span class="pre">|</span> <span class="pre">O_SYNC</span></code>, which makes the <code class="docutils literal notranslate"><span class="pre">FTL</span></code> layer program the MTD directly
+instead of doing a read-modify-erase-write of the whole erase block.
+<code class="docutils literal notranslate"><span class="pre">flash_area_erase()</span></code> writes back a partly written block (<code class="docutils literal notranslate"><span class="pre">BIOC_FLUSH</span></code>), erases
+whole erase blocks with <code class="docutils literal notranslate"><span class="pre">MTDIOC_ERASESECTORS</span></code> and drops the cached data with
+<code class="docutils literal notranslate"><span class="pre">BIOC_DISCARD</span></code>.</p>
 </section>
 <section id="creating-mcuboot-compatible-application-firmware-images">
 <h2>Creating MCUboot-compatible application firmware images<a class="headerlink" href="#creating-mcuboot-compatible-application-firmware-images" title="Permalink to this heading"></a></h2>
@@ -269,6 +281,50 @@ the firmware update process for the next boot after a system reset. There is als
 <code class="docutils literal notranslate"><span class="pre">CONFIG_EXAMPLES_MCUBOOT_SLOT_CONFIRM</span></code>, which is a fairly simple example that just
 calls an MCUboot API for confirming the executing application firmware image as stable.</p>
 <p>For more information about all MCUboot examples, see <code class="docutils literal notranslate"><span class="pre">examples/mcuboot</span></code> directory.</p>
+</section>
+<section id="the-mcuboot-command">
+<h2>The <code class="docutils literal notranslate"><span class="pre">mcuboot</span></code> command<a class="headerlink" href="#the-mcuboot-command" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_MCUBOOT_COMMAND</span></code> adds an NSH command that shows and changes the MCUboot
+state of the running application, like the <code class="docutils literal notranslate"><span class="pre">mcuboot</span></code> shell command of Zephyr. It
+handles every image that the NuttX port of MCUboot is built for
+(<code class="docutils literal notranslate"><span class="pre">MCUBOOT_IMAGE_NUMBER</span></code>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mcuboot</span></code>: for each image, the swap type and, for each slot, the image version
+and size and the trailer state.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mcuboot</span> <span class="pre">confirm</span></code>: confirm the running images.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mcuboot</span> <span class="pre">request_upgrade</span> <span class="pre">[permanent]</span> <span class="pre">[image]</span></code>: boot the secondary slot next, as
+a test or for good, of one image or of every image that has one.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mcuboot</span> <span class="pre">erase</span> <span class="pre">&lt;area_id&gt;</span></code>: erase a slot that is not a primary one.</p></li>
+</ul>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_MCUBOOT_COMMAND_SMP</span></code>, <code class="docutils literal notranslate"><span class="pre">mcuboot</span> <span class="pre">smp</span></code> is an SMP (MCUmgr) server on
+the console for the image management of MCUmgr clients (<code class="docutils literal notranslate"><span class="pre">mcumgr</span></code>, <code class="docutils literal notranslate"><span class="pre">smpmgr</span></code>,
+<code class="docutils literal notranslate"><span class="pre">smpclient</span></code>). The command takes the console, as <code class="docutils literal notranslate"><span class="pre">rz</span></code> and <code class="docutils literal notranslate"><span class="pre">sz</span></code> do: the client
+types <code class="docutils literal notranslate"><span class="pre">mcuboot</span> <span class="pre">smp</span></code> at the NSH prompt and then sends its requests in the SMP
+console framing (base64 lines that start with <code class="docutils literal notranslate"><span class="pre">0x06</span> <span class="pre">0x09</span></code> or <code class="docutils literal notranslate"><span class="pre">0x04</span> <span class="pre">0x14</span></code>). NSH
+gets the console back on Ctrl-C, when the console closes, or when no input arrives
+for <code class="docutils literal notranslate"><span class="pre">CONFIG_MCUBOOT_COMMAND_SMP_IDLE</span></code> seconds.</p>
+<p>The server answers the OS echo, reset and MCUmgr parameters requests and the image
+state (list, test, confirm), upload and erase requests. An upload goes straight to
+the secondary slot of the image that the request names, so the image needs no copy
+in a file system. The first chunk must start with an MCUboot image header, and at
+the end the SHA-256 of the whole file must match the one that the client sent;
+MCUboot checks the signature at the next boot. The erase slots are numbered as in
+Zephyr: <code class="docutils literal notranslate"><span class="pre">2n</span> <span class="pre">+</span> <span class="pre">1</span></code> is the secondary slot of image <code class="docutils literal notranslate"><span class="pre">n</span></code>.</p>
+<p>The chunks of an upload may have any length: the server writes the slot in whole
+write units (<code class="docutils literal notranslate"><span class="pre">flash_area_align()</span></code>), so the upload also works on a flash with ECC,
+whose write unit can be programmed only once after an erase. A confirm request
+without a hash, or with the null hash that <code class="docutils literal notranslate"><span class="pre">mcumgr</span> <span class="pre">image</span> <span class="pre">confirm</span></code> sends, confirms
+the running image.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CONFIG_MCUBOOT_COMMAND_SMP_BUFSIZE</span></code> is the largest request and the <code class="docutils literal notranslate"><span class="pre">buf_size</span></code>
+of the MCUmgr parameters. A client that sends larger frames without asking for the
+parameters gets no answer, as with Zephyr. For example, with the <code class="docutils literal notranslate"><span class="pre">mcumgr</span></code> client
+of the Zephyr project, after <code class="docutils literal notranslate"><span class="pre">mcuboot</span> <span class="pre">smp</span></code> was typed and the terminal closed:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>$ mcumgr --conntype serial --connstring dev=/dev/ttyACM0,baud=115200 image upload app.signed.bin
+$ mcumgr --conntype serial --connstring dev=/dev/ttyACM0,baud=115200 image list
+$ mcumgr --conntype serial --connstring dev=/dev/ttyACM0,baud=115200 image test &lt;hash&gt;
+$ mcumgr --conntype serial --connstring dev=/dev/ttyACM0,baud=115200 reset
+</pre></div>
+</div>
 </section>
 <section id="using-mcuboot-on-nuttx-as-a-secure-boot-solution">
 <h2>Using MCUboot on NuttX as a secure boot solution<a class="headerlink" href="#using-mcuboot-on-nuttx-as-a-secure-boot-solution" title="Permalink to this heading"></a></h2>
@@ -293,9 +349,13 @@ driver for a given image partition handles the following <code class="docutils l
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">MTDIOC_GEOMETRY</span></code>, for retrieving information about the geometry of the MTD,
 required for the configuration of the size of each flash area.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BIOC_PARTINFO</span></code>, for the size of the partition.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">MTDIOC_ERASESTATE</span></code>, for retrieving the byte value of an erased cell of the MTD,
 required for the implementation of <code class="docutils literal notranslate"><span class="pre">flash_area_erased_val()</span></code> interface.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">MTDIOC_ERASESECTORS</span></code>, for <code class="docutils literal notranslate"><span class="pre">flash_area_erase()</span></code>.</p></li>
 </ul>
+<p><code class="docutils literal notranslate"><span class="pre">mtd_partition()</span></code> handles <code class="docutils literal notranslate"><span class="pre">MTDIOC_GEOMETRY</span></code>, <code class="docutils literal notranslate"><span class="pre">BIOC_PARTINFO</span></code> and
+<code class="docutils literal notranslate"><span class="pre">MTDIOC_ERASESECTORS</span></code>, and passes the other commands to the parent MTD driver.</p>
 </section>
 <section id="write-access-alignment">
 <h3>Write access alignment<a class="headerlink" href="#write-access-alignment" title="Permalink to this heading"></a></h3>
