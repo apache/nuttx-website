@@ -181,6 +181,7 @@
 <li class="toctree-l4"><a class="reference internal" href="delay_act_and_tcp_perf.html">Delayed ACK and TCP Performance</a></li>
 <li class="toctree-l4"><a class="reference internal" href="tcp_state_machine.html">NuttX TCP State Machine Notes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="console.html">Console over NETDEV</a></li>
+<li class="toctree-l4"><a class="reference internal" href="gdbstub.html">GDBSTUB over NETDEV</a></li>
 <li class="toctree-l4"><a class="reference internal" href="newreno.html">Congestion Control NewReno</a></li>
 </ul>
 </li>
@@ -404,6 +405,15 @@ round trip.</p></li>
 <span class="w">    </span><span class="n">dev</span><span class="o">-&gt;</span><span class="n">rxtype</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="n">NETDEV_RX_WORK</span><span class="p">;</span>
 <span class="w">    </span><span class="n">dev</span><span class="o">-&gt;</span><span class="n">priority</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="n">HPWORK</span><span class="p">;</span>
 
+<span class="w">    </span><span class="cm">/* Room the stack has to keep in front of the L2 header for the driver</span>
+<span class="cm">     * header below.  Only needed by a driver that has one, and it has to</span>
+<span class="cm">     * be set before registering, because the headroom of a buffer is</span>
+<span class="cm">     * decided when the buffer is allocated.</span>
+<span class="cm">     */</span>
+
+<span class="w">    </span><span class="n">dev</span><span class="o">-&gt;</span><span class="n">netdev</span><span class="p">.</span><span class="n">d_llguardsize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MAX</span><span class="p">(</span><span class="k">sizeof</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="o">&lt;</span><span class="n">chip</span><span class="o">&gt;</span><span class="n">_txhead_s</span><span class="p">),</span>
+<span class="w">                                    </span><span class="k">sizeof</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="o">&lt;</span><span class="n">chip</span><span class="o">&gt;</span><span class="n">_rxhead_s</span><span class="p">));</span>
+
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">netdev_lower_register</span><span class="p">(</span><span class="n">dev</span><span class="p">,</span><span class="w"> </span><span class="n">NET_LL_ETHERNET</span><span class="p">);</span>
 <span class="p">}</span>
 
@@ -426,9 +436,11 @@ round trip.</p></li>
 <span class="w">      </span><span class="n">FAR</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="o">*</span><span class="n">devbuf</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">databuf</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="o">&lt;</span><span class="n">chip</span><span class="o">&gt;</span><span class="n">_txhead_s</span><span class="p">);</span>
 
 <span class="w">      </span><span class="cm">/* Do Transmit.  Note: `databuf` points to the L2 data, and there is</span>
-<span class="cm">       * a reserved memory with size of `CONFIG_NET_LL_GUARDSIZE` before</span>
-<span class="cm">       * databuf to be used for driver header, drivers can just fill data</span>
-<span class="cm">       * there (`devbuf`) and start the transmission.</span>
+<span class="cm">       * a reserved memory with size of `d_llguardsize` before databuf to</span>
+<span class="cm">       * be used for driver header, drivers can just fill data there</span>
+<span class="cm">       * (`devbuf`) and start the transmission.  A driver that needs such</span>
+<span class="cm">       * a header must announce its size by assigning `d_llguardsize`,</span>
+<span class="cm">       * see `&lt;chip&gt;_netdev_init()` above.</span>
 <span class="cm">       */</span>
 
 <span class="w">      </span><span class="p">...</span>

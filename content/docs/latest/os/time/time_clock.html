@@ -154,6 +154,7 @@
 <li class="toctree-l5"><a class="reference internal" href="#basic-system-timer">Basic System Timer</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#hardware">Hardware</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#system-tick-and-time">System Tick and Time</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#slew-of-clock-realtime-adjtime">Slew of CLOCK_REALTIME (adjtime)</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#tickless-os">Tickless OS</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#watchdog-timer-interfaces">Watchdog Timer Interfaces</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#high-resolution-timer-interfaces">High-resolution Timer Interfaces</a></li>
@@ -383,6 +384,43 @@ keeps counting at rate of a system timer, which however, is
 disabled in power-down mode. By comparing this time and RTC
 (actual time) one may determine the actual system active time. To
 retrieve that variable use:</p>
+</section>
+<section id="slew-of-clock-realtime-adjtime">
+<h2>Slew of CLOCK_REALTIME (adjtime)<a class="headerlink" href="#slew-of-clock-realtime-adjtime" title="Permalink to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_CLOCK_ADJTIME</span></code>, <code class="docutils literal notranslate"><span class="pre">adjtime()</span></code> and <code class="docutils literal notranslate"><span class="pre">clock_adjtime()</span></code>
+correct <code class="docutils literal notranslate"><span class="pre">CLOCK_REALTIME</span></code> without a step.  An architecture or an RTC
+can do it in hardware (<code class="docutils literal notranslate"><span class="pre">up_adjtime()</span></code>, <code class="docutils literal notranslate"><span class="pre">up_rtc_adjtime()</span></code>), and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_CLOCK_TIMEKEEPING</span></code> has its own <code class="docutils literal notranslate"><span class="pre">adjtime()</span></code>.  Without them,
+the kernel slews <code class="docutils literal notranslate"><span class="pre">CLOCK_REALTIME</span></code> in software, as Linux does:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">adjtime(delta,</span> <span class="pre">olddelta)</span></code>: <code class="docutils literal notranslate"><span class="pre">CLOCK_REALTIME</span></code> runs faster (a
+positive delta) or slower by <code class="docutils literal notranslate"><span class="pre">CONFIG_CLOCK_ADJTIME_SLEWLIMIT_PPM</span></code>
+(default 500, as Linux) until it has moved by delta.  A new delta
+replaces the rest of the earlier one, and <code class="docutils literal notranslate"><span class="pre">olddelta</span></code> gives that
+rest.  A <code class="docutils literal notranslate"><span class="pre">NULL</span></code> delta only reads it.  <code class="docutils literal notranslate"><span class="pre">CLOCK_REALTIME</span></code> stays
+monotonic during the slew.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">clock_settime()</span></code> of <code class="docutils literal notranslate"><span class="pre">CLOCK_REALTIME</span></code> ends the slew.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">clock_adjtime(CLOCK_REALTIME,</span> <span class="pre">&amp;tx)</span></code> is the <code class="docutils literal notranslate"><span class="pre">adjtimex()</span></code> of Linux:
+<code class="docutils literal notranslate"><span class="pre">ADJ_OFFSET_SINGLESHOT</span></code> and <code class="docutils literal notranslate"><span class="pre">ADJ_OFFSET_SS_READ</span></code> (the
+<code class="docutils literal notranslate"><span class="pre">adjtime()</span></code> above, offset in microseconds), <code class="docutils literal notranslate"><span class="pre">ADJ_FREQUENCY</span></code> (a
+lasting rate offset in units of 2^-16 ppm, limited to +-500 ppm),
+<code class="docutils literal notranslate"><span class="pre">ADJ_SETOFFSET</span></code> (a step, as <code class="docutils literal notranslate"><span class="pre">clock_settime()</span></code>), <code class="docutils literal notranslate"><span class="pre">ADJ_STATUS</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ADJ_MAXERROR</span></code>, <code class="docutils literal notranslate"><span class="pre">ADJ_ESTERROR</span></code> and <code class="docutils literal notranslate"><span class="pre">ADJ_TIMECONST</span></code> (kept and
+given back), <code class="docutils literal notranslate"><span class="pre">ADJ_MICRO</span></code> and <code class="docutils literal notranslate"><span class="pre">ADJ_NANO</span></code>.  It returns <code class="docutils literal notranslate"><span class="pre">TIME_OK</span></code>,
+or <code class="docutils literal notranslate"><span class="pre">TIME_ERROR</span></code> while <code class="docutils literal notranslate"><span class="pre">STA_UNSYNC</span></code> is set (as after a set of the
+clock).  The phase-locked loop (<code class="docutils literal notranslate"><span class="pre">ADJ_OFFSET</span></code> alone), <code class="docutils literal notranslate"><span class="pre">ADJ_TICK</span></code>
+and <code class="docutils literal notranslate"><span class="pre">ADJ_TAI</span></code> give <code class="docutils literal notranslate"><span class="pre">EOPNOTSUPP</span></code>.</p></li>
+</ul>
+<p>The kernel keeps <code class="docutils literal notranslate"><span class="pre">CLOCK_REALTIME</span></code> as the base time plus the system time
+plus a slew that grows linearly from the last change (<code class="docutils literal notranslate"><span class="pre">struct</span>
+<span class="pre">clock_slew_s</span></code>, <code class="docutils literal notranslate"><span class="pre">clock_slew_ns()</span></code> of <code class="docutils literal notranslate"><span class="pre">include/nuttx/clock.h</span></code>).
+Limits: <code class="docutils literal notranslate"><span class="pre">CLOCK_MONOTONIC</span></code>, <code class="docutils literal notranslate"><span class="pre">CLOCK_BOOTTIME</span></code> and the timers are not
+slewed (Linux slews <code class="docutils literal notranslate"><span class="pre">CLOCK_MONOTONIC</span></code> too).  An absolute
+<code class="docutils literal notranslate"><span class="pre">CLOCK_REALTIME</span></code> wait (<code class="docutils literal notranslate"><span class="pre">clock_nanosleep()</span></code> with <code class="docutils literal notranslate"><span class="pre">TIMER_ABSTIME</span></code>, a
+timer, <code class="docutils literal notranslate"><span class="pre">sem_timedwait()</span></code>) is converted with the slew at the time of the
+call, so a slew that runs during the wait moves its end by at most the
+rate times the wait (0.5 ms per second at 500 ppm).  There is no check of
+privileges, as for <code class="docutils literal notranslate"><span class="pre">clock_settime()</span></code>.</p>
 </section>
 <section id="tickless-os">
 <h2>Tickless OS<a class="headerlink" href="#tickless-os" title="Permalink to this heading"></a></h2>
@@ -831,7 +869,7 @@ provides the following comparable interface:</p>
 
 <dl class="c function">
 <dt class="sig sig-object c" id="c.wd_gettime">
-<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">wd_gettime</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">wdog_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">wdog</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.wd_gettime" title="Permalink to this definition"></a><br /></dt>
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">wd_gettime</span></span></span><span class="sig-paren">(</span><span class="pre">FAR</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="n"><span class="pre">wdog_s</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">wdog</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.wd_gettime" title="Permalink to this definition"></a><br /></dt>
 <dd><p>Returns the time remaining before
 the specified watchdog expires.</p>
 <dl class="field-list simple">

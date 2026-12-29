@@ -596,6 +596,26 @@ set options at the socket level, specify the level argument as
 SOL_SOCKET.</p>
 <p>See <code class="docutils literal notranslate"><span class="pre">sys/socket.h</span></code> for a complete list of values for the <code class="docutils literal notranslate"><span class="pre">option</span></code>
 argument.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SO_BINDTODEVICE</span></code> (<code class="docutils literal notranslate"><span class="pre">CONFIG_NET_BINDTODEVICE</span></code>) binds the socket to one
+network device. The value is the name of the device. An empty name
+removes the binding.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">connect()</span></code> of a TCP socket uses the device, also if the route to the
+peer is on another one. The connection gets the address of the device,
+if the socket has none from <code class="docutils literal notranslate"><span class="pre">bind()</span></code>. <code class="docutils literal notranslate"><span class="pre">connect()</span></code> fails with
+<code class="docutils literal notranslate"><span class="pre">ENODEV</span></code> if the device is gone, and with <code class="docutils literal notranslate"><span class="pre">ENETUNREACH</span></code> if it is down
+or has no address. A later change of the option does not move the
+connection.</p></li>
+<li><p>A listening TCP socket only gets the connections that arrive on the
+device. It goes before a listening socket that is not bound to a device.
+A change of the option is valid from the next connection.</p></li>
+<li><p>TCP sockets that are bound to different devices can listen on the same
+port, if the option is set before <code class="docutils literal notranslate"><span class="pre">bind()</span></code>.</p></li>
+<li><p>A UDP socket only gets the datagrams that arrive on the device. It sends
+on the device, if it has no address from <code class="docutils literal notranslate"><span class="pre">bind()</span></code>.</p></li>
+</ul>
+<p>A connection to an address of the own host arrives on the device that has
+this address, and not on the loopback device, as on Linux.</p>
 <p><strong>Input Parameters:</strong></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sockfd</span></code>: Socket descriptor of socket</p></li>
@@ -829,7 +849,9 @@ DNS server list changes (servers added or removed), registered callbacks will be
 <dl class="c function">
 <dt class="sig sig-object c" id="c.dns_set_queryfamily">
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">dns_set_queryfamily</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">sa_family_t</span></span><span class="w"> </span><span class="n"><span class="pre">family</span></span><span class="sig-paren">)</span><span class="p"><span class="pre">;</span></span><a class="headerlink" href="#c.dns_set_queryfamily" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Configure the address family to be used for queries.</p>
+<dd><p>Configure the address family to be used for queries. <code class="docutils literal notranslate"><span class="pre">getaddrinfo()</span></code>
+and <code class="docutils literal notranslate"><span class="pre">gethostbyname2()</span></code> query only the address family that the caller
+asks for, and only if this setting allows it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -860,12 +882,12 @@ answer message. <code class="docutils literal notranslate"><span class="pre">arp
 parse the answer. <code class="docutils literal notranslate"><span class="pre">res_mkquery()</span></code> is always available with
 <code class="docutils literal notranslate"><span class="pre">CONFIG_LIBC_NETDB</span></code>. <code class="docutils literal notranslate"><span class="pre">res_init()</span></code>, <code class="docutils literal notranslate"><span class="pre">res_send()</span></code>, <code class="docutils literal notranslate"><span class="pre">res_query()</span></code> and
 <code class="docutils literal notranslate"><span class="pre">res_search()</span></code> need <code class="docutils literal notranslate"><span class="pre">CONFIG_NETDB_DNSCLIENT</span></code>; the last three use the same
-name servers, timeouts and retries as the DNS client. <code class="docutils literal notranslate"><span class="pre">dn_comp()</span></code>,
+name servers as the DNS client. <code class="docutils literal notranslate"><span class="pre">dn_comp()</span></code>,
 <code class="docutils literal notranslate"><span class="pre">dn_expand()</span></code> and <code class="docutils literal notranslate"><span class="pre">dn_skipname()</span></code> are always available with
 <code class="docutils literal notranslate"><span class="pre">CONFIG_LIBC_NETDB</span></code>. <code class="docutils literal notranslate"><span class="pre">&lt;resolv.h&gt;</span></code> also has the resolver state of BIND:
 <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">__res_state</span></code>, <code class="docutils literal notranslate"><span class="pre">res_state</span></code>, <code class="docutils literal notranslate"><span class="pre">_res</span></code> and the <code class="docutils literal notranslate"><span class="pre">RES_*</span></code> options.
 <code class="docutils literal notranslate"><span class="pre">_res</span></code> needs <code class="docutils literal notranslate"><span class="pre">CONFIG_NETDB_DNSCLIENT</span></code>. Each task group has its own state.
-The DNS client does not use the resolver state.</p>
+Only <a class="reference internal" href="#c.res_send" title="res_send"><code class="xref c c-func docutils literal notranslate"><span class="pre">res_send()</span></code></a> uses the resolver state: <code class="docutils literal notranslate"><span class="pre">retrans</span></code> and <code class="docutils literal notranslate"><span class="pre">retry</span></code>.</p>
 <blockquote>
 <div><ul class="simple">
 <li><p><a class="reference internal" href="#c.res_init" title="res_init"><code class="xref c c-func docutils literal notranslate"><span class="pre">res_init()</span></code></a></p></li>
@@ -912,6 +934,12 @@ opcode <code class="docutils literal notranslate"><span class="pre">op</span></c
 first valid answer into <code class="docutils literal notranslate"><span class="pre">answer</span></code>. A server that answers <code class="docutils literal notranslate"><span class="pre">SERVFAIL</span></code> or
 <code class="docutils literal notranslate"><span class="pre">REFUSED</span></code> is skipped. There is no TCP fallback: a truncated answer is
 returned with the <code class="docutils literal notranslate"><span class="pre">TC</span></code> bit set.</p>
+<p>After <a class="reference internal" href="#c.res_init" title="res_init"><code class="xref c c-func docutils literal notranslate"><span class="pre">res_init()</span></code></a>, each name server gets <code class="docutils literal notranslate"><span class="pre">_res.retry</span></code> tries, and
+each try waits <code class="docutils literal notranslate"><span class="pre">_res.retrans</span></code> seconds for the answer. Without
+<a class="reference internal" href="#c.res_init" title="res_init"><code class="xref c c-func docutils literal notranslate"><span class="pre">res_init()</span></code></a>, each name server gets
+<code class="docutils literal notranslate"><span class="pre">CONFIG_NETDB_DNSCLIENT_RETRIES</span></code> tries; the first try waits
+<code class="docutils literal notranslate"><span class="pre">CONFIG_NETDB_DNSCLIENT_RECV_TIMEOUT</span></code> seconds, and the wait doubles with
+each try, up to <code class="docutils literal notranslate"><span class="pre">CONFIG_NETDB_DNSCLIENT_MAX_TIMEOUT</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The size of the answer on success; -1 on error.</p>

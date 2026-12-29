@@ -392,6 +392,27 @@ the following paragraphs.
   See ``sys/socket.h`` for a complete list of values for the ``option``
   argument.
 
+  ``SO_BINDTODEVICE`` (``CONFIG_NET_BINDTODEVICE``) binds the socket to one
+  network device. The value is the name of the device. An empty name
+  removes the binding.
+
+  -  ``connect()`` of a TCP socket uses the device, also if the route to the
+     peer is on another one. The connection gets the address of the device,
+     if the socket has none from ``bind()``. ``connect()`` fails with
+     ``ENODEV`` if the device is gone, and with ``ENETUNREACH`` if it is down
+     or has no address. A later change of the option does not move the
+     connection.
+  -  A listening TCP socket only gets the connections that arrive on the
+     device. It goes before a listening socket that is not bound to a device.
+     A change of the option is valid from the next connection.
+  -  TCP sockets that are bound to different devices can listen on the same
+     port, if the option is set before ``bind()``.
+  -  A UDP socket only gets the datagrams that arrive on the device. It sends
+     on the device, if it has no address from ``bind()``.
+
+  A connection to an address of the own host arrives on the device that has
+  this address, and not on the loopback device, as on Linux.
+
   **Input Parameters:**
 
   -  ``sockfd``: Socket descriptor of socket
@@ -553,7 +574,9 @@ applications to add, remove, and query DNS nameservers.
 
 .. c:function:: int dns_set_queryfamily(sa_family_t family);
 
-  Configure the address family to be used for queries.
+  Configure the address family to be used for queries. ``getaddrinfo()``
+  and ``gethostbyname2()`` query only the address family that the caller
+  asks for, and only if this setting allows it.
 
   :param family: Address family, can be:
 
@@ -574,12 +597,12 @@ answer message. ``arpa/nameser.h`` gives the constants and the macros that
 parse the answer. ``res_mkquery()`` is always available with
 ``CONFIG_LIBC_NETDB``. ``res_init()``, ``res_send()``, ``res_query()`` and
 ``res_search()`` need ``CONFIG_NETDB_DNSCLIENT``; the last three use the same
-name servers, timeouts and retries as the DNS client. ``dn_comp()``,
+name servers as the DNS client. ``dn_comp()``,
 ``dn_expand()`` and ``dn_skipname()`` are always available with
 ``CONFIG_LIBC_NETDB``. ``<resolv.h>`` also has the resolver state of BIND:
 ``struct __res_state``, ``res_state``, ``_res`` and the ``RES_*`` options.
 ``_res`` needs ``CONFIG_NETDB_DNSCLIENT``. Each task group has its own state.
-The DNS client does not use the resolver state.
+Only :c:func:`res_send` uses the resolver state: ``retrans`` and ``retry``.
 
   - :c:func:`res_init`
   - :c:func:`res_mkquery`
@@ -613,6 +636,13 @@ The DNS client does not use the resolver state.
   first valid answer into ``answer``. A server that answers ``SERVFAIL`` or
   ``REFUSED`` is skipped. There is no TCP fallback: a truncated answer is
   returned with the ``TC`` bit set.
+
+  After :c:func:`res_init`, each name server gets ``_res.retry`` tries, and
+  each try waits ``_res.retrans`` seconds for the answer. Without
+  :c:func:`res_init`, each name server gets
+  ``CONFIG_NETDB_DNSCLIENT_RETRIES`` tries; the first try waits
+  ``CONFIG_NETDB_DNSCLIENT_RECV_TIMEOUT`` seconds, and the wait doubles with
+  each try, up to ``CONFIG_NETDB_DNSCLIENT_MAX_TIMEOUT``.
 
   :return: The size of the answer on success; -1 on error.
 

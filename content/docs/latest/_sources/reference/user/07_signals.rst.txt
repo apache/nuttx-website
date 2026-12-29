@@ -64,6 +64,10 @@ SIGPROF     Abnormal Termination   CONFIG_SIG_SIGPROF_ACTION
 SIGPOLL     Abnormal Termination   CONFIG_SIG_SIGPOLL_ACTION
 ==========  ====================   =========================
 
+A signal that comes while a signal handler of the thread runs waits until
+the handler returns.  Only the default action of ``SIGKILL`` does not wait:
+it ends the process also when the handler never returns.
+
 Job Control Signals
 -------------------
 
@@ -103,6 +107,13 @@ Signal      Action                 Additional Configuration
 ==========  ====================   =========================
 SIGURG      Ignore Signal          CONFIG_SIG_SIGURG_ACTION
 ==========  ====================   =========================
+
+A signal at a default action that ignores it (``SIGURG``, ``SIGCHLD``,
+and ``SIGCONT`` after it continued the process) is discarded when it is
+not blocked, as with ``SIG_IGN``: it does not end a sleep or a wait.  A
+blocked signal stays pending, and ``sigwaitinfo()`` can take it.
+``sigaction()`` with ``SIG_DFL`` discards a pending signal whose default
+action is to ignore it.
 
 Tasks may also suspend themselves and wait until a signal is received.
 
