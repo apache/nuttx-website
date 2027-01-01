@@ -193,6 +193,19 @@ move to the matching family directory::
     arch/arm/src/stm32        ->  stm32f1, stm32f2, stm32f3, stm32f4, stm32g4, stm32l1
     boards/arm/stm32          ->  boards/arm/stm32{f1,f2,f3,f4,g4,l1}
 
+LPTIM PWM clock from ``board.h``
+--------------------------------
+
+LPTIM PWM is available on every family with the common PWM driver and uses
+the LPTIM kernel clock ``STM32_LPTIMn_CLKIN`` from ``board.h``.  The
+``CONFIG_STM32_LPTIMn_CLK_*`` options are removed.  On STM32L4 the kernel
+clock source is selected in ``board.h``::
+
+    CONFIG_STM32_LPTIMn_CLK_APB1  ->  (CCIPR reset value, PCLK1)
+    CONFIG_STM32_LPTIMn_CLK_LSI   ->  STM32_RCC_CCIPR_LPTIMnSEL RCC_CCIPR_LPTIMnSEL_LSI
+    CONFIG_STM32_LPTIMn_CLK_LSE   ->  STM32_RCC_CCIPR_LPTIMnSEL RCC_CCIPR_LPTIMnSEL_LSE
+    CONFIG_STM32_LPTIMn_CLK_HSI   ->  STM32_RCC_CCIPR_LPTIMnSEL RCC_CCIPR_LPTIMnSEL_HSI
+
 Timer (TIM) IP cores
 ====================
 
@@ -291,6 +304,7 @@ FLASH         G0/C0         arch/arm/src/common/stm32/stm32_flash_m0_g0c0.c
 GPIO          v1            arch/arm/src/common/stm32/stm32_gpio_m0_v1.c     
 I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m0_v1.c      
 IWDG          v2            arch/arm/src/common/stm32/stm32_iwdg.c
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm_m0_v1.c
 PWR           G0            arch/arm/src/common/stm32/stm32_pwr_m0_g0.c      
 RCC           to be done    arch/arm/src/stm32c0/stm32_rcc.c                 
 RTC           RTCC M0       not supported                                    
@@ -328,6 +342,7 @@ IWDG          v3            arch/arm/src/common/stm32/stm32_iwdg.c
 LPDMA         GPDMA         arch/arm/src/common/stm32/stm32_dma_gpdma.c
 LPTIM         v2            arch/arm/src/common/stm32/stm32_lptim.c
 LPUART        M33M55 v3     arch/arm/src/common/stm32/stm32_serial_m33m55_v3.c
+PWM           v3            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           to be done    not supported
 RAMCFG        to be done    not supported
 RCC           C5            arch/arm/src/stm32c5/stm32c5xx_rcc.c
@@ -359,6 +374,7 @@ GPIO          v1            arch/arm/src/common/stm32/stm32_gpio_m0_v1.c
 HDMI-CEC      to be done    not supported                                    
 I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m0_v1.c      
 IWDG          v1            arch/arm/src/common/stm32/stm32_iwdg.c
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm_m0_v1.c
 PWR           v1            arch/arm/src/common/stm32/stm32_pwr_m0_v1.c      
 RCC           to be done    arch/arm/src/stm32f0/stm32_rcc.c                 
 RTC           RTCC M0       not supported                                    
@@ -389,6 +405,7 @@ FSMC          v1             arch/arm/src/common/stm32/stm32_fsmc_m3m4_v1.c
 GPIO          v1             arch/arm/src/common/stm32/stm32_gpio_m3m4_v1v2.c       
 I2C           v1             arch/arm/src/common/stm32/stm32_i2c_m3m4_v1.c          
 IWDG          v1             arch/arm/src/common/stm32/stm32_iwdg.c
+PWM           v1             arch/arm/src/common/stm32/stm32_pwm.c
 PWR           v1             arch/arm/src/common/stm32/stm32_pwr_m3m4_v1.c          
 RCC           to be done     arch/arm/src/stm32f1/stm32_rcc.c                       
 RTC           counter        arch/arm/src/common/stm32/stm32_rtc_m3m4_v1_lowerhalf.c
@@ -419,6 +436,7 @@ GPIO          v1            arch/arm/src/common/stm32/stm32_gpio_m3m4_v1v2.c
 HASH          to be done    not supported                                          
 I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m3m4_v1.c          
 IWDG          v1            arch/arm/src/common/stm32/stm32_iwdg.c
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm.c
 RCC           to be done    arch/arm/src/stm32f2/stm32_rcc.c                       
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_v1.c          
 RTC           RTCC v1       arch/arm/src/common/stm32/stm32_rtc_m3m4_v1_lowerhalf.c
@@ -449,6 +467,7 @@ HRTIM         v1              arch/arm/src/common/stm32/stm32_hrtim_m3m4_v1.c
 I2C           v2              arch/arm/src/common/stm32/stm32_i2c_v2.c
 IWDG          v1              arch/arm/src/common/stm32/stm32_iwdg.c
 OPAMP         v1              arch/arm/src/common/stm32/stm32_opamp_m3m4_v1.c        
+PWM           v1 or v2        arch/arm/src/common/stm32/stm32_pwm.c
 RCC           to be done      arch/arm/src/stm32f3/stm32_rcc.c                       
 RTC           RTCC v1         arch/arm/src/common/stm32/stm32_rtc_m3m4_v1_lowerhalf.c
 SDADC         v1              arch/arm/src/common/stm32/stm32_sdadc_m3m4_v1.c        
@@ -482,6 +501,7 @@ I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m3m4_v1.c
 IWDG          v1            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v1            arch/arm/src/common/stm32/stm32_lptim.c
 LTDC          v1            arch/arm/src/common/stm32/stm32_ltdc_v1v2.c           
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm.c
 QUADSPI       to be done    not supported                                         
 RCC           to be done    arch/arm/src/stm32f4/stm32_rcc.c                      
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_v1.c         
@@ -516,6 +536,7 @@ I2C           v2            arch/arm/src/common/stm32/stm32_i2c_v2.c
 IWDG          v2            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v1            arch/arm/src/common/stm32/stm32_lptim.c
 OPAMP         v1            arch/arm/src/common/stm32/stm32_opamp_m3m4_v1.c        
+PWM           v3            arch/arm/src/common/stm32/stm32_pwm.c
 RCC           to be done    arch/arm/src/stm32g4/stm32_rcc.c                       
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_v1.c          
 RTC           RTCC v1       arch/arm/src/common/stm32/stm32_rtc_m3m4_v1_lowerhalf.c
@@ -557,7 +578,7 @@ USART/LPUART  v3            arch/arm/src/stm32l4/stm32l4_serial.c
 USB           OTG FS        arch/arm/src/stm32l4/stm32l4_otgfsdev.c  
 WWDG          v1            arch/arm/src/common/stm32/stm32_wwdg.c
 PULSECOUNT    n/a           arch/arm/src/common/stm32/stm32_pulsecount.c
-PWM           n/a           arch/arm/src/stm32l4/stm32l4_pwm.c       
+PWM           v2            arch/arm/src/common/stm32/stm32_pwm.c
 QENCODER      n/a           arch/arm/src/common/stm32/stm32_qencoder.c  
 USB host      n/a           arch/arm/src/stm32l4/stm32l4_otgfshost.c 
 ============  ============  ============================================
@@ -598,7 +619,7 @@ BBSRAM        n/a           arch/arm/src/stm32f7/stm32_bbsram.c
 CAPTURE       n/a           arch/arm/src/stm32f7/stm32_capture.c   
 FOC           n/a           arch/arm/src/stm32f7/stm32_foc.c       
 PULSECOUNT    n/a           arch/arm/src/common/stm32/stm32_pulsecount.c
-PWM           n/a           arch/arm/src/stm32f7/stm32_pwm.c       
+PWM           v2            arch/arm/src/common/stm32/stm32_pwm.c
 QENCODER      n/a           arch/arm/src/common/stm32/stm32_qencoder.c  
 SAI           n/a           arch/arm/src/stm32f7/stm32_sai.c       
 USB host      n/a           arch/arm/src/stm32f7/stm32_otghost.c   
@@ -622,6 +643,7 @@ GPIO          v1            arch/arm/src/common/stm32/stm32_gpio_m0_v1.c
 I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m0_v1.c      
 IWDG          v2            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v1            arch/arm/src/common/stm32/stm32_lptim.c
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm_m0_v1.c
 PWR           G0            not supported                                    
 RCC           to be done    arch/arm/src/stm32g0/stm32_rcc.c                 
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_m0_v1.c      
@@ -664,7 +686,7 @@ USB           FS            arch/arm/src/stm32h5/stm32_usbfs.c
 WWDG          v3            arch/arm/src/common/stm32/stm32_wwdg.c
 LPTIM         v2            arch/arm/src/common/stm32/stm32_lptim.c
 PULSECOUNT    n/a           arch/arm/src/common/stm32/stm32_pulsecount.c
-PWM           n/a           arch/arm/src/stm32h5/stm32_pwm.c       
+PWM           v3            arch/arm/src/common/stm32/stm32_pwm.c
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_v1.c
 USB host      n/a           arch/arm/src/stm32h5/stm32_usbdrdhost.c
 ============  ============  ============================================
@@ -708,7 +730,7 @@ BBSRAM        n/a           arch/arm/src/stm32h7/stm32_bbsram.c
 CAPTURE       n/a           arch/arm/src/stm32h7/stm32_capture.c   
 LPTIM         v1, H7RS v2   arch/arm/src/common/stm32/stm32_lptim.c
 PULSECOUNT    n/a           arch/arm/src/common/stm32/stm32_pulsecount.c
-PWM           n/a           arch/arm/src/stm32h7/stm32_pwm.c       
+PWM           v2, H7RS v3   arch/arm/src/common/stm32/stm32_pwm.c
 QENCODER      n/a           arch/arm/src/common/stm32/stm32_qencoder.c  
 USB host      OTG v2        arch/arm/src/common/stm32/stm32_otghost_v2.c
 ============  ============  ============================================
@@ -729,6 +751,7 @@ GPIO          v1            arch/arm/src/common/stm32/stm32_gpio_m0_v1.c
 I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m0_v1.c      
 IWDG          v1            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v1            arch/arm/src/common/stm32/stm32_lptim.c
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm_m0_v1.c
 PWR           v1            arch/arm/src/common/stm32/stm32_pwr_m0_v1.c      
 RCC           to be done    arch/arm/src/stm32l0/stm32_rcc.c                 
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_m0_v1.c      
@@ -758,6 +781,7 @@ GPIO          v1            arch/arm/src/common/stm32/stm32_gpio_m3m4_v1v2.c
 I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m3m4_v1.c         
 IWDG          v1            arch/arm/src/common/stm32/stm32_iwdg.c
 LCD           to be done    not supported                                         
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           v1            arch/arm/src/common/stm32/stm32_pwr_m3m4_v1.c         
 RCC           to be done    arch/arm/src/stm32l1/stm32_rcc.c                      
 RTC           RTCC L1       arch/arm/src/common/stm32/stm32_rtcc_m3m4_l1.c        
@@ -787,6 +811,7 @@ I2C           v2            arch/arm/src/common/stm32/stm32_i2c_v2.c
 IWDG          v2            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v1            arch/arm/src/common/stm32/stm32_lptim.c
 OCTOSPI       to be done    not supported                           
+PWM           v2            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           to be done    arch/arm/src/stm32l5/stm32l5_pwr.c      
 RCC           to be done    arch/arm/src/stm32l5/stm32l5_rcc.c      
 RNG           to be done    not supported                           
@@ -819,6 +844,7 @@ I2C           v2            arch/arm/src/common/stm32/stm32_i2c_v2.c
 IWDG          v3            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v2            arch/arm/src/common/stm32/stm32_lptim.c
 LTDC          v2            arch/arm/src/common/stm32/stm32_ltdc_v1v2.c
+PWM           v3            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           n6            arch/arm/src/stm32n6/stm32_pwr.c
 RCC           n6            arch/arm/src/stm32n6/stm32n6xx_rcc.c
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_v1.c
@@ -852,6 +878,7 @@ I2C           v1            arch/arm/src/common/stm32/stm32_i2c_m0_v1.c
 IWDG          v3            arch/arm/src/common/stm32/stm32_iwdg.c
 LCD           to be done    not supported
 LPTIM         v2            arch/arm/src/common/stm32/stm32_lptim.c
+PWM           v1            arch/arm/src/common/stm32/stm32_pwm_m0_v1.c
 PWR           G0            arch/arm/src/common/stm32/stm32_pwr_m0_g0.c
 RCC           to be done    arch/arm/src/stm32u0/stm32_rcc.c
 RNG           v1            arch/arm/src/common/stm32/stm32_rng_m0_v1.c
@@ -898,6 +925,7 @@ LPUART        M33M55 v3     arch/arm/src/common/stm32/stm32_serial_m33m55_v3.c
 OCTOSPI       to be done    not supported
 OPAMP         to be done    not supported
 PKA           to be done    not supported
+PWM           v3            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           to be done    not supported
 RAMCFG        to be done    not supported
 RCC           U3            arch/arm/src/stm32u3/stm32u3xx_rcc.c
@@ -935,6 +963,7 @@ I2C           v2            arch/arm/src/common/stm32/stm32_i2c_v2.c
 ICACHE        to be done    not supported                         
 LPTIM         v2            arch/arm/src/common/stm32/stm32_lptim.c
 OCTOSPI       to be done    not supported                         
+PWM           v3            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           to be done    arch/arm/src/stm32u5/stm32_pwr.c      
 RCC           to be done    arch/arm/src/stm32u5/stm32_rcc.c      
 RNG           to be done    not supported                         
@@ -965,6 +994,7 @@ I2C           v2            arch/arm/src/common/stm32/stm32_i2c_v2.c
 IPCC          to be done    arch/arm/src/stm32wb/stm32wb_ipcc.c     
 IWDG          v2            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v1            arch/arm/src/common/stm32/stm32_lptim.c
+PWM           v2            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           to be done    arch/arm/src/stm32wb/stm32wb_pwr.c      
 Radio         to be done    not supported                           
 RCC           to be done    arch/arm/src/stm32wb/stm32wb_rcc.c      
@@ -994,6 +1024,7 @@ I2C           v2            arch/arm/src/common/stm32/stm32_i2c_v2.c
 IPCC          to be done    arch/arm/src/stm32wl5/stm32wl5_ipcc.c     
 IWDG          v2            arch/arm/src/common/stm32/stm32_iwdg.c
 LPTIM         v1            arch/arm/src/common/stm32/stm32_lptim.c
+PWM           v2            arch/arm/src/common/stm32/stm32_pwm.c
 PWR           to be done    arch/arm/src/stm32wl5/stm32wl5_pwr.c      
 Radio         to be done    not supported                             
 RCC           to be done    arch/arm/src/stm32wl5/stm32wl5_rcc.c      
@@ -1093,8 +1124,7 @@ of a peripheral on a given core is ``V1``.
 
 - Follow the same convention as headers: ``stm32_gpio_m3m4_v1v2.c``,
   ``stm32_adc_m0_v1.c``, ``stm32_gpio_m33m55_v1.c``,
-  ``stm32_serial_m33m55_v3.c``, ``stm32_spi_m0_v1v2.c``, and
-  ``stm32_pwm_m3m4_v1v2v3.c``
+  ``stm32_serial_m33m55_v3.c`` and ``stm32_spi_m0_v1v2.c``
 
 **Kconfig symbol naming** (``CONFIG_STM32_HAVE_IP_<PERIPH>_<CORE>_<VERSION>``):
 

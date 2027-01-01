@@ -217,7 +217,7 @@
 </li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-eswin.html">vendor:eswin (3)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-example.html">vendor:example (1)</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-gigadevice.html">vendor:gigadevice (11)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-gigadevice.html">vendor:gigadevice (12)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-holtek.html">vendor:holtek (1)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-hpmicro.html">vendor:hpmicro (2)</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../_tags/vendor-infineon.html">vendor:infineon (8)</a></li>
@@ -358,7 +358,7 @@ units; older revisions use ILI9881C + GT911)</p></li>
 <td><p>Yes</p></td>
 </tr>
 <tr class="row-odd"><td><p>microSD</p></td>
-<td><p>Yes (SPI3 with the <code class="docutils literal notranslate"><span class="pre">sdmmc_spi</span></code> configuration)</p></td>
+<td><p>Yes (SPI3 or experimental native SDMMC)</p></td>
 </tr>
 </tbody>
 </table>
@@ -633,6 +633,46 @@ exposed as <code class="docutils literal notranslate"><span class="pre">/dev/tty
 <p>This configuration enables the Python for ESP32-P4 on Tab5.
 Please refer to the <a class="reference internal" href="../../../../../applications/interpreters/python/index.html"><span class="doc">Python Interpreter</span></a> page.</p>
 </section>
+<section id="sdmmc-native">
+<h3>sdmmc_native<a class="headerlink" href="#sdmmc-native" title="Permalink to this heading"></a></h3>
+<p>This experimental configuration uses the four-bit SDMMC bus on slot 0
+of pre-v3 ESP32-P4 boards. It requires exclusive use of the SD host.
+Leave SMP, SPI card access and the companion SDIO interface disabled.</p>
+<p>Use an SDHC or SDXC card with a FAT volume.
+The NuttX MMCSD driver issues CMD17 and CMD18 reads.
+When CMD18 ends at the last sector and both byte counts and DMA
+completion checks pass, the next CMD13 may report OUT_OF_RANGE.
+The driver accepts only status <code class="docutils literal notranslate"><span class="pre">0x80000900</span></code> for the same card in
+this case. This indicates a card ready for data in transfer state.</p>
+<p>The driver compares sector zero before and after bus configuration.
+It registers a read-only
+block device at <code class="docutils literal notranslate"><span class="pre">/dev/mmcsd0</span></code> and attempts to mount it on <code class="docutils literal notranslate"><span class="pre">/mnt</span></code>.
+The boot process can continue if the mount fails. Check the mount
+before reading any files:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; mount
+nsh&gt; ls /mnt
+</pre></div>
+</div>
+<p>The DMA transfer size is limited to 8192 bytes per chunk. If the host
+cannot safely recover a failed read, subsequent reads may fail until
+reinitialization. This configuration does not support hot swapping.</p>
+</section>
+<section id="sdmmc-native-rw">
+<h3>sdmmc_native_rw<a class="headerlink" href="#sdmmc-native-rw" title="Permalink to this heading"></a></h3>
+<p>This opt-in variant permits writes to a fixed microSD card. It uses
+the same MMCSD upper half and 16-sector limit as sdmmc_native.
+The controller issues CMD24 or CMD25 and waits for the card to return
+to transfer state. An uncertain write stops further I/O until restart.
+A failed multi-block request may already have changed the medium.</p>
+<p>The socket has no mechanical write-protect switch. Card protection
+reported in the CSD is honored. A protected card is mounted read-only.
+No test file is created by the board driver. Unmount before shutdown.
+Do not remove the card while powered.</p>
+<p>Both native configurations support CONFIG_PXSD_P4_ONEBIT to skip
+the wide transition. A data mismatch after a completed width switch
+causes a single narrow verification attempt before mounting. A timeout
+with uncertain DMA ownership requires a restart.</p>
+</section>
 <section id="sdmmc-spi">
 <h3>sdmmc_spi<a class="headerlink" href="#sdmmc-spi" title="Permalink to this heading"></a></h3>
 <p>This configuration is used to mount a FAT/FAT32 SD Card into the OS’ filesystem.
@@ -697,7 +737,7 @@ application offset for the ESP32-P4):</p>
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2020-2026, The Apache Software Foundation.</p>
+    <p>&#169; Copyright 2020-2027, The Apache Software Foundation.</p>
   </div>
 
    

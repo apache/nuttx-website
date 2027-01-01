@@ -149,7 +149,13 @@
 <li class="toctree-l1 current"><a class="reference internal" href="../developing/index.html">Developing NuttX</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
 <li class="toctree-l2 current"><a class="reference internal" href="index.html">OS Components</a><ul class="current">
-<li class="toctree-l3 current"><a class="current reference internal" href="#">CMake Support</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">CMake Support</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#external-custom-modules">External Custom Modules</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#function-like-compile-definitions">Function-like Compile Definitions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#c-standard-detection">C++ Standard Detection</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#install-prefix">Install Prefix</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="iterable_sections.html">Iterable Sections</a></li>
 <li class="toctree-l3"><a class="reference internal" href="jump_label.html">Jump Labels (Static Keys)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="boards.html">Boards Support</a></li>
@@ -191,8 +197,60 @@
              
   <section id="cmake-support">
 <h1>CMake Support<a class="headerlink" href="#cmake-support" title="Permalink to this heading"></a></h1>
-<p>In the future this page will contain details about the CMake build system
-support in NuttX.</p>
+<section id="external-custom-modules">
+<h2>External Custom Modules<a class="headerlink" href="#external-custom-modules" title="Permalink to this heading"></a></h2>
+<p>Set <code class="docutils literal notranslate"><span class="pre">CUSTOM_MODULE_PATH</span></code> to a directory containing
+<code class="docutils literal notranslate"><span class="pre">nuttx_custom_module.cmake</span></code> to extend the NuttX build without modifying
+the NuttX source tree. The directory is appended to <code class="docutils literal notranslate"><span class="pre">CMAKE_MODULE_PATH</span></code>
+and the file is included after the standard NuttX modules, so NuttX CMake
+functions are available to the custom module.</p>
+<p>For example:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S nuttx -B build -DBOARD_CONFIG=sim:nsh \</span>
+<span class="go">      -DCUSTOM_MODULE_PATH=/path/to/custom/modules</span>
+</pre></div>
+</div>
+</section>
+<section id="function-like-compile-definitions">
+<h2>Function-like Compile Definitions<a class="headerlink" href="#function-like-compile-definitions" title="Permalink to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">nuttx_target_compile_definitions_with_include()</span></code> for definitions
+that cannot be represented safely as compiler command-line options, such
+as function-like macros. Pass the name of a variable containing the
+definition, not the definition itself:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">set</span><span class="p">(</span><span class="s">MY_DEF</span><span class="w"> </span><span class="s2">"#define MY_ADD(x,y) ((x)+(y))"</span><span class="p">)</span>
+<span class="nb">nuttx_target_compile_definitions_with_include</span><span class="p">(</span><span class="s">my_target</span><span class="w"> </span><span class="s">MY_DEF</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The helper writes the variable contents to a generated header and
+force-includes that header when compiling the target. It supports the
+GCC-style <code class="docutils literal notranslate"><span class="pre">-include</span></code> option and the TASKING <code class="docutils literal notranslate"><span class="pre">--include-file</span></code> option.</p>
+</section>
+<section id="c-standard-detection">
+<h2>C++ Standard Detection<a class="headerlink" href="#c-standard-detection" title="Permalink to this heading"></a></h2>
+<p>Call <code class="docutils literal notranslate"><span class="pre">nuttx_check_cpp_version()</span></code> to inspect <code class="docutils literal notranslate"><span class="pre">CONFIG_CXX_STANDARD</span></code>:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">nuttx_check_cpp_version</span><span class="p">()</span>
+<span class="nb">message</span><span class="p">(</span><span class="s">STATUS</span><span class="w"> </span><span class="s2">"C++ standard: ${CPP_STANDARD_VERSION}"</span><span class="p">)</span>
+<span class="nb">message</span><span class="p">(</span><span class="s">STATUS</span><span class="w"> </span><span class="s2">"C++17 or later: ${CPP_STD_17_OR_ABOVE}"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The helper sets <code class="docutils literal notranslate"><span class="pre">CPP_STANDARD_VERSION</span></code> and the boolean variables
+<code class="docutils literal notranslate"><span class="pre">CPP_STD_14_OR_ABOVE</span></code>, <code class="docutils literal notranslate"><span class="pre">CPP_STD_17_OR_ABOVE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CPP_STD_20_OR_ABOVE</span></code>, and <code class="docutils literal notranslate"><span class="pre">CPP_STD_23_OR_ABOVE</span></code>. Draft names
+<code class="docutils literal notranslate"><span class="pre">c++0x</span></code>, <code class="docutils literal notranslate"><span class="pre">c++1x</span></code>, <code class="docutils literal notranslate"><span class="pre">c++1y</span></code>, <code class="docutils literal notranslate"><span class="pre">c++1z</span></code>, <code class="docutils literal notranslate"><span class="pre">c++2a</span></code>, <code class="docutils literal notranslate"><span class="pre">c++2b</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">c++2c</span></code> are mapped to C++11, C++11, C++14, C++17, C++20, C++23, and
+C++26 respectively.</p>
+</section>
+<section id="install-prefix">
+<h2>Install Prefix<a class="headerlink" href="#install-prefix" title="Permalink to this heading"></a></h2>
+<p>The NuttX top-level CMake file sets <code class="docutils literal notranslate"><span class="pre">CMAKE_INSTALL_PREFIX</span></code> to
+<code class="docutils literal notranslate"><span class="pre">${CMAKE_BINARY_DIR}/staging</span></code> so that install rules use the build
+staging directory.</p>
+<p>This assignment uses <code class="docutils literal notranslate"><span class="pre">FORCE</span></code>. Consequently, an install prefix supplied
+on the command line or already present in the CMake cache is also
+replaced by the build staging directory. When NuttX is embedded with
+<code class="docutils literal notranslate"><span class="pre">add_subdirectory</span></code>, the cache entry is shared with the parent project
+and <code class="docutils literal notranslate"><span class="pre">CMAKE_BINARY_DIR</span></code> is the parent’s top-level build directory, so
+the parent’s install prefix is replaced as well.</p>
+</section>
 </section>
 
 
@@ -206,7 +264,7 @@ support in NuttX.</p>
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2020-2026, The Apache Software Foundation.</p>
+    <p>&#169; Copyright 2020-2027, The Apache Software Foundation.</p>
   </div>
 
    

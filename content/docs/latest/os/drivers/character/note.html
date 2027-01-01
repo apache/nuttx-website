@@ -581,6 +581,10 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <div><p><code class="docutils literal notranslate"><span class="pre">/dev/note/ram</span></code> is the RAM-based note driver device.
 In addition to common ioctls, it provides read function to get the trace data
 and additional ioctls to control the buffer mode.</p>
+<p>Each open file of the device reads from its own position in the buffer, so
+every reader gets all the notes. <code class="docutils literal notranslate"><span class="pre">FIONREAD</span></code> and <code class="docutils literal notranslate"><span class="pre">PIPEIOC_POLLINTHRD</span></code> apply
+to the file they are called on, and <code class="docutils literal notranslate"><span class="pre">NOTE_CLEAR</span></code> empties the buffer for all
+of them.</p>
 </div></blockquote>
 <section id="dev-note-ram-header-files">
 <h3><code class="docutils literal notranslate"><span class="pre">/dev/note/ram</span></code> Header Files<a class="headerlink" href="#dev-note-ram-header-files" title="Permalink to this heading"></a></h3>
@@ -687,7 +691,7 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.FIONREAD">
 <span class="sig-name descname"><span class="n"><span class="pre">FIONREAD</span></span></span><a class="headerlink" href="#c.FIONREAD" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Get the number of unread bytes in the buffer</p>
+<dd><p>Get the number of bytes in the buffer that this file has not read yet</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A writable pointer to <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code> to receive the number of unread bytes.</p>
@@ -702,10 +706,10 @@ If failed, a negated <code class="docutils literal notranslate"><span class="pre
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.PIPEIOC_POLLINTHRD">
 <span class="sig-name descname"><span class="n"><span class="pre">PIPEIOC_POLLINTHRD</span></span></span><a class="headerlink" href="#c.PIPEIOC_POLLINTHRD" title="Permalink to this definition"></a><br /></dt>
-<dd><p>Set the poll threshold for POLLIN event</p>
+<dd><p>Set the poll threshold of this file for the POLLIN event</p>
 <dl class="field-list simple">
 <dt class="field-odd">Argument<span class="colon">:</span></dt>
-<dd class="field-odd"><p>An unsigned int value specifying the threshold in bytes. When the unread data in the buffer is greater than or equal to this value, POLLIN will be notified.</p>
+<dd class="field-odd"><p>An unsigned int value specifying the threshold in bytes. When the data that this file has not read yet is greater than or equal to this value, POLLIN will be notified.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>If success, 0 (<code class="docutils literal notranslate"><span class="pre">OK</span></code>) is returned and the threshold is set. If failed, a negated <code class="docutils literal notranslate"><span class="pre">errno</span></code> is returned.</p>
@@ -773,7 +777,7 @@ If the argument is NULL, <code class="docutils literal notranslate"><span class=
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2020-2026, The Apache Software Foundation.</p>
+    <p>&#169; Copyright 2020-2027, The Apache Software Foundation.</p>
   </div>
 
    
