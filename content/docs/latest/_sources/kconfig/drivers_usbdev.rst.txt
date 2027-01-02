@@ -1,0 +1,3542 @@
+:nosearch:
+
+Kconfig: drivers/usbdev
+=======================
+
+Configuration options defined under ``drivers/usbdev`` (245 symbols).
+
+.. option:: CONFIG_ARCH_USBDEV_STALLQUEUE
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:124``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      This option is set by the USB device controller driver (DCD)
+      selection.  These selection means that the DCD can support
+      queuing of stall requests.  By this, it is meant that, (1) the
+      stall is not sent until all write requests preceding the stall
+      request are sent, (2) the stall is sent, and then after the
+      stall is cleared, (3) all write requests queued after the stall
+      are sent.
+
+      If the driver does not support this feature, that the class drivers
+      will enable some hokey and inefficient delay logic to workaround
+      the lack of queuing.
+
+.. option:: CONFIG_CDCACM
+
+   **USB Modem (CDC/ACM) support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SERIAL_REMOVABLE`, :option:`CONFIG_SERIAL_RXDMA` if !:option:`CONFIG_CDCACM_DISABLE_RXBUF`, :option:`CONFIG_SERIAL_TXDMA` if !:option:`CONFIG_CDCACM_DISABLE_TXBUF`
+   :Defined at: ``drivers/usbdev/Kconfig:452``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables USB Modem (CDC/ACM) support
+
+.. option:: CONFIG_CDCACM_BULKIN_REQLEN
+
+   **Size of one write request buffer**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 768 if :option:`CONFIG_USBDEV_DUALSPEED`; 96 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:691``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Ideally, the BULKOUT request size should *not* be the same size as
+      the maxpacket size.  That is because IN transfers of exactly the
+      maxpacket size will be followed by a NULL packet.  The BULKOUT,
+      on the other hand, request buffer size is always the same as the
+      maxpacket size.
+
+      There is also no reason from CDCACM_BULKIN_REQLEN to be greater
+      than CDCACM_TXBUFSIZE-1, since a request larger than the TX
+      buffer can never be sent.
+
+.. option:: CONFIG_CDCACM_BULKOUT_REQLEN
+
+   **Size of one read request buffer**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 512 if :option:`CONFIG_USBDEV_DUALSPEED`; 256 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:683``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Read buffer size maybe larger than the maxpacket size. Increasing
+      the buffer size can effectively improve the transmission speed.
+
+.. option:: CONFIG_CDCACM_COMPOSITE
+
+   **CDC/ACM composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:493``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Configure the CDC serial driver as part of a composite driver
+      (only if USBDEV_COMPOSITE is also defined)
+
+.. option:: CONFIG_CDCACM_CONSOLE
+
+   **CDC/ACM console device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:463``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Register the USB device as /dev/console so that is will be used
+      as the console device.
+
+.. option:: CONFIG_CDCACM_DISABLE_RXBUF
+
+   **CDC/ACM use usb rx req buf directly**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:706``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The interaction between cdcacm and serial uses usb req buf
+      directly instead of using a separate buffer.
+
+.. option:: CONFIG_CDCACM_DISABLE_TXBUF
+
+   **CDC/ACM use usb tx req buf directly**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:728``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The interaction between cdcacm and serial uses usb req buf
+      directly instead of using a separate buffer.
+
+.. option:: CONFIG_CDCACM_EP0MAXPACKET
+
+   **Endpoint 0 max packet size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:506``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Endpoint 0 max packet size. Default 64.
+
+.. option:: CONFIG_CDCACM_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:619``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk IN operation.  Default: 2
+
+.. option:: CONFIG_CDCACM_EPBULKIN_FSSIZE
+
+   **Bulk IN full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:628``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCACM_EPBULKIN_HSSIZE
+
+   **Bulk IN high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:637``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_CDCACM_EPBULKIN_MAXBURST
+
+   **Bulk IN super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:655``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max burst size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCACM_EPBULKIN_MAXSTREAM
+
+   **Bulk IN super speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:662``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max stream size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCACM_EPBULKIN_SSSIZE
+
+   **Bulk IN super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:648``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_CDCACM_EPBULKOUT
+
+   **Bulk OUT endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 3
+   :Defined at: ``drivers/usbdev/Kconfig:562``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk OUT operation.  Default: 3
+
+.. option:: CONFIG_CDCACM_EPBULKOUT_FSSIZE
+
+   **Bulk OUT full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:571``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCACM_EPBULKOUT_HSSIZE
+
+   **Bulk OUT high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:580``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_CDCACM_EPBULKOUT_MAXBURST
+
+   **Bulk OUT super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:598``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max burst size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCACM_EPBULKOUT_MAXSTREAM
+
+   **Bulk OUT super speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:605``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max stream size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCACM_EPBULKOUT_SSSIZE
+
+   **Bulk OUT super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:591``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_CDCACM_EPINTIN
+
+   **Interrupt IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:512``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      interrupt IN operation.  Default 1.
+
+.. option:: CONFIG_CDCACM_EPINTIN_FSSIZE
+
+   **Interrupt IN full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:521``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCACM_EPINTIN_HSSIZE
+
+   **Interrupt IN high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:530``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if high speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCACM_EPINTIN_MAXBURST
+
+   **Interrupt IN super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:548``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max burst size for the interrupt IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCACM_EPINTIN_SSSIZE
+
+   **Interrupt IN super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:541``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if super speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCACM_HAVE_EPINTIN
+
+   **CDC/ACM have interrupt IN endpoint**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: y
+   :Defined at: ``drivers/usbdev/Kconfig:470``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Using the interrupt endpoint as notification element to transmit
+      asynchronous event information from device to host.
+
+.. option:: CONFIG_CDCACM_IFLOWCONTROL
+
+   **CDC/ACM RTS flow control**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CDCACM_HAVE_EPINTIN` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SERIAL_IFLOWCONTROL`
+   :Defined at: ``drivers/usbdev/Kconfig:477``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support -> CDC/ACM have interrupt IN endpoint
+
+   .. code-block:: none
+
+      Enable CDC/ACM RTS flow control
+
+.. option:: CONFIG_CDCACM_NRDREQS
+
+   **Number of read requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:671``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The number of read requests that can be in flight
+
+.. option:: CONFIG_CDCACM_NWRREQS
+
+   **Number of write requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:677``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The number of write/read requests that can be in flight
+
+.. option:: CONFIG_CDCACM_OFLOWCONTROL
+
+   **CDC/ACM CTS flow control**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_EXPERIMENTAL` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SERIAL_OFLOWCONTROL`
+   :Defined at: ``drivers/usbdev/Kconfig:485``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Enable CDC/ACM CTS flow control
+
+.. option:: CONFIG_CDCACM_PRODUCTID
+
+   **Product ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0xa4a7
+   :Defined at: ``drivers/usbdev/Kconfig:764``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The product ID code/string. Default 0xa4a7 and "CDC/ACM Serial"
+      0xa4a7 was selected for compatibility with the Linux CDC ACM
+      default PID.
+
+.. option:: CONFIG_CDCACM_PRODUCTSTR
+
+   **Product string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: "CDC/ACM Serial"
+   :Defined at: ``drivers/usbdev/Kconfig:776``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+.. option:: CONFIG_CDCACM_RXBUFSIZE
+
+   **Receive buffer size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCACM_DISABLE_RXBUF` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 513 if :option:`CONFIG_USBDEV_DUALSPEED`; 257 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:715``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Size of the serial receive buffers.  The actual amount of data that
+      can be held in the buffer is this number minus one due to the way
+      that the circular buffer is managed.  So an RX buffer size of 257
+      will hold four full-speed, 64 byte packets; a buffer size of 513
+      will hold one high-speed, 512 byte packet.
+
+.. option:: CONFIG_CDCACM_TXBUFSIZE
+
+   **Transmit buffer size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCACM_DISABLE_TXBUF` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 769 if :option:`CONFIG_USBDEV_DUALSPEED`; 193 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:737``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      Size of the serial transmit buffers.  The actual amount of data that
+      can be held in the buffer is this number minus one due to the way
+      that the circular buffer is managed.  So a TX buffer size of 769
+      will hold one request of size 768; a buffer size of 193 will hold
+      two requests of size 96 bytes.
+
+.. option:: CONFIG_CDCACM_VENDORID
+
+   **Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x0525
+   :Defined at: ``drivers/usbdev/Kconfig:755``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+   .. code-block:: none
+
+      The vendor ID code/string.  Default 0x0525 and "NuttX"
+      0x0525 is the Netchip vendor and should not be used in any
+      products.  This default VID was selected for compatibility with
+      the Linux CDC ACM default VID.
+
+.. option:: CONFIG_CDCACM_VENDORSTR
+
+   **Vendor string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_CDCACM_COMPOSITE` && :option:`CONFIG_CDCACM` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:772``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Modem (CDC/ACM) support
+
+.. option:: CONFIG_CDCECM_COMPOSITE
+
+   **CDC/ECM composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1364``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Configure the CDC Ethernet Control Model driver as part of a
+      composite driver (only if USBDEV_COMPOSITE is also defined)
+
+.. option:: CONFIG_CDCECM_EP0MAXPACKET
+
+   **Endpoint 0 max packet size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1377``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Endpoint 0 max packet size. Default 64.
+
+.. option:: CONFIG_CDCECM_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:1490``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk IN operation.  Default: 2
+
+.. option:: CONFIG_CDCECM_EPBULKIN_FSSIZE
+
+   **Bulk IN full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1499``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCECM_EPBULKIN_HSSIZE
+
+   **Bulk IN high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:1508``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_CDCECM_EPBULKIN_MAXBURST
+
+   **Bulk IN super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1526``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max burst size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCECM_EPBULKIN_MAXSTREAM
+
+   **Bulk IN super speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1533``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max stream size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCECM_EPBULKIN_SSSIZE
+
+   **Bulk IN super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:1519``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_CDCECM_EPBULKOUT
+
+   **Bulk OUT endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 5
+   :Defined at: ``drivers/usbdev/Kconfig:1433``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk OUT operation.  Default: 5
+
+.. option:: CONFIG_CDCECM_EPBULKOUT_FSSIZE
+
+   **Bulk OUT full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1442``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCECM_EPBULKOUT_HSSIZE
+
+   **Bulk OUT high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:1451``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_CDCECM_EPBULKOUT_MAXBURST
+
+   **Bulk OUT super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1469``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max burst size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCECM_EPBULKOUT_MAXSTREAM
+
+   **Bulk OUT super speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1476``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max stream size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCECM_EPBULKOUT_SSSIZE
+
+   **Bulk OUT super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:1462``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_CDCECM_EPINTIN
+
+   **Interrupt IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:1383``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      interrupt IN operation.  Default 1.
+
+.. option:: CONFIG_CDCECM_EPINTIN_FSSIZE
+
+   **Interrupt IN full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 16
+   :Defined at: ``drivers/usbdev/Kconfig:1392``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if full speed mode.
+      Default 16.
+
+.. option:: CONFIG_CDCECM_EPINTIN_HSSIZE
+
+   **Interrupt IN high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1401``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if high speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCECM_EPINTIN_MAXBURST
+
+   **Interrupt IN super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1419``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max burst size for the interrupt IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCECM_EPINTIN_SSSIZE
+
+   **Interrupt IN super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1412``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if super speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCECM_PRODUCTID
+
+   **Product ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0xa4a2
+   :Defined at: ``drivers/usbdev/Kconfig:1556``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The product ID code/string. Default 0xa4a2 and "CDC/ECM Ethernet"
+      0xa4a2 was selected for compatibility with the Linux CDC ECM
+      default PID.
+
+.. option:: CONFIG_CDCECM_PRODUCTSTR
+
+   **Product string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: "CDC/ECM Ethernet"
+   :Defined at: ``drivers/usbdev/Kconfig:1568``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+.. option:: CONFIG_CDCECM_VENDORID
+
+   **Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x0525
+   :Defined at: ``drivers/usbdev/Kconfig:1547``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The vendor ID code/string.  Default 0x0525 and "NuttX"
+      0x0525 is the Netchip vendor and should not be used in any
+      products.  This default VID was selected for compatibility with
+      the Linux CDC ECM default VID.
+
+.. option:: CONFIG_CDCECM_VENDORSTR
+
+   **Vendor string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_CDCECM_COMPOSITE` && :option:`CONFIG_NET_CDCECM` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:1564``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-ECM Ethernet-over-USB
+
+.. option:: CONFIG_CDCMBIM_PRODUCTSTR
+
+   **CDCMBIM Product string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_NET_CDCMBIM` && !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: "CDC/MBIM Ethernet"
+   :Defined at: ``drivers/usbdev/Kconfig:1817``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+.. option:: CONFIG_CDCNCM_COMPOSITE
+
+   **CDC/NCM composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1607``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Configure the CDC Ethernet Control Model driver as part of a
+      composite driver (only if USBDEV_COMPOSITE is also defined)
+
+.. option:: CONFIG_CDCNCM_EP0MAXPACKET
+
+   **Endpoint 0 max packet size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1620``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Endpoint 0 max packet size. Default 64.
+
+.. option:: CONFIG_CDCNCM_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:1733``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk IN operation.  Default: 2
+
+.. option:: CONFIG_CDCNCM_EPBULKIN_FSSIZE
+
+   **Bulk IN full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1742``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCNCM_EPBULKIN_HSSIZE
+
+   **Bulk IN high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:1751``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_CDCNCM_EPBULKIN_MAXBURST
+
+   **Bulk IN super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1769``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max burst size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCNCM_EPBULKIN_MAXSTREAM
+
+   **Bulk IN super speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1776``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max stream size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCNCM_EPBULKIN_SSSIZE
+
+   **Bulk IN super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:1762``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_CDCNCM_EPBULKOUT
+
+   **Bulk OUT endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 5
+   :Defined at: ``drivers/usbdev/Kconfig:1676``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk OUT operation.  Default: 5
+
+.. option:: CONFIG_CDCNCM_EPBULKOUT_FSSIZE
+
+   **Bulk OUT full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1685``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCNCM_EPBULKOUT_HSSIZE
+
+   **Bulk OUT high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:1694``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_CDCNCM_EPBULKOUT_MAXBURST
+
+   **Bulk OUT super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1712``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max burst size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCNCM_EPBULKOUT_MAXSTREAM
+
+   **Bulk OUT super speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1719``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max stream size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCNCM_EPBULKOUT_SSSIZE
+
+   **Bulk OUT super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:1705``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_CDCNCM_EPINTIN
+
+   **Interrupt IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:1626``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      interrupt IN operation.  Default 1.
+
+.. option:: CONFIG_CDCNCM_EPINTIN_FSSIZE
+
+   **Interrupt IN full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 16
+   :Defined at: ``drivers/usbdev/Kconfig:1635``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if full speed mode.
+      Default 16.
+
+.. option:: CONFIG_CDCNCM_EPINTIN_HSSIZE
+
+   **Interrupt IN high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1644``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if high speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCNCM_EPINTIN_MAXBURST
+
+   **Interrupt IN super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1662``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max burst size for the interrupt IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_CDCNCM_EPINTIN_SSSIZE
+
+   **Interrupt IN super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1655``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      Max package size for the interrupt IN endpoint if super speed mode.
+      Default 64.
+
+.. option:: CONFIG_CDCNCM_PRODUCTID
+
+   **Product ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0xa4a2
+   :Defined at: ``drivers/usbdev/Kconfig:1799``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The product ID code/string. Default 0xa4a2 and "CDC/NCM Ethernet"
+      0xa4a2 was selected for compatibility with the Linux CDC NCM
+      default PID.
+
+.. option:: CONFIG_CDCNCM_PRODUCTSTR
+
+   **CDCNCM Product string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: "CDC/NCM Ethernet"
+   :Defined at: ``drivers/usbdev/Kconfig:1811``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+.. option:: CONFIG_CDCNCM_VENDORID
+
+   **Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x0525
+   :Defined at: ``drivers/usbdev/Kconfig:1790``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      The vendor ID code/string.  Default 0x0525 and "NuttX"
+      0x0525 is the Netchip vendor and should not be used in any
+      products.  This default VID was selected for compatibility with
+      the Linux CDC NCM default VID.
+
+.. option:: CONFIG_CDCNCM_VENDORSTR
+
+   **Vendor string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_CDCNCM_COMPOSITE` && :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:1807``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+.. option:: CONFIG_COMPOSITE_CONFIGSTR
+
+   **Configuration string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX COMPOSITE config"
+   :Defined at: ``drivers/usbdev/Kconfig:278``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      Configuration string
+
+.. option:: CONFIG_COMPOSITE_DEVICES
+
+   **Max class object for composite device**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: 8
+   :Defined at: ``drivers/usbdev/Kconfig:302``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      Composite device class object number.
+
+.. option:: CONFIG_COMPOSITE_EP0MAXPACKET
+
+   **Max packet size for endpoint 0**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:245``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      Max packet size for endpoint 0
+
+.. option:: CONFIG_COMPOSITE_IAD
+
+   **Use Interface Associate Descriptor (IAD)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:236``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      If one of the members of the composite has multiple interfaces
+      (such as CDC/ACM), then an Interface Association Descriptor (IAD)
+      will be necessary.  Default:  IAD will be used automatically if
+      needed.  It should not be necessary to set this.
+
+.. option:: CONFIG_COMPOSITE_MSFT_OS_DESCRIPTORS
+
+   **Add support for Microsoft OS Descriptors**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:290``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      Microsoft Windows cannot always automatically determine appropriate
+      drivers for different interfaces of a USB composite device. There is
+      a vendor-specific mechanism called "Microsoft OS Descriptors" that
+      allows the interface to provide further ID code to help with driver
+      loading. See https://msdn.microsoft.com/en-us/windows/hardware/gg463179
+      Enabling this feature in composite driver will pass these requests
+      onwards to the interface drivers.
+
+.. option:: CONFIG_COMPOSITE_PRODUCTID
+
+   **Composite product id**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x0000
+   :Defined at: ``drivers/usbdev/Kconfig:261``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+.. option:: CONFIG_COMPOSITE_PRODUCTSTR
+
+   **Composite product string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: "Composite device"
+   :Defined at: ``drivers/usbdev/Kconfig:265``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      The product ID code/string
+
+.. option:: CONFIG_COMPOSITE_SERIALSTR
+
+   **Composite serial string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_BOARD_USBDEV_SERIALSTR` && :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: "001"
+   :Defined at: ``drivers/usbdev/Kconfig:271``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      Device serial number string
+
+.. option:: CONFIG_COMPOSITE_VENDORID
+
+   **Composite vendor ID**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x0000
+   :Defined at: ``drivers/usbdev/Kconfig:251``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+.. option:: CONFIG_COMPOSITE_VENDORSTR
+
+   **Composite vendor string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:255``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      The vendor ID code/string
+
+.. option:: CONFIG_COMPOSITE_VERSIONNO
+
+   **Composite version number**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x1010
+   :Defined at: ``drivers/usbdev/Kconfig:284``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB composite device support
+
+   .. code-block:: none
+
+      Interface version number.
+
+.. option:: CONFIG_DFU
+
+   **DFU Device Firmware Upgrade**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1299``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      References:
+        - "Universal Serial Bus Device Class Specification for Device
+           Firmware Upgrade, Version 1.1, Aug 5, 2004"
+
+      This driver implements the application-part of DFU protocol. It enables
+      a host application to send DFU_DETACH request and to cause the device
+      to reboot into a bootloader mode.
+
+.. option:: CONFIG_DFU_INTERFACE_GUID
+
+   **DFU interface GUID**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_DFU_MSFT_OS_DESCRIPTORS` && :option:`CONFIG_DFU` && :option:`CONFIG_USBDEV`
+   :Defaults: "{8FE6D4D7-49DD-41E7-9486-49AFC6BFE475}"
+   :Defined at: ``drivers/usbdev/Kconfig:1333``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> DFU Device Firmware Upgrade
+
+   .. code-block:: none
+
+      DeviceInterfaceGUID to use for DFU interface in Microsoft OS descriptors.
+      Actual value does not matter for libusb, but if using WinUSB API directly
+      you can request your device by this GUID.
+
+.. option:: CONFIG_DFU_INTERFACE_NAME
+
+   **DFU interface string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_DFU` && :option:`CONFIG_USBDEV`
+   :Defaults: "DFU interface"
+   :Defined at: ``drivers/usbdev/Kconfig:1325``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> DFU Device Firmware Upgrade
+
+   .. code-block:: none
+
+      String to assign as a name for the DFU interface.
+
+.. option:: CONFIG_DFU_MSFT_OS_DESCRIPTORS
+
+   **Microsoft OS descriptor support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_COMPOSITE_MSFT_OS_DESCRIPTORS` && :option:`CONFIG_DFU` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1313``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> DFU Device Firmware Upgrade
+
+   .. code-block:: none
+
+      Enabling this option will cause the DFU driver to return "WINUSB" as
+      the compatible ID of the DFU interface. This will automatically load
+      the appropriate driver for use with e.g. libusb and dfu-util.
+      Note that as of 2018 there are some issues with libusb and
+      composite devices, you may need a patched version:
+      https://sourceforge.net/p/libusb/mailman/message/36304399/
+
+.. option:: CONFIG_NET_CDCECM
+
+   **CDC-ECM Ethernet-over-USB**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NETDEVICES`, :option:`CONFIG_NET`, :option:`CONFIG_NET_ETHERNET`
+   :Defined at: ``drivers/usbdev/Kconfig:1344``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      References:
+      - "Universal Serial Bus - Communications Class - Subclass
+         Specification for Ethernet Control Model Devices,
+         Revision 1.2, February 9, 2007"
+
+      This option may require CONFIG_NETDEV_LATEINIT=y, otherwise the
+      power-up initialization may call the non-existent xxx_netinitialize().
+      This option is not automatically selected because it may be that
+      you have an additional network device that requires the early
+      xxx_netinitialize() call.
+
+.. option:: CONFIG_NET_CDCMBIM
+
+   **CDC-MBIM Ethernet-over-USB**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_CDCNCM` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1597``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> CDC-NCM Ethernet-over-USB
+
+   .. code-block:: none
+
+      This option may require CONFIG_NETDEV_LATEINIT=y, otherwise the
+      power-up initialization may call the non-existent xxx_netinitialize().
+      This option is not automatically selected because it may be that
+      you have an additional network device that requires the early
+      xxx_netinitialize() call.
+
+.. option:: CONFIG_NET_CDCNCM
+
+   **CDC-NCM Ethernet-over-USB**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_WORKQUEUE` && :option:`CONFIG_NETDEVICES` && :option:`CONFIG_NET` && :option:`CONFIG_NET_ETHERNET` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1576``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      References:
+      - "Universal Serial Bus - Communications Class - Subclass
+         Specification for Ethernet Control Model Devices,
+         Revision 1.2, February 9, 2007"
+
+      This option may require CONFIG_NETDEV_LATEINIT=y, otherwise the
+      power-up initialization may call the non-existent xxx_netinitialize().
+      This option is not automatically selected because it may be that
+      you have an additional network device that requires the early
+      xxx_netinitialize() call.
+
+.. option:: CONFIG_PL2303
+
+   **Prolific PL2303 serial/USB converter emulation**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SERIAL_REMOVABLE`
+   :Defined at: ``drivers/usbdev/Kconfig:310``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      This logic emulates the Prolific PL2303 serial/USB converter
+
+.. option:: CONFIG_PL2303_BULKIN_REQLEN
+
+   **Size of one write request buffer**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 768 if :option:`CONFIG_USBDEV_DUALSPEED`; 96 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:397``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Ideally, the BULKOUT request size should *not* be the same size as
+      the maxpacket size.  That is because IN transfers of exactly the
+      maxpacket size will be followed by a NULL packet.  The BULKOUT,
+      on the other hand, request buffer size is always the same as the
+      maxpacket size.
+
+      There is also no reason from PL2303_BULKIN_REQLEN to be greater
+      than PL2303_TXBUFSIZE-1, since a request larger than the TX
+      buffer can never be sent.
+
+.. option:: CONFIG_PL2303_CONSOLE
+
+   **PL2303 console device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:319``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Register the USB device as /dev/console so that is will be used
+      as the console device.
+
+.. option:: CONFIG_PL2303_EP0MAXPACKET
+
+   **Packet and request buffer sizes**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:338``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_PL2303_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 3
+   :Defined at: ``drivers/usbdev/Kconfig:334``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_PL2303_EPBULKOUT
+
+   **Bulk OUT endpoint number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:330``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_PL2303_EPBULK_FSSIZE
+
+   **BULK endpoints full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:342``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Max package size for the bulk endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_PL2303_EPBULK_HSSIZE
+
+   **BULK endpoints high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:351``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Max package size for the bulk endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_PL2303_EPBULK_MAXBURST
+
+   **BULK endpoints super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:369``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Max burst size for the bulk endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_PL2303_EPBULK_MAXSTREAM
+
+   **BULK endpoints super speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:376``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Max stream size for the bulk endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_PL2303_EPBULK_SSSIZE
+
+   **BULK endpoints super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:362``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Max package size for the bulk endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_PL2303_EPINTIN
+
+   **Interrupt IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:326``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_PL2303_NRDREQS
+
+   **Number of write requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:391``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      The number of write/read requests that can be in flight
+
+.. option:: CONFIG_PL2303_NWRREQS
+
+   **Number of read requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:385``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      The number of read requests that can be in flight
+
+.. option:: CONFIG_PL2303_PRODUCTID
+
+   **Product ID**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x2303
+   :Defined at: ``drivers/usbdev/Kconfig:438``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_PL2303_PRODUCTSTR
+
+   **Product string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: "PL2303 Emulation"
+   :Defined at: ``drivers/usbdev/Kconfig:446``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_PL2303_RXBUFSIZE
+
+   **Receive buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 513 if :option:`CONFIG_USBDEV_DUALSPEED`; 257 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:412``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Size of the serial receive buffers.  The actual amount of data that
+      can be held in the buffer is this number minus one due to the way
+      that the circular buffer is managed.  So an RX buffer size of 257
+      will hold four full-speed, 64 byte packets; a buffer size of 513
+      will hold one high-speed, 512 byte packet.
+
+.. option:: CONFIG_PL2303_TXBUFSIZE
+
+   **Transmit buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 769 if :option:`CONFIG_USBDEV_DUALSPEED`; 193 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:423``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+   .. code-block:: none
+
+      Size of the serial transmit buffers.  The actual amount of data that
+      can be held in the buffer is this number minus one due to the way
+      that the circular buffer is managed.  So a TX buffer size of 769
+      will hold one request of size 768; a buffer size of 193 will hold
+      two requests of size 96 bytes.
+
+.. option:: CONFIG_PL2303_VENDORID
+
+   **Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x067b
+   :Defined at: ``drivers/usbdev/Kconfig:434``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_PL2303_VENDORSTR
+
+   **Vendor string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_PL2303` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:442``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Prolific PL2303 serial/USB converter emulation
+
+.. option:: CONFIG_RNDIS
+
+   **RNDIS Ethernet-over-USB**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1215``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      References:
+      - "MS-RNDIS: Remote Network Driver Interface Specification (RNDIS)
+         Protocol"
+      - "Remote NDIS To USB Mapping"
+
+      This option may required CONFIG_NETDEV_LATEINIT=y otherwise, the
+      power-up initialization may call the non-existent xxx_netinitialize().
+      This option is not automatically selected because it may be that
+      you have an additional network device that requires the early
+      xxx_netinitialize() call.
+
+.. option:: CONFIG_RNDIS_COMPOSITE
+
+   **RNDIS composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1239``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+   .. code-block:: none
+
+      Configure the RNDIS driver as part of a composite driver
+      (only if USBDEV_COMPOSITE is also defined)
+
+.. option:: CONFIG_RNDIS_EPBULKIN
+
+   **RNDIS bulk in endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:1283``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+.. option:: CONFIG_RNDIS_EPBULKOUT
+
+   **RNDIS bulk out endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:1287``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+.. option:: CONFIG_RNDIS_EPINTIN
+
+   **RNDIS interrupt in endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: 3
+   :Defined at: ``drivers/usbdev/Kconfig:1291``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+.. option:: CONFIG_RNDIS_NWRREQS
+
+   **The number of write requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: 4 if :option:`CONFIG_NET_TCP_WRITE_BUFFERS`; 2 if !:option:`CONFIG_NET_TCP_WRITE_BUFFERS`
+   :Defined at: ``drivers/usbdev/Kconfig:1232``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+   .. code-block:: none
+
+      The number of write/read requests that can be in flight
+
+.. option:: CONFIG_RNDIS_PRODUCTID
+
+   **RNDIS Product ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x5342
+   :Defined at: ``drivers/usbdev/Kconfig:1264``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+   .. code-block:: none
+
+      The product ID (PID).
+
+.. option:: CONFIG_RNDIS_PRODUCTSTR
+
+   **RNDIS product string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: "RNDIS gadget"
+   :Defined at: ``drivers/usbdev/Kconfig:1270``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+.. option:: CONFIG_RNDIS_SERIALSTR
+
+   **RNDIS serial string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_BOARD_USBDEV_SERIALSTR` && !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: "1234"
+   :Defined at: ``drivers/usbdev/Kconfig:1274``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+.. option:: CONFIG_RNDIS_VENDORID
+
+   **RNDIS Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x584e
+   :Defined at: ``drivers/usbdev/Kconfig:1249``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+   .. code-block:: none
+
+      The vendor ID (VID).  The value here is bogus.  You should not use
+      it in any commercial products!  You must go through the proper
+      channels to request a vendor ID for your company if you do not
+      already have one!
+
+.. option:: CONFIG_RNDIS_VENDORSTR
+
+   **RNDIS vendor string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:1258``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+   .. code-block:: none
+
+      The vendor ID code/string
+
+.. option:: CONFIG_RNDIS_VERSIONNO
+
+   **RNDIS Version Number**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_RNDIS_COMPOSITE` && :option:`CONFIG_RNDIS` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x0001
+   :Defined at: ``drivers/usbdev/Kconfig:1279``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> RNDIS Ethernet-over-USB
+
+.. option:: CONFIG_USBADB
+
+   **USB Android Debug Bridge (ADB) support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_USBDEV_FS`
+   :Defined at: ``drivers/usbdev/Kconfig:783``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables USB Android Debug Bridge (ADB) support
+
+.. option:: CONFIG_USBADB_COMPOSITE
+
+   **USBADB composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:798``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Configure the ADB driver as part of a composite driver
+      (only if USBDEV_COMPOSITE is also defined)
+
+.. option:: CONFIG_USBADB_CONFIGSTR
+
+   **Configuration descriptor string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: "ADB Config"
+   :Defined at: ``drivers/usbdev/Kconfig:962``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+.. option:: CONFIG_USBADB_EP0MAXPACKET
+
+   **Endpoint 0 max packet size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:811``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Endpoint 0 max packet size. Default 64.
+
+.. option:: CONFIG_USBADB_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:827``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk IN operation.  Default: 2
+
+.. option:: CONFIG_USBADB_EPBULKIN_FSSIZE
+
+   **Bulk IN full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:878``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_USBADB_EPBULKIN_HSSIZE
+
+   **Bulk IN high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:887``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_USBADB_EPBULKIN_MAXBURST
+
+   **Bulk IN super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:905``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max burst size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBADB_EPBULKIN_MAXSTREAM
+
+   **Bulk IN super speed MAXBSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:912``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max stream size for the bulk IN endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBADB_EPBULKIN_SSSIZE
+
+   **Bulk IN super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:898``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_USBADB_EPBULKOUT
+
+   **Bulk OUT endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:820``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk OUT operation.  Default: 3
+
+.. option:: CONFIG_USBADB_EPBULKOUT_FSSIZE
+
+   **Bulk OUT full speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:835``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if full speed mode.
+      Default 64.
+
+.. option:: CONFIG_USBADB_EPBULKOUT_HSSIZE
+
+   **Bulk OUT high speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:844``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if high speed mode.
+      Default 512.
+
+.. option:: CONFIG_USBADB_EPBULKOUT_MAXBURST
+
+   **Bulk OUT super speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:862``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max burst size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBADB_EPBULKOUT_MAXSTREAM
+
+   **Bulk OUT super speed MAXBSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:869``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max stream size for the bulk OUT endpoint if super speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBADB_EPBULKOUT_SSSIZE
+
+   **Bulk OUT super speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:855``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if super speed mode.
+      Default 1024.
+
+.. option:: CONFIG_USBADB_INTERFACESTR
+
+   **Interface descriptor string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: "ADB Interface"
+   :Defined at: ``drivers/usbdev/Kconfig:966``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+.. option:: CONFIG_USBADB_NRDREQS
+
+   **Number of read requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:921``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      The number of read requests that can be in flight
+
+.. option:: CONFIG_USBADB_NWRREQS
+
+   **Number of write requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:927``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      The number of write/read requests that can be in flight
+
+.. option:: CONFIG_USBADB_PRODUCTID
+
+   **Product ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x4e11
+   :Defined at: ``drivers/usbdev/Kconfig:941``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      The product ID code/string. Default is Nexus One.
+
+.. option:: CONFIG_USBADB_PRODUCTSTR
+
+   **Product string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: "Debug Bridge"
+   :Defined at: ``drivers/usbdev/Kconfig:951``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+.. option:: CONFIG_USBADB_SERIALSTR
+
+   **Serial string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_BOARD_USBDEV_SERIALSTR` && !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: "1234"
+   :Defined at: ``drivers/usbdev/Kconfig:955``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+.. option:: CONFIG_USBADB_VENDORID
+
+   **Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x18d1
+   :Defined at: ``drivers/usbdev/Kconfig:935``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      The vendor ID code/string. Default is Google Inc.
+
+.. option:: CONFIG_USBADB_VENDORSTR
+
+   **Vendor string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_USBADB_COMPOSITE` && :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:947``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+.. option:: CONFIG_USBDEV
+
+   **USB Device Driver Support**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:27``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      USB device drivers.  See also include/nuttx/usb/usbdev.h
+
+.. option:: CONFIG_USBDEV_BUSPOWERED
+
+   **Bus powered**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/usbdev/Kconfig:70``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Select USB device powered
+
+   .. code-block:: none
+
+      Will cause USB features to indicate that the device is not self-powered
+
+.. option:: CONFIG_USBDEV_COMPOSITE
+
+   **USB composite device support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:228``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables USB composite device support
+
+.. option:: CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE
+
+   **Custom TX Fifo size**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:180``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_DMA
+
+   **Enable DMA methods**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:94``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Select this enable DMA-related methods in USB device controller driver
+      interface.  These methods include the DMA buffer allocation methods:
+      allobuffer() and freebuffer().
+
+      The USB class driver allocates packet I/O buffers for data transfer by
+      calling the driver allocbuffer() and freebuffer() methods.  Those methods
+      are only available if USBDEV_DMA is defined in the system configuration.
+
+.. option:: CONFIG_USBDEV_DMAMEMORY
+
+   **Board DMA Allocation Hooks**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_DMA` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:106``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Enable DMA methods
+
+   .. code-block:: none
+
+      The USB class driver allocates packet I/O buffers for data transfer by
+      calling the driver allocbuffer() and freebuffer() methods.  Those methods
+      are only available if USBDEV_DMA is defined in the system configuration.
+
+      If USBDEV_DMAMEMORY is also defined in the NuttX configuration, then
+      the driver implementations of the allocbuffer() and freebuffer()
+      methods may use board-specific usbdev_dma_alloc() and usbdev_dma_free().
+      If USBDEV_DMA and USBDEV_DMAMEMORY are both defined, then the board-
+      specific logic must provide the functions usbdev_dma_alloc() and
+      usbdev_dma_free(): usbdev_dma_alloc() will allocate DMA-capable
+      memory of the specified size; usbdev_dma_free() is the corresponding
+      function that will be called to free the DMA-capable memory.
+
+.. option:: CONFIG_USBDEV_DUALSPEED
+
+   **Enable high and full speed**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:43``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Hardware handles high and full speed operation (USB 2.0)
+
+.. option:: CONFIG_USBDEV_EP0_TXFIFO_SIZE
+
+   **USBDEV\_EP0\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:188``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP1_TXFIFO_SIZE
+
+   **USBDEV\_EP1\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:192``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP2_TXFIFO_SIZE
+
+   **USBDEV\_EP2\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:196``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP3_TXFIFO_SIZE
+
+   **USBDEV\_EP3\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:200``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP4_TXFIFO_SIZE
+
+   **USBDEV\_EP4\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:204``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP5_TXFIFO_SIZE
+
+   **USBDEV\_EP5\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:208``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP6_TXFIFO_SIZE
+
+   **USBDEV\_EP6\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:212``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP7_TXFIFO_SIZE
+
+   **USBDEV\_EP7\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:216``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EP8_TXFIFO_SIZE
+
+   **USBDEV\_EP8\_TXFIFO\_SIZE**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_CUSTOM_TXFIFO_SIZE` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:220``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Custom TX Fifo size
+
+.. option:: CONFIG_USBDEV_EPBUFFER_ALIGNMENT
+
+   **The usbdev ep req buffer aligned bytes**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:55``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      The aligned bytes of usbdev ep req buffer
+
+.. option:: CONFIG_USBDEV_FS
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_HPWORK`
+   :Defined at: ``drivers/usbdev/Kconfig:1827``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables USBDEV FS support, userspace can use fs to control USB device.
+
+.. option:: CONFIG_USBDEV_FS_BULK_REQLEN
+
+   **Request buffer size per endpoint**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_FS` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1854``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Request buffer size of each endpoint, rounded up to a multiple
+      of the default request size.  Reads and writes use up to this
+      many bytes per request.  0 keeps the default size (the
+      configuration descriptor size on ep0).
+
+.. option:: CONFIG_USBDEV_FS_EPNUM
+
+   **Number of EP for USBDEV FS**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_FS` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:1836``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Maximum number of eps for USBDEV FS.
+
+.. option:: CONFIG_USBDEV_FS_NEP0REQS
+
+   **Number of ep0 requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_FS` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:1848``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      The number of ep0 requests that can be in flight
+
+.. option:: CONFIG_USBDEV_FS_NPOLLWAITERS
+
+   **Number of poll waiters for USBDEV FS**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_FS` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:1842``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Maximum number of threads that can be waiting on poll().
+
+.. option:: CONFIG_USBDEV_ISOCHRONOUS
+
+   **Enable isochronous**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:37``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Build in extra support for isochronous endpoints
+
+.. option:: CONFIG_USBDEV_MAXPOWER
+
+   **Maximum power consumption in mA**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: 100
+   :Defined at: ``drivers/usbdev/Kconfig:77``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Maximum power consumption in mA.  This selection should only apply if
+      the device is bus powered (USBDEV_BUSPOWERED).  It is, however, used
+      unconditionally in several USB device drivers.
+
+.. option:: CONFIG_USBDEV_SELFPOWERED
+
+   **Self powered**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/usbdev/Kconfig:65``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Select USB device powered
+
+   .. code-block:: none
+
+      Will cause USB features to indicate that the device is self-powered
+
+.. option:: CONFIG_USBDEV_SOFINTERRUPT
+
+   **Enable USB device SOF interrupts**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:86``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enable USB start-of-frame interrupts.
+      Can be used for synchronizing to host clock rate.
+      Board logic must provide usbdev_sof_irq() function.
+
+.. option:: CONFIG_USBDEV_SUPERSPEED
+
+   **Enable super speed**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:49``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Hardware handles super speed operation (USB 3.2)
+
+.. option:: CONFIG_USBDEV_TRACE
+
+   **Enable USB tracing for debug**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_HAVE_USBTRACE`
+   :Defined at: ``drivers/usbdev/Kconfig:140``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables USB tracing for debug
+
+.. option:: CONFIG_USBDEV_TRACE_INITIALIDSET
+
+   **Initial enable bits**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:172``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      This is the set of initial USB features that are enabled at boot
+      time.  See the event ID class bit definitions in
+      include/nuttx/usbdev_trace.h.
+
+.. option:: CONFIG_USBDEV_TRACE_NRECORDS
+
+   **Number of trace entries to remember**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_TRACE` && :option:`CONFIG_USBDEV`
+   :Defaults: 128
+   :Defined at: ``drivers/usbdev/Kconfig:149``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Enable USB tracing for debug
+
+   .. code-block:: none
+
+      Number of trace entries to remember
+
+.. option:: CONFIG_USBDEV_TRACE_STRINGS
+
+   **Decode device controller events**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEBUG_USB` && :option:`CONFIG_USBDEV_TRACE` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:155``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> Enable USB tracing for debug
+
+   .. code-block:: none
+
+      If USBDEV_TRACE_STRINGS is defined, then the USB device controller
+      driver must provide arrays of strings to support decoding of device-
+      specific trace events.  These arrays of strings (and the type struct
+      trace_msg_t) are defined in include/nuttx/usb/usbdev_trace.h:
+
+      #ifdef CONFIG_USBDEV_TRACE_STRINGS
+      extern const struct trace_msg_t g_usb_trace_strings_deverror[];
+      extern const struct trace_msg_t g_usb_trace_strings_intdecode[];
+      #endif
+
+.. option:: CONFIG_USBFASTBOOT
+
+   **USB Android Debug Bridge (FASTBOOT) support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBADB` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:792``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Android Debug Bridge (ADB) support
+
+   .. code-block:: none
+
+      Enables USB Android Debug Bridge (FASTBOOT) support
+
+.. option:: CONFIG_USBMSC
+
+   **USB Mass storage class device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_BLOCK_DRIVER` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1017``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      References:
+      "Universal Serial Bus Mass Storage Class, Specification Overview,"
+      Revision 1.2,  USB Implementer's Forum, June 23, 2003.
+
+      "Universal Serial Bus Mass Storage Class, Bulk-Only Transport,"
+      Revision 1.0, USB Implementer's Forum, September 31, 1999.
+
+      "SCSI Primary Commands - 3 (SPC-3),"  American National Standard
+      for Information Technology, May 4, 2005
+
+      "SCSI Primary Commands - 4 (SPC-4),"  American National Standard
+      for Information Technology, July 19, 2008
+
+      "SCSI Block Commands -2 (SBC-2)," American National Standard
+      for Information Technology, November 13, 2004
+
+      "SCSI Multimedia Commands - 3 (MMC-3),"  American National Standard
+      for Information Technology, November 12, 2001
+
+.. option:: CONFIG_USBMSC_BULKINREQLEN
+
+   **Bulk IN request size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 512 if :option:`CONFIG_USBDEV_DUALSPEED`; 64 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:1104``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The size of the buffer in each WRITE request.  This value should to be
+      at least as large as the endpoint maxpacket size .  Most DCDs can divide
+      a large request buffer down and enqueue the smaller, outgoing packets
+      for better performance.  So, ideally, the size of write request buffer
+      should be the size of one block device sector which is, often, 512
+      bytes.  The default, however, is the minimum size of 512 or 64 bytes
+      (depending upon if dual speed operation is supported or not).
+
+.. option:: CONFIG_USBMSC_BULKOUTREQLEN
+
+   **Bulk OUT request size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 512 if :option:`CONFIG_USBDEV_DUALSPEED`; 64 if !:option:`CONFIG_USBDEV_DUALSPEED`
+   :Defined at: ``drivers/usbdev/Kconfig:1119``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The size of the buffer in each READ request.  This value should to be
+      at least as large as the endpoint maxpacket size.  Most DCDs will return
+      the completed READ request to the caller as each packet is received.
+      Therefore, there is no benefit in increasing the size of this buffer
+      beyond the maximum size of one packet.  Default:  512 or 64 bytes
+      (depending upon if dual speed operation is supported or not).
+
+.. option:: CONFIG_USBMSC_COMPOSITE
+
+   **Mass storage composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1043``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      Configure the mass storage driver as part of a composite driver
+      (only if USBDEV_COMPOSITE is also defined)
+
+.. option:: CONFIG_USBMSC_EP0MAXPACKET
+
+   **Max packet size for endpoint 0**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1056``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      Max packet size for endpoint 0
+
+.. option:: CONFIG_USBMSC_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 3
+   :Defined at: ``drivers/usbdev/Kconfig:1069``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoints that support
+      bulk OUT and IN operations
+
+.. option:: CONFIG_USBMSC_EPBULKOUT
+
+   **Bulk OUT endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:1062``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoints that support
+      bulk OUT and IN operations
+
+.. option:: CONFIG_USBMSC_IFNOBASE
+
+   **Mass storage interface number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1135``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      With composite USB drivers, the interface is not guaranteed to be zero
+      but rather, may vary according to the order in which the devices are
+      declared in the board_composite_connect() -function. This function may
+      be found in the corresponding board file. This index number may need to
+      be adjusted to match the proper interface number.
+
+.. option:: CONFIG_USBMSC_NOT_STALL_BULKEP
+
+   **Not stall USBMSC bulk endpoints for workaround**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1205``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      Not stall USBMSC bulk endpoints in some conditions.
+      Because RP2040 usbdev driver cannot handle stalling/resuming bulk
+      endpoints well, this workaround is required.
+
+.. option:: CONFIG_USBMSC_NRDREQS
+
+   **The number of read requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:1084``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The number of write/read requests that can be in flight
+
+.. option:: CONFIG_USBMSC_NWRREQS
+
+   **The number of write requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:1078``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The number of write/read requests that can be in flight
+
+.. option:: CONFIG_USBMSC_PRODUCTID
+
+   **Mass storage Product ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x5342
+   :Defined at: ``drivers/usbdev/Kconfig:1167``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The product ID (PID).
+
+.. option:: CONFIG_USBMSC_PRODUCTSTR
+
+   **Mass storage product string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: "Mass Storage"
+   :Defined at: ``drivers/usbdev/Kconfig:1173``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+.. option:: CONFIG_USBMSC_REMOVABLE
+
+   **Mass storage removable**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1183``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      Select if the media is removable
+      USB Composite Device Configuration
+
+.. option:: CONFIG_USBMSC_SCSI_PRIO
+
+   **USBMSC SCSI daemon priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 128
+   :Defined at: ``drivers/usbdev/Kconfig:1190``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      Priority of the SCSI kernel thread.  This must be a relatively high
+      priority so that the SCSI daemon can be response to USB block driver
+      accesses.
+
+.. option:: CONFIG_USBMSC_SCSI_STACKSIZE
+
+   **USBMSC SCSI daemon stack size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``drivers/usbdev/Kconfig:1198``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      Stack size used with the SCSI kernel thread.  The default value
+      is not tuned.
+
+.. option:: CONFIG_USBMSC_VENDORID
+
+   **Mass storage Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x584e
+   :Defined at: ``drivers/usbdev/Kconfig:1152``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The vendor ID (VID).  The value here is bogus.  You should not use
+      it in any commercial products!  You must go through the proper
+      channels to request a vendor ID for your company if you do not
+      already have one!
+
+.. option:: CONFIG_USBMSC_VENDORSTR
+
+   **Mass storage vendor string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_USBMSC_COMPOSITE` && :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:1161``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      The vendor ID code/string
+
+.. option:: CONFIG_USBMSC_VERSIONNO
+
+   **USB MSC Version Number**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x399
+   :Defined at: ``drivers/usbdev/Kconfig:1179``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+.. option:: CONFIG_USBMSC_WRMULTIPLE
+
+   **Write multiple blocks at once if possible**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBMSC` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1090``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Mass storage class device
+
+   .. code-block:: none
+
+      Store multiple blocks and write them in a single request.  This
+      speeds up the writing significantly with eMMC devices, for example,
+      because writing 512 bytes may be as fast as writing the complete
+      SUPER_PAGE_SIZE (see extended CSD [225] bits 0-3), which may be up
+      to 64Kb.  Real-life example with different block sizes, using the
+      dd command with argument bs=512, bs=8k (USBMSC_NWRREQS = 4, and 16):
+      512b: 470 kb/s, 8k: 5.3 Mb/s.  This is more than a tenfold increase
+      in the throughput.  Without this option enabled, the block driver's
+      block size is always used, which is usually 512 bytes.
+
+.. option:: CONFIG_USBMTP
+
+   **USB Media Transfer Protocol (MTP) support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_USBDEV_FS`
+   :Defined at: ``drivers/usbdev/Kconfig:1866``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables USB Media Transfer Protocol (MTP) support
+
+.. option:: CONFIG_USBMTP_COMPOSITE
+
+   **USBMTP composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:1875``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Configure the MTP driver as part of a composite driver
+      (only if USBDEV_COMPOSITE is also defined)
+
+.. option:: CONFIG_USBMTP_CONFIGSTR
+
+   **Configuration descriptor string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: "MTP Config"
+   :Defined at: ``drivers/usbdev/Kconfig:2070``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+.. option:: CONFIG_USBMTP_EP0MAXPACKET
+
+   **Endpoint 0 max packet size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1888``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Endpoint 0 max packet size. Default 64.
+
+.. option:: CONFIG_USBMTP_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:1897``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk IN operation.  Default: 1
+
+.. option:: CONFIG_USBMTP_EPBULKIN_FSSIZE
+
+   **Bulk IN Full Speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1963``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if Full Speed mode.
+      Default 64.
+
+.. option:: CONFIG_USBMTP_EPBULKIN_HSSIZE
+
+   **Bulk IN High Speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:1972``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if High Speed mode.
+      Default 512.
+
+.. option:: CONFIG_USBMTP_EPBULKIN_MAXBURST
+
+   **Bulk IN Super Speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1990``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max burst size for the bulk IN endpoint if Super Speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBMTP_EPBULKIN_MAXSTREAM
+
+   **Bulk IN Super Speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1997``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max stream size for the bulk IN endpoint if Super Speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBMTP_EPBULKIN_SSSIZE
+
+   **Bulk IN Super Speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:1983``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max package size for the bulk IN endpoint if Super Speed mode.
+      Default 1024.
+
+.. option:: CONFIG_USBMTP_EPBULKOUT
+
+   **Bulk OUT endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:1904``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      bulk OUT operation.  Default: 2
+
+.. option:: CONFIG_USBMTP_EPBULKOUT_FSSIZE
+
+   **Bulk OUT Full Speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1920``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if Full Speed mode.
+      Default 64.
+
+.. option:: CONFIG_USBMTP_EPBULKOUT_HSSIZE
+
+   **Bulk OUT High Speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_DUALSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 512
+   :Defined at: ``drivers/usbdev/Kconfig:1929``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if High Speed mode.
+      Default 512.
+
+.. option:: CONFIG_USBMTP_EPBULKOUT_MAXBURST
+
+   **Bulk OUT Super Speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1947``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max burst size for the bulk OUT endpoint if Super Speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBMTP_EPBULKOUT_MAXSTREAM
+
+   **Bulk OUT Super Speed MAXSTREAM size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:1954``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max stream size for the bulk OUT endpoint if Super Speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBMTP_EPBULKOUT_SSSIZE
+
+   **Bulk OUT Super Speed MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 1024
+   :Defined at: ``drivers/usbdev/Kconfig:1940``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max package size for the bulk OUT endpoint if Super Speed mode.
+      Default 1024.
+
+.. option:: CONFIG_USBMTP_EPINTIN
+
+   **Interrupt IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 5
+   :Defined at: ``drivers/usbdev/Kconfig:1911``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The logical 7-bit address of a hardware endpoint that supports
+      interrupt IN operation.  Default: 5
+
+.. option:: CONFIG_USBMTP_EPINTIN_INTERVAL
+
+   **Interrupt IN poll interval**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 10
+   :Defined at: ``drivers/usbdev/Kconfig:2012``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The poll interval for the Interrupt IN endpoint, Default 10.
+
+.. option:: CONFIG_USBMTP_EPINTIN_MAXBURST
+
+   **Interrupt IN Super Speed MAXBURST size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBDEV_SUPERSPEED` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 0
+   :Defined at: ``drivers/usbdev/Kconfig:2020``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max burst size for the Interrupt IN endpoint if Super Speed mode.
+      Default 0.
+
+.. option:: CONFIG_USBMTP_EPINTIN_SIZE
+
+   **Interrupt IN MAXPACKET size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 28
+   :Defined at: ``drivers/usbdev/Kconfig:2006``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      Max package size for the Interrupt IN endpoint, Default 28.
+
+.. option:: CONFIG_USBMTP_INTERFACESTR
+
+   **Interface descriptor string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: "MTP Interface"
+   :Defined at: ``drivers/usbdev/Kconfig:2074``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+.. option:: CONFIG_USBMTP_NRDREQS
+
+   **Number of read requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:2029``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The number of read requests that can be in flight
+
+.. option:: CONFIG_USBMTP_NWRREQS
+
+   **Number of write requests that can be in flight**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:2035``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The number of write/read requests that can be in flight
+
+.. option:: CONFIG_USBMTP_PRODUCTID
+
+   **Product ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x4e11
+   :Defined at: ``drivers/usbdev/Kconfig:2049``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The product ID code/string. Default is Nexus One.
+
+.. option:: CONFIG_USBMTP_PRODUCTSTR
+
+   **Product string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: "Nuttx MTP"
+   :Defined at: ``drivers/usbdev/Kconfig:2059``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+.. option:: CONFIG_USBMTP_SERIALSTR
+
+   **Serial string**
+
+   :Type: ``string``
+   :Depends on: !USBMTP\_BOARD\_SERIALSTR && !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: "1234"
+   :Defined at: ``drivers/usbdev/Kconfig:2063``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+.. option:: CONFIG_USBMTP_VENDORID
+
+   **Vendor ID**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: 0x18d1
+   :Defined at: ``drivers/usbdev/Kconfig:2043``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+   .. code-block:: none
+
+      The vendor ID code/string. Default is Google Inc.
+
+.. option:: CONFIG_USBMTP_VENDORSTR
+
+   **Vendor string**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_USBMTP_COMPOSITE` && :option:`CONFIG_USBMTP` && :option:`CONFIG_USBDEV`
+   :Defaults: "NuttX"
+   :Defined at: ``drivers/usbdev/Kconfig:2055``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Media Transfer Protocol (MTP) support
+
+.. option:: CONFIG_USBUVC
+
+   **USB Video Class (UVC) gadget support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:972``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support
+
+   .. code-block:: none
+
+      Enables USB Video Class (UVC) gadget device support.
+      The device appears as a USB webcam to the host.
+
+.. option:: CONFIG_USBUVC_COMPOSITE
+
+   **UVC composite support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_USBDEV_COMPOSITE` && :option:`CONFIG_USBUVC` && :option:`CONFIG_USBDEV`
+   :Defaults: n
+   :Defined at: ``drivers/usbdev/Kconfig:982``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Video Class (UVC) gadget support
+
+   .. code-block:: none
+
+      Configure the UVC driver as part of a composite USB device.
+      When enabled, the UVC gadget can be combined with other USB
+      class drivers (e.g., CDC/ACM) in a single composite device.
+
+.. option:: CONFIG_USBUVC_EP0MAXPACKET
+
+   **Max packet size for EP0**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBUVC_COMPOSITE` && :option:`CONFIG_USBUVC` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:997``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Video Class (UVC) gadget support
+
+.. option:: CONFIG_USBUVC_EPBULKIN
+
+   **Bulk IN endpoint number**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_USBUVC_COMPOSITE` && :option:`CONFIG_USBUVC` && :option:`CONFIG_USBDEV`
+   :Defaults: 1
+   :Defined at: ``drivers/usbdev/Kconfig:993``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Video Class (UVC) gadget support
+
+.. option:: CONFIG_USBUVC_EPBULKIN_FSSIZE
+
+   **Bulk IN full-speed max packet size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBUVC` && :option:`CONFIG_USBDEV`
+   :Defaults: 64
+   :Defined at: ``drivers/usbdev/Kconfig:1003``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Video Class (UVC) gadget support
+
+.. option:: CONFIG_USBUVC_NPOLLWAITERS
+
+   **Number of poll waiters**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBUVC` && :option:`CONFIG_USBDEV`
+   :Defaults: 2
+   :Defined at: ``drivers/usbdev/Kconfig:1011``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Video Class (UVC) gadget support
+
+.. option:: CONFIG_USBUVC_NWRREQS
+
+   **Number of write requests**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_USBUVC` && :option:`CONFIG_USBDEV`
+   :Defaults: 4
+   :Defined at: ``drivers/usbdev/Kconfig:1007``
+   :Menu path: (Top) -> Device Drivers -> USB Device Driver Support -> USB Video Class (UVC) gadget support

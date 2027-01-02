@@ -1,0 +1,856 @@
+:nosearch:
+
+Kconfig: graphics
+=================
+
+Configuration options defined under ``graphics`` (49 symbols).
+
+.. option:: CONFIG_NX
+
+   **NX Graphics**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_NXGLIB`, :option:`CONFIG_NXFONTS`
+   :Defined at: ``graphics/Kconfig:27``
+   :Menu path: (Top) -> Graphics Support
+
+   .. code-block:: none
+
+      Enables overall support for graphics library and NX
+
+.. option:: CONFIG_NXSTART_DEVNO
+
+   **LCD Device Number**
+
+   :Type: ``int``
+   :Depends on: (:option:`CONFIG_NX_LCDDRIVER` || :option:`CONFIG_NXSTART_EXTERNINIT`) && :option:`CONFIG_NX`
+   :Defaults: 0
+   :Defined at: ``graphics/Kconfig:539``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      LCD device number (in case there are more than one LCDs connected).
+      Default: 0
+
+.. option:: CONFIG_NXSTART_EXTERNINIT
+
+   **External Display Initialization**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: n
+   :Selects: :option:`CONFIG_LCD_EXTERNINIT` if :option:`CONFIG_LCD` && :option:`CONFIG_LCD_FRAMEBUFFER` && :option:`CONFIG_NX_LCDDRIVER`
+   :Defined at: ``graphics/Kconfig:512``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Define to support external display initialization by platform-
+      specific code.  If this option is defined, then nxmu_start()
+      will call board_graphics_setup(CONFIG_NXSTART_DEVNO) to
+      initialize the graphics device.  This option is necessary if
+      display is used that cannot be initialized using the standard
+      LCD or framebuffer interfaces.
+
+.. option:: CONFIG_NXSTART_SERVERPRIO
+
+   **NX Server priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: 110
+   :Defined at: ``graphics/Kconfig:524``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Priority of the NX server.  Default: 110.
+
+      NOTE:  NXSTART_SERVERPRIO should have a relatively high priority to
+      avoid data overrun race conditions.
+
+.. option:: CONFIG_NXSTART_SERVERSTACK
+
+   **NX Server Stack Size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``graphics/Kconfig:533``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      NX server thread stack size (in multi-user mode).  Default 2048
+
+.. option:: CONFIG_NXTERM
+
+   **NxTerm**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:371``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Enables building of the NxTerm driver.
+
+.. option:: CONFIG_NXTERM_BPP
+
+   **NxTerm BPP**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: 1 if !:option:`CONFIG_NX_DISABLE_1BPP`; 2 if !:option:`CONFIG_NX_DISABLE_2BPP`; 4 if !:option:`CONFIG_NX_DISABLE_4BPP`; 8 if !:option:`CONFIG_NX_DISABLE_8BPP`; 16 if !:option:`CONFIG_NX_DISABLE_16BPP`; 24 if !:option:`CONFIG_NX_DISABLE_24BPP`; 32 if !:option:`CONFIG_NX_DISABLE_32BPP`
+   :Defined at: ``graphics/Kconfig:381``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      Currently, NxTerm supports only a single pixel depth. This
+      configuration setting must be provided to support that single pixel depth.
+      Default: The smallest enabled pixel depth. (see NX_DISABLE_*BPP)
+
+.. option:: CONFIG_NXTERM_CACHESIZE
+
+   **Font Cache Size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: 16
+   :Defined at: ``graphics/Kconfig:409``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      NxTerm supports caching of rendered fonts. This font caching is required
+      for two reasons: (1) First, it improves text performance, but more
+      importantly (2) it preserves the font memory. Since the NX server runs on
+      a separate server thread, it requires that the rendered font memory persist
+      until the server has a chance to render the font. Unfortunately, the font
+      cache would be quite large if all fonts were saved. The NXTERM_CACHESIZE
+      setting will control the size of the font cache (in number of glyphs). Only that
+      number of the most recently used glyphs will be retained. Default: 16.
+      NOTE: There can still be a race condition between the NxTerm driver and the
+      NX task.  If you every see character corruption (especially when printing
+      a lot of data or scrolling), then increasing the value of NXTERM_CACHESIZE
+      is something that you should try.  Alternatively, you can reduce the size of
+      MQ_MAXMSGSIZE which will force NxTerm task to pace the server task.
+      NXTERM_CACHESIZE should be larger than MQ_MAXMSGSIZE in any event.
+
+.. option:: CONFIG_NXTERM_CURSORCHAR
+
+   **Character code to use as the cursor**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: 137
+   :Defined at: ``graphics/Kconfig:395``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      The bitmap code to use as the cursor.  Default '_' (137)
+
+.. option:: CONFIG_NXTERM_KBDBUFSIZE
+
+   **Keyboard Input Buffer Size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: 16
+   :Defined at: ``graphics/Kconfig:469``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      If NXTERM_NXKBDIN is enabled, then this value may be used to
+      define the size of the per-window keyboard input buffer.  Default: 16
+
+.. option:: CONFIG_NXTERM_LINESEPARATION
+
+   **Line Separation**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: 0
+   :Defined at: ``graphics/Kconfig:428``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      This the space (in rows) between each row of test.  Default: 0
+
+.. option:: CONFIG_NXTERM_MXCHARS
+
+   **Max Characters on Display**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: 128
+   :Defined at: ``graphics/Kconfig:401``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      NxTerm needs to remember every character written to the console so
+      that it can redraw the window. This setting determines the size of some
+      internal memory allocations used to hold the character data. Default: 128.
+
+.. option:: CONFIG_NXTERM_NOWRAP
+
+   **No wrap**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:434``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      By default, lines will wrap when the test reaches the right hand side
+      of the window. This setting can be defining to change this behavior so
+      that the text is simply truncated until a new line is  encountered.
+
+.. option:: CONFIG_NXTERM_NPOLLWAITERS
+
+   **Number of Poll Waiters**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: 4
+   :Defined at: ``graphics/Kconfig:476``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      The number of threads that can be waiting for read data available.
+      Default: 4
+
+.. option:: CONFIG_NXTERM_NXKBDIN
+
+   **NX KBD input**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NXTERM` && :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:444``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> NxTerm
+
+   .. code-block:: none
+
+      Take input from the NX keyboard input callback.  By default, keyboard
+      input is taken from stdin (/dev/console).  If this option is set, then
+      the interface nxterm_kdbin() is enabled.  That interface may be driven
+      by window callback functions so that keyboard input *only* goes to the
+      top window.
+
+      NOTE: nxterm_kdbin() is an internal OS API.  It can be accessed by
+      applications via the boardctl(BOARDIOC_NXTERM) interface.
+
+      The logic path is complex in this case:  (1) The keyboard input is
+      received by an application listener thread and injected into NX via
+      nx_kbdin().  NX sends (2) the keyboard input to single the NX window
+      that has focus.  That window then (3) gives the keyboard input to the
+      single NxTerm associated with the window via boardctl(BOARDIOC_NXTERM).
+
+      NOTE:  If CONFIG_NXTERM_NXKBDIN not defined, then NxTerm input coming
+      directly from /dev/console.  That works well if there is only a single
+      NxTerm window.  But if there are multiple NxTerm windows, then it is
+      anyone's guess which will receive the keyboard input.  That does not
+      work well in such cases.
+
+.. option:: CONFIG_NXTK_AUTORAISE
+
+   **Autoraise**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:363``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      If set, a window will be raised to the top if the mouse position is over a
+      visible portion of the window.  Default: A mouse button must be clicked over
+      a visible portion of the window.
+
+.. option:: CONFIG_NXTK_BORDERCOLOR1
+
+   **Border Color**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_NXTK_DEFAULT_BORDERCOLORS` && :option:`CONFIG_NX`
+   :Defaults: 0x0
+   :Defined at: ``graphics/Kconfig:333``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Framed Window Borders
+
+   .. code-block:: none
+
+      Specify the colors of the border used with framed windows.
+      NXTL_BORDERCOLOR1 is the "normal" color of the border.
+      NXTK_BORDERCOLOR2 is the shadow side color and so is normally darker.
+      NXTK_BORDERCOLOR3 is the shiny side color and so is normally brighter.
+
+.. option:: CONFIG_NXTK_BORDERCOLOR2
+
+   **Darker Border Color**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_NXTK_DEFAULT_BORDERCOLORS` && :option:`CONFIG_NX`
+   :Defaults: 0x0
+   :Defined at: ``graphics/Kconfig:342``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Framed Window Borders
+
+   .. code-block:: none
+
+      Specify the colors of the border used with framed windows.
+      NXTL_BORDERCOLOR1 is the "normal" color of the border.
+      NXTK_BORDERCOLOR2 is the shadow side color and so is normally darker.
+      NXTK_BORDERCOLOR3 is the shiny side color and so is normally brighter.
+
+.. option:: CONFIG_NXTK_BORDERCOLOR3
+
+   **Brighter Border Color**
+
+   :Type: ``hex``
+   :Depends on: !:option:`CONFIG_NXTK_DEFAULT_BORDERCOLORS` && :option:`CONFIG_NX`
+   :Defaults: 0x0
+   :Defined at: ``graphics/Kconfig:351``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Framed Window Borders
+
+   .. code-block:: none
+
+      Specify the colors of the border used with framed windows.
+      NXTL_BORDERCOLOR1 is the "normal" color of the border.
+      NXTK_BORDERCOLOR2 is the shadow side color and so is normally darker.
+      NXTK_BORDERCOLOR3 is the shiny side color and so is normally brighter.
+
+.. option:: CONFIG_NXTK_BORDERWIDTH
+
+   **Border Width**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: 4
+   :Defined at: ``graphics/Kconfig:316``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Framed Window Borders
+
+   .. code-block:: none
+
+      Specifies the width of the border (in pixels) used with framed windows.
+      The default is 4.
+
+.. option:: CONFIG_NXTK_DEFAULT_BORDERCOLORS
+
+   **Use Default Border Colors**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Defined at: ``graphics/Kconfig:323``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Framed Window Borders
+
+   .. code-block:: none
+
+      If this option is defined, the default system border colors will be
+      used on framed windows.  Otherwise, additional options will be
+      present so that you can define custom board colors.
+
+.. option:: CONFIG_NX_ANTIALIASING
+
+   **Anti-aliasing support**
+
+   :Type: ``bool``
+   :Depends on: (!:option:`CONFIG_NX_DISABLE_16BPP` || !:option:`CONFIG_NX_DISABLE_24BPP` || !:option:`CONFIG_NX_DISABLE_32BPP`) && !:option:`CONFIG_NX_LCDDRIVER` && :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:148``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Enable support for anti-aliasing when rendering lines as various
+      orientations.
+
+.. option:: CONFIG_NX_BGCOLOR
+
+   **Initial background color**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: 0x0
+   :Defined at: ``graphics/Kconfig:139``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      NX will clear the background plane initially.  This is the default
+      color that will be used when the background is cleared.  Note: This
+      logic would have to be extended if you want to support multiple
+      color planes.
+
+.. option:: CONFIG_NX_BLOCKING
+
+   **Blocking**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:487``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Open the client message queues in blocking mode.  In this case,
+      nx_eventhandler() will not return until a message is received and processed.
+
+.. option:: CONFIG_NX_DISABLE_16BPP
+
+   **Disable 16 BPP**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_DISABLE_16BPP` if :option:`CONFIG_NXFONTS`
+   :Defined at: ``graphics/Kconfig:229``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Supported Pixel Depths
+
+   .. code-block:: none
+
+      NX supports a variety of pixel depths.  You can save some memory by disabling
+      support for unused color depths.  The selection disables support for 16BPP
+      pixel depth.
+
+.. option:: CONFIG_NX_DISABLE_1BPP
+
+   **Disable 1 BPP**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_DISABLE_1BPP` if :option:`CONFIG_NXFONTS`
+   :Defined at: ``graphics/Kconfig:193``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Supported Pixel Depths
+
+   .. code-block:: none
+
+      NX supports a variety of pixel depths.  You can save some memory by disabling
+      support for unused color depths.  The selection disables support for 1BPP
+      pixel depth.
+
+.. option:: CONFIG_NX_DISABLE_24BPP
+
+   **Disable 24 BPP**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_DISABLE_24BPP` if :option:`CONFIG_NXFONTS`
+   :Defined at: ``graphics/Kconfig:238``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Supported Pixel Depths
+
+   .. code-block:: none
+
+      NX supports a variety of pixel depths.  You can save some memory by disabling
+      support for unused color depths.  The selection disables support for 24BPP
+      pixel depth.
+
+.. option:: CONFIG_NX_DISABLE_2BPP
+
+   **Disable 2 BPP**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_DISABLE_2BPP`
+   :Defined at: ``graphics/Kconfig:202``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Supported Pixel Depths
+
+   .. code-block:: none
+
+      NX supports a variety of pixel depths.  You can save some memory by disabling
+      support for unused color depths.  The selection disables support for 2BPP
+      pixel depth.
+
+.. option:: CONFIG_NX_DISABLE_32BPP
+
+   **Disable 32 BPP**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_DISABLE_32BPP` if :option:`CONFIG_NXFONTS`
+   :Defined at: ``graphics/Kconfig:247``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Supported Pixel Depths
+
+   .. code-block:: none
+
+      NX supports a variety of pixel depths.  You can save some memory by disabling
+      support for unused color depths.  The selection disables support for 32BPP
+      pixel depth.
+
+.. option:: CONFIG_NX_DISABLE_4BPP
+
+   **Disable 4 BPP**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_DISABLE_4BPP` if :option:`CONFIG_NXFONTS`
+   :Defined at: ``graphics/Kconfig:211``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Supported Pixel Depths
+
+   .. code-block:: none
+
+      NX supports a variety of pixel depths.  You can save some memory by disabling
+      support for unused color depths.  The selection disables support for 4BPP
+      pixel depth.
+
+.. option:: CONFIG_NX_DISABLE_8BPP
+
+   **Disable 8 BPP**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_DISABLE_8BPP` if :option:`CONFIG_NXFONTS`
+   :Defined at: ``graphics/Kconfig:220``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Supported Pixel Depths
+
+   .. code-block:: none
+
+      NX supports a variety of pixel depths.  You can save some memory by disabling
+      support for unused color depths.  The selection disables support for 8BPP
+      pixel depth.
+
+.. option:: CONFIG_NX_HWCURSOR
+
+   **Hardware cursor support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FB_HWCURSOR` && :option:`CONFIG_EXPERIMENTAL` && <choice>
+   :Defined at: ``graphics/Kconfig:125``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Cursor support
+
+   .. code-block:: none
+
+      Hardware cursor support has not been implemented, hence the
+      EXPERIMENTAL dependency.
+
+.. option:: CONFIG_NX_HWCURSORIMAGE
+
+   **Support hardware cursor images**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX_HWCURSOR` && :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:134``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+.. option:: CONFIG_NX_KBD
+
+   **Keyboard Support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:306``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Input Devices
+
+   .. code-block:: none
+
+      Build in support of keypad/keyboard input.
+
+.. option:: CONFIG_NX_LCDDRIVER
+
+   **LCD driver**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_LCD` && :option:`CONFIG_NX`
+   :Defaults: y
+   :Defined at: ``graphics/Kconfig:37``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      By default, the NX graphics system uses the frame buffer driver interface
+      defined in include/nuttx/video/fb.h.  However, if LCD is support is enabled,
+      this option is provided to select, instead, the LCD driver interface
+      defined in include/nuttx/lcd/lcd.h.
+
+.. option:: CONFIG_NX_MXCLIENTMSGS
+
+   **Max Client Messages**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: 16
+   :Defined at: ``graphics/Kconfig:503``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Specifies the maximum number of messages that can fit in the message queues.
+      No additional resources are allocated, but this can be set to prevent
+      flooding of the client or server with too many messages (PREALLOC_MQ_MSGS
+      controls how many messages are pre-allocated).
+
+.. option:: CONFIG_NX_MXSERVERMSGS
+
+   **Max Server Messages**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: 32
+   :Defined at: ``graphics/Kconfig:494``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Specifies the maximum number of messages that can fit in the message queues.
+      No additional resources are allocated, but this can be set to prevent
+      flooding of the client or server with too many messages (PREALLOC_MQ_MSGS
+      controls how many messages are pre-allocated).
+
+.. option:: CONFIG_NX_NDISPLAYS
+
+   **Maximum number of displays supported**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: 1
+   :Defined at: ``graphics/Kconfig:47``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      The maximum number of displays that can be supported by the NX server.
+      Normally this takes the value one but may be increased to support systems
+      with multiple displays.
+
+.. option:: CONFIG_NX_NOCURSOR
+
+   **No cursor support**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``graphics/Kconfig:101``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Cursor support
+
+.. option:: CONFIG_NX_NPLANES
+
+   **Number of Color Planes**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: 1
+   :Defined at: ``graphics/Kconfig:56``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Some YUV color formats requires support for multiple planes, one for
+      each color component.  Unless you have such special hardware (and
+      are willing to debug a lot of untested logic), this value should be
+      set to 1.
+
+.. option:: CONFIG_NX_PACKEDMSFIRST
+
+   **Packed MS First**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: y
+   :Selects: :option:`CONFIG_NXFONTS_PACKEDMSFIRST` if :option:`CONFIG_NXFONTS`, :option:`CONFIG_LCD_PACKEDMSFIRST` if :option:`CONFIG_LCD`
+   :Defined at: ``graphics/Kconfig:258``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      If a pixel depth of less than 8-bits is used, then NX needs to know if the
+      pixels pack from the MS to LS or from LS to MS
+
+.. option:: CONFIG_NX_RAMBACKED
+
+   **RAM backed windows**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:66``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      If this option is selected, then windows may be optionally created
+      with a RAM framebuffer backing up the window content.  Rending into
+      the window will result in rending into the backup framebuffer, then
+      updating the physical display from the framebuffer.
+
+      The advantage of this option is that the application that manages
+      window will no longer receive redraw() callbacks.  Those calls
+      normally occur when a window "above" moves exposing a portion of the
+      window below.  If this option is selected, then the system will
+      redraw the exposed portion of the window from the backup framebuffer
+      without intervention of the window applications.  This greatly
+      reduces the complexity of the application and performance of the
+      window at the expense of increased memory usage.
+
+      Redraw requests in other cases are also suppressed:  Changes to window
+      position, size, etc.  As a consequence, some manual updates will be
+      required when certain events occur (like removing a toolbar from a
+      window).
+
+      An exception is the case when the window is resized to a wider and/or
+      taller size.  In that case, the redraw callback will till occur.
+      It is necessary in that case to provide new graphic content for the
+      extended window area.
+
+      NOTE:  A significant amount of RAM, usually external SDRAM, may be
+      required to use per-window framebuffers.
+
+.. option:: CONFIG_NX_SWCURSOR
+
+   **Software cursor support**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_NX_LCDDRIVER` && :option:`CONFIG_NX_DISABLE_1BPP` && :option:`CONFIG_NX_DISABLE_2BPP` && :option:`CONFIG_NX_DISABLE_4BPP` && !:option:`CONFIG_BUILD_KERNEL` && <choice>
+   :Defined at: ``graphics/Kconfig:104``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Cursor support
+
+   .. code-block:: none
+
+      Software cursor support has several dependencies are due to un-
+      implemented cursor capabilities.  This assumes the following:
+
+        1. You are using a framebuffer hardware interface.  This is
+           because the logic to implement this feature on top of the LCD
+           interface has not been implemented.
+        2. The pixel depth is greater then or equal to 8-bits (8-bpp,
+           16-bpp, 24/32/-bpp).  This is because the logic to handle
+           pixels smaller than 1-byte has not been implemented,
+        3. For FLAT and PROTECTED builds only.  In those builds, the
+           cursor image resides in the common application space and is
+           assumed to pesist as long as needed.  But with the KERNEL
+           build, the image will lie in a process space and will not be
+           generally available.  In that case, we could keep the image in
+           a shared memory region or perhaps copy the image into a kernel
+           internal buffer.  Neither of  those are implemented.
+
+.. option:: CONFIG_NX_UPDATE
+
+   **Display update hooks**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: :option:`CONFIG_FB_UPDATE` && !:option:`CONFIG_NX_LCDDRIVER`
+   :Defined at: ``graphics/Kconfig:164``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Enable a callout to inform some external module that the display has
+      been updated.  This would be useful in a couple for cases.
+
+      - When a serial LCD is used, but a framebuffer is used to access the
+        LCD.  In this case, the update callout can be used to refresh the
+        affected region of the display.
+
+      - When VNC is enabled.  This is case, this callout is necessary to
+        update the remote frame buffer to match the local framebuffer.
+
+      When this feature is enabled, some external logic must provide this
+      interface:
+
+        fb_vtable_s
+        {
+          int (*updatearea)(FAR struct fb_vtable_s *vtable,
+                            FAR const struct fb_area_s *area);
+        };
+
+      That is the function that will handle the notification.  It
+      receives the rectangular region that was updated in the provided
+      plane.
+
+.. option:: CONFIG_NX_WRITEONLY
+
+   **Write-only Graphics Device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: :option:`CONFIG_NX_LCDDRIVER` && :option:`CONFIG_LCD_NOGETRUN`
+   :Defined at: ``graphics/Kconfig:156``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics
+
+   .. code-block:: none
+
+      Define if the underlying graphics device does not support read operations.
+      Automatically defined if NX_LCDDRIVER and LCD_NOGETRUN are
+      defined.
+
+.. option:: CONFIG_NX_XYINPUT
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NX`
+   :Defaults: n
+   :Defined at: ``graphics/Kconfig:269``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Input Devices
+
+.. option:: CONFIG_NX_XYINPUT_MOUSE
+
+   **Mouse device support**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Selects: :option:`CONFIG_NX_XYINPUT`
+   :Defined at: ``graphics/Kconfig:282``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Input Devices -> Mouse/Touchscreen Support
+
+   .. code-block:: none
+
+      X/Y positional input is provided by a mouse.  The only difference
+      between the mouse and touchscreen selection is in the presence or
+      absence of the mouse buttons.  This difference is not used within
+      NuttX itself, however, graphics applications may need this
+      information, for example, to handle the different ways that graphic
+      elements are selected and dragged.
+
+.. option:: CONFIG_NX_XYINPUT_NONE
+
+   **No X/Y input device**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``graphics/Kconfig:277``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Input Devices -> Mouse/Touchscreen Support
+
+   .. code-block:: none
+
+      There is no X/Y positional input device connected
+
+.. option:: CONFIG_NX_XYINPUT_TOUCHSCREEN
+
+   **Touchscreen device support**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Selects: :option:`CONFIG_NX_XYINPUT`
+   :Defined at: ``graphics/Kconfig:293``
+   :Menu path: (Top) -> Graphics Support -> NX Graphics -> Input Devices -> Mouse/Touchscreen Support
+
+   .. code-block:: none
+
+      X/Y positional input is provided by a touchscreen.  The only difference
+      between the mouse and touchscreen selection is in the presence or
+      absence of the mouse buttons.  This difference is not used within
+      NuttX itself, however, graphics applications may need this
+      information, for example, to handle the different ways that graphic
+      elements are selected and dragged.

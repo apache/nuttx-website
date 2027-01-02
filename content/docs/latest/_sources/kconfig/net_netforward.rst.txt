@@ -1,0 +1,329 @@
+:nosearch:
+
+Kconfig: net/netforward
+=======================
+
+Configuration options defined under ``net/netforward`` (17 symbols).
+
+.. option:: CONFIG_NET_CANFORWARD
+
+   **Enable CAN forward function**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_CAN` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NET_FORWARD`
+   :Defined at: ``net/netforward/Kconfig:42``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      Enable CAN forward function. Packets received will be forwarded to the
+      appropriate network device. Routing table support is required.
+
+.. option:: CONFIG_NET_CANFORWARD_ASYNC
+
+   **Enable async CAN gateway forwarding**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/netforward/Kconfig:189``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      Enable async forwarding for CAN gateway rules.
+      When enabled, rules with CGW_FLAGS_CAN_ASYNC flag set in
+      their flags field are forwarded asynchronously via a dedicated
+      workqueue instead of being forwarded synchronously in the RX
+      path. This reduces RX path latency for fan-out scenarios such
+      as 1722-to-CAN. When disabled, all rules are forwarded
+      synchronously (original behavior).
+
+.. option:: CONFIG_NET_CANFORWARD_HASH_BITS
+
+   **CAN gateway hash table bits (buckets = 2^N)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD` && :option:`CONFIG_NET`
+   :Defaults: 4
+   :Defined at: ``net/netforward/Kconfig:51``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Enable CAN forward function
+
+   .. code-block:: none
+
+      Number of hash bits of the CAN gateway rule table of a device.
+      Larger values use more memory but shorten the lookup of
+      exact-match rules.
+
+      Buckets = 2^N, plus one wildcard bucket for partial-mask and
+      inverted rules.  The table is allocated on the first rule added
+      to a device: (2^N + 1) * sizeof(dq_queue_t) bytes.
+
+.. option:: CONFIG_NET_CANFORWARD_IEEE1722ACF
+
+   **Enable ieee1722 acf function support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/netforward/Kconfig:65``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Enable CAN forward function
+
+.. option:: CONFIG_NET_CANFORWARD_WORK_PERIOD_MS
+
+   **CAN gateway deferred drain interval (0 = event-triggered)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD_ASYNC` && :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``net/netforward/Kconfig:221``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Enable async CAN gateway forwarding
+
+   .. code-block:: none
+
+      Controls how the deferred CAN gateway worker is triggered:
+        0 - Event mode: worker is scheduled immediately when a
+            frame is enqueued (lowest latency, higher RX cost).
+        >0 - Periodic mode: worker drains the queue every N ms.
+            RX path only enqueues without scheduling the worker
+            (lower per-frame RX cost, up to N ms extra latency).
+
+.. option:: CONFIG_NET_CANFORWARD_WORK_PRIORITY
+
+   **CAN gateway async forwarding work priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD_ASYNC` && :option:`CONFIG_NET`
+   :Defaults: 200
+   :Defined at: ``net/netforward/Kconfig:204``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Enable async CAN gateway forwarding
+
+   .. code-block:: none
+
+      Priority of the dedicated CAN gateway workqueue thread used
+      for async forwarding. Must be lower than any real-time
+      periodic task that must not be preempted (e.g. 1ms cyclic
+      task at priority 201). Default 200 ensures the forwarding
+      worker yields to such tasks while still running at a
+      reasonably high priority.
+
+.. option:: CONFIG_NET_CANFORWARD_WORK_STACKSIZE
+
+   **CAN gateway async forwarding work stack size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD_ASYNC` && :option:`CONFIG_NET`
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``net/netforward/Kconfig:215``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Enable async CAN gateway forwarding
+
+   .. code-block:: none
+
+      Stack size of the dedicated CAN gateway workqueue thread.
+
+.. option:: CONFIG_NET_FORWARD
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/netforward/Kconfig:27``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      Enable forwarding function.
+
+.. option:: CONFIG_NET_FORWARD_ALLOC_STRUCT
+
+   **Dynamic forwarding structures allocation**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET`
+   :Defaults: 1
+   :Defined at: ``net/netforward/Kconfig:171``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      When set to 0 all dynamic allocations are disabled
+
+      When set to 1 a new forwarding structure will be allocated every
+      time, and it will be free'd when no longer needed.
+
+      Setting this to 2 or more will allocate the forwarding structures
+      in batches (with batch size equal to this config). When a I/O buffer
+      chain head is no longer needed, it will be returned to the free
+      forwarding structures pool, and it will never be deallocated!
+
+      Note: maximum number of allocated forwarding structures is limited
+      to CONFIG_IOB_NBUFFERS - CONFIG_IOB_THROTTLE to avoid consuming all
+      the IOBs.
+
+.. option:: CONFIG_NET_FORWARD_NCALLBACKS
+
+   **Temporary cached forward callbacks max number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_FORWARD` && :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``net/netforward/Kconfig:139``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      Maximum number of forward callbacks that may be cached on the
+      callback list of one outgoing device while waiting to be sent, to
+      avoid over-consumption of the callback pool.  A packet that would
+      exceed the limit is dropped.  Zero means no limit.
+
+.. option:: CONFIG_NET_FORWARD_NSTRUCT
+
+   **Number of pre-allocated forwarding structures**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_FORWARD` && :option:`CONFIG_NET`
+   :Defaults: 4
+   :Defined at: ``net/netforward/Kconfig:149``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      When packets are forwarded from on device to another, a structure
+      must be allocated to hold the state of forwarding across several
+      asynchronous events.  Those structures are pre-allocated for
+      minimal, deterministic performance and to prevent hogging of memory
+      (of course, that means that this value must be carefully selected
+      for your application).  This setting defines the number of such pre-
+      allocated structures.
+
+      NOTE: This setting effectively puts a maximum on the number of
+      packets that may be waiting to be forwarded from one network device
+      to another.  CONFIG_IOB_NBUFFERS also limits the forward because the
+      payload of the packet (up to the MSS) is retain in IOBs.
+
+      WARNING: DO NOT set this setting to a value greater than or equal to
+      CONFIG_IOB_NBUFFERS, otherwise it may consume all the IOB and let
+      netdev fail to work.
+
+.. option:: CONFIG_NET_IEEE1722ACF_CAN_RX_TIMESTAMP
+
+   **Reuse CAN IOB receive timestamp for ACF CAN message**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD_IEEE1722ACF` && :option:`CONFIG_NET_TIMESTAMP` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/netforward/Kconfig:70``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Enable CAN forward function -> Enable ieee1722 acf function support
+
+   .. code-block:: none
+
+      When enabled, the IEEE 1722 ACF CAN message timestamp will
+      prefer the receive timestamp already carried in the source
+      CAN IOB (io_time) if it is valid (non-zero).  This provides
+      a more accurate timestamp when the CAN frame was received
+      through a gateway route with hardware RX timestamping.
+      If the IOB timestamp is not valid, it falls back to reading
+      the stream PTP / system clock.
+
+.. option:: CONFIG_NET_IEEE1722_PKTSIZE
+
+   **IEEE 1722 packet buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_CANFORWARD_IEEE1722ACF` && :option:`CONFIG_NET`
+   :Defaults: :option:`CONFIG_NET_ETH_PKTSIZE`
+   :Defined at: ``net/netforward/Kconfig:83``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Enable CAN forward function -> Enable ieee1722 acf function support
+
+   .. code-block:: none
+
+      Packet buffer size for IEEE 1722 (Audio Video Bridging) packets.
+
+.. option:: CONFIG_NET_IPFORWARD
+
+   **Enable L2 forwarding**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NET_FORWARD`
+   :Defined at: ``net/netforward/Kconfig:33``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      Enable forwarding of packets.  Packets received with IP addresses
+      that are not supported by this platform will be forwarded to the
+      appropriate network device.  Routing table support may be required.
+
+.. option:: CONFIG_NET_IPFORWARD_BROADCAST
+
+   **Forward broadcast/multicast packets**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_IPFORWARD` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/netforward/Kconfig:91``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection
+
+   .. code-block:: none
+
+      If selected, broadcast packets received on one network device will
+      be forwarded though other network devices.
+
+.. option:: CONFIG_NET_IPFORWARD_MULTICAST
+
+   **Receiver-aware multicast forwarding**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_IPFORWARD_BROADCAST` && :option:`CONFIG_NET_SOCKOPTS` && (!:option:`CONFIG_NET_IPv4` || :option:`CONFIG_NET_IGMP_SOCKET`) && (!:option:`CONFIG_NET_IPv6` || :option:`CONFIG_NET_ICMPv6_SOCKET`) && :option:`CONFIG_NET`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NETDEV_IFINDEX`
+   :Defined at: ``net/netforward/Kconfig:99``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Forward broadcast/multicast packets
+
+   .. code-block:: none
+
+      If selected, multicast packets are forwarded only as configured by
+      a multicast routing application, with the MRT_* socket options of
+      Linux (MRT6_* for IPv6).  The application owns the configuration:
+      it opens a raw IPPROTO_IGMP socket (IPPROTO_ICMPV6 for IPv6),
+      enables multicast routing with MRT_INIT, adds the network devices
+      that take part as virtual interfaces and adds (*,G) entries that
+      list the interface a group arrives on and the interfaces it is
+      forwarded to.
+
+      A multicast packet is forwarded only if an entry of its group
+      matches the interface that it arrived on.  Nothing is forwarded
+      while no application owns the configuration, and everything is
+      removed when the owner closes its socket.  Broadcast packets are
+      not affected and are still forwarded through all devices.
+
+      Local delivery of multicast packets is not changed by this option:
+      it is still controlled by the groups that were joined on the
+      receiving device with IGMP or MLD.
+
+      If this option is not selected, multicast packets are forwarded
+      through all network devices as before, and no additional code or
+      data is built.
+
+.. option:: CONFIG_NET_IPFORWARD_MULTICAST_NENTRIES
+
+   **Number of multicast forwarding entries**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_IPFORWARD_MULTICAST` && :option:`CONFIG_NET`
+   :Defaults: 8
+   :Defined at: ``net/netforward/Kconfig:128``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Internet Protocol Selection -> Forward broadcast/multicast packets -> Receiver-aware multicast forwarding
+
+   .. code-block:: none
+
+      The maximum number of (*,G) entries of the multicast forwarding
+      table, for IPv4 and IPv6 together.  The table is statically
+      allocated, each entry takes 56 bytes when IPv6 is enabled and
+      44 bytes for IPv4 only.

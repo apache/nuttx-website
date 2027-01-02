@@ -1,0 +1,117 @@
+:nosearch:
+
+Kconfig: arch/risc-v/src/eic7700x
+=================================
+
+Configuration options defined under ``arch/risc-v/src/eic7700x`` (5 symbols).
+
+.. option:: CONFIG_EIC7700X_CLK
+
+   **CRG clock provider**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_EIC7700X` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: y
+   :Selects: :option:`CONFIG_CLK`
+   :Defined at: ``arch/risc-v/src/eic7700x/Kconfig:29``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      Register the Clock and Reset Generator (CRG) clock tree with the
+      NuttX clock framework.  Registration itself writes nothing: the
+      tree comes up describing the PLL, mux, divider and gate
+      configuration the boot loader left behind.  The tree is visible
+      through /proc/clk when procfs is enabled.
+
+      A clock moves only when a driver asks it to, by enabling a gate,
+      setting a divider, or reparenting a mux.  A mux that carries a
+      clock the system is running on will speed up on request but
+      refuses to slow down, since that would change the timing every
+      driver downstream was configured for while they are using it.
+
+.. option:: CONFIG_EIC7700X_CPUCLK
+
+   **CPU core clock control**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_EIC7700X` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: n
+   :Selects: :option:`CONFIG_EIC7700X_CLK`
+   :Defined at: ``arch/risc-v/src/eic7700x/Kconfig:46``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      Measure and set the speed of the four application cores.
+
+      The measurement is real: it counts core cycles against the
+      crystal-derived time counter rather than decoding the PLL,
+      because the manual and the vendor disagree by a factor of two
+      about which PLL output the cores run from.
+
+.. option:: CONFIG_EIC7700X_CPU_FREQ_MHZ
+
+   **CPU clock at boot (MHz)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_EIC7700X_CPUCLK` && :option:`CONFIG_ARCH_CHIP_EIC7700X` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: 1400
+   :Defined at: ``arch/risc-v/src/eic7700x/Kconfig:60``
+   :Menu path: (Top) -> System Type -> CPU core clock control
+
+   .. code-block:: none
+
+      Where to put the cores at boot, from the vendor's validated
+      set: 400, 500, 600, 700, 800, 1000, 1100, 1200, 1300 or 1400.
+      Every one of them runs at the same core voltage, so no
+      regulator is involved.  The boot firmware already leaves the
+      cores at 1400, so the default changes nothing and merely says
+      so in the log.
+
+.. option:: CONFIG_EIC7700X_PINCTRL
+
+   **CLMM pad multiplexing**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_EIC7700X` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: y
+   :Selects: :option:`CONFIG_PINCTRL`
+   :Defined at: ``arch/risc-v/src/eic7700x/Kconfig:86``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      Describe the pads of the Chip Level Mode Mux (CLMM) to the NuttX
+      pinctrl framework.  Initialisation writes nothing to the hardware:
+      a pad only moves when a driver asks it to.
+
+      Every pad on the SoC shares its ball with something else, so the
+      UARTs beyond the console, the GPIO block and the peripheral buses
+      all need a pad configured here before they reach a pin.
+
+      The board reports the pad count and how many differ from their
+      reset defaults once, at startup.  With DEBUG_PINCTRL_INFO the
+      driver also logs each pad as it is configured.
+
+.. option:: CONFIG_EIC7700X_RESET
+
+   **CRG reset provider**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_EIC7700X` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: y
+   :Selects: :option:`CONFIG_RESET`
+   :Defined at: ``arch/risc-v/src/eic7700x/Kconfig:72``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      Register the reset lines of the Clock and Reset Generator (CRG)
+      with the NuttX reset framework.  Registration writes nothing to
+      the hardware: a line only moves when a driver asks it to.
+
+      Lines that carry the interconnect, the DDR path, the U84 cluster
+      or the configuration path back to the CRG are registered so that
+      they can be released and read, but refuse to be asserted, since
+      asserting one of them takes down the system doing the asserting.

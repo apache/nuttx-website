@@ -166,6 +166,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../reference/index.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../kconfig/index.html">Configuration Options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../applications/index.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../developing/index.html">Developing NuttX</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../about/index.html">About</a></li>
@@ -260,7 +261,7 @@ is the nature of the file descriptor. When you open a file or a driver from
 any thread in a task, you receive a file descriptor that you then may use
 in the task to access the device.</p>
 <p>In the NuttX implementation, that file descriptor is really an index into
-a pre-allocated array of type struct file.
+a table of references to instances of type struct file.
 It is really the underlying struct file instance referred to by the
 file descriptor that use used to access the device.
 The file descriptor/index is simply a portable way to reference the struct
@@ -270,11 +271,11 @@ file instance.</p>
 <p>In NuttX, threads are organized into task groups, see
 <a class="reference internal" href="../scheduling/tasks_vs_threads.html#tasks-vs-threads"><span class="std std-ref">Tasks vs. Threads</span></a> for more details.</p>
 </div>
-<p>Each task group has its own array of struct file. All of the threads within
-the same task group share the same array allocation. Therefore, the same file
+<p>Each task group has its own table. All of the threads within
+the same task group share the same table. Therefore, the same file
 descriptor index is valid for all threads within the task group.</p>
 <p>But, on the other hand, threads running within a different task group
-use a different array of struct file and file descriptors opened
+use a different table and file descriptors opened
 in this other task group have no relationship.
 In short, file descriptors cannot be used by different tasks.</p>
 <p>A driver must not be associated with any specific task group’s resources.
@@ -282,83 +283,41 @@ That would make the driver dependent upon that task group. Any task should be
 able top open and use the driver. Therefore, the driver cannot use
 file descriptors to access the contained driver instance.</p>
 <p>So, if you cannot use file descriptors within a device drivers, how can
-one driver contain another driver instance? The answer is by detaching
-the file descriptor from the open file instance.</p>
+one driver contain another driver instance? The answer is by opening
+the driver without a file descriptor.</p>
 </section>
-<section id="detaching-open-files">
-<h2>Detaching Open Files<a class="headerlink" href="#detaching-open-files" title="Permalink to this heading"></a></h2>
-<p>There is an internal OS interface called <code class="docutils literal notranslate"><span class="pre">file_detach()</span></code> that is prototyped
+<section id="opening-files-without-a-descriptor">
+<h2>Opening Files without a Descriptor<a class="headerlink" href="#opening-files-without-a-descriptor" title="Permalink to this heading"></a></h2>
+<p>There is an internal OS interface called <code class="docutils literal notranslate"><span class="pre">file_open()</span></code> that is prototyped
 and described in the header file <code class="docutils literal notranslate"><span class="pre">include/nuttx/fs/fs.h</span></code>:</p>
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cm">/****************************************************************************</span>
-<span class="cm"> * Name: file_detach</span>
-<span class="cm"> *</span>
-<span class="cm"> * Description:</span>
-<span class="cm"> *   This function is used to device drivers to create a task-independent</span>
-<span class="cm"> *   handle to an entity in the file system.  file_detach() duplicates the</span>
-<span class="cm"> *   'struct file' that underlies the file descriptor, then closes the file</span>
-<span class="cm"> *   descriptor.</span>
-<span class="cm"> *</span>
-<span class="cm"> *   This function will fail if fd is not a valid file descriptor.  In</span>
-<span class="cm"> *   particular, it will fail if fd is a socket descriptor.</span>
-<span class="cm"> *</span>
-<span class="cm"> * Input Parameters:</span>
-<span class="cm"> *   fd    - The file descriptor to be detached.  This descriptor will be</span>
-<span class="cm"> *           closed and invalid if the file was successfully detached.</span>
-<span class="cm"> *   filep - A pointer to a user provided memory location in which to</span>
-<span class="cm"> *           received the duplicated, detached file structure.</span>
-<span class="cm"> *</span>
-<span class="cm"> * Returned Value:</span>
-<span class="cm"> *   Zero (OK) is returned on success; A negated errno value is returned on</span>
-<span class="cm"> *   any failure to indicate the nature of the failure.</span>
-<span class="cm"> *</span>
-<span class="cm"> ****************************************************************************/</span>
-
-<span class="cp">#if CONFIG_NFILE_DESCRIPTORS &gt; 0</span>
-<span class="kt">int</span><span class="w"> </span><span class="nf">file_detach</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">);</span>
-<span class="cp">#endif</span>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="nf">file_open</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">,</span><span class="w"> </span><span class="n">FAR</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">oflags</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
 </pre></div>
 </div>
-<p>In order to use <code class="docutils literal notranslate"><span class="pre">file_detach()</span></code> you would do the following:</p>
+<p>It is similar to the standard <code class="docutils literal notranslate"><span class="pre">open()</span></code>, but it initializes a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">file</span></code>
+that is provided by the caller and does not allocate a file descriptor. It
+returns zero on success or a negated errno value.</p>
+<p>In order to use <code class="docutils literal notranslate"><span class="pre">file_open()</span></code> you would do the following:</p>
 <ul class="simple">
 <li><p>Allocate an instance of struct file either dynamically or statically.
 This instance will represent the contained driver.</p></li>
-<li><p>Open the file or driver to get a file descriptor</p></li>
-<li><p>Call <code class="docutils literal notranslate"><span class="pre">file_detach()</span></code> in order to clone the underlying struct file to your
-allocated instance. Detaching the file descriptor has the side-effect
-of closing the original instance.</p></li>
-<li><p>You can then use the driver methods of the contained driver directly from
-your driver. These driver methods are described in <code class="docutils literal notranslate"><span class="pre">include/nuttx/fs/fs.h</span></code>.</p></li>
+<li><p>Call <code class="docutils literal notranslate"><span class="pre">file_open()</span></code> with this instance and the path of the file or driver.</p></li>
+<li><p>You can then use the interfaces listed below with this instance from any
+task.</p></li>
 </ul>
-<p>There is also a <code class="docutils literal notranslate"><span class="pre">file_close_detached()</span></code> internal OS function that you can use
-to recover resources if you no longer need the contained driver instance:</p>
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cm">/****************************************************************************</span>
-<span class="cm"> * Name: file_close_detached</span>
-<span class="cm"> *</span>
-<span class="cm"> * Description:</span>
-<span class="cm"> *   Close a file that was previously detached with file_detach().</span>
-<span class="cm"> *</span>
-<span class="cm"> * Input Parameters:</span>
-<span class="cm"> *   filep - A pointer to a user provided memory location containing the</span>
-<span class="cm"> *           open file data returned by file_detach().</span>
-<span class="cm"> *</span>
-<span class="cm"> * Returned Value:</span>
-<span class="cm"> *   Zero (OK) is returned on success; A negated errno value is returned on</span>
-<span class="cm"> *   any failure to indicate the nature of the failure.</span>
-<span class="cm"> *</span>
-<span class="cm"> ****************************************************************************/</span>
-
-<span class="kt">int</span><span class="w"> </span><span class="nf">file_close_detached</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">);</span>
+<p>Call <code class="docutils literal notranslate"><span class="pre">file_close()</span></code> to recover resources if you no longer need the contained
+driver instance:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="nf">file_close</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">);</span>
 </pre></div>
 </div>
 <p>This technique is not limited to character drivers but can also be used
 with files in a file system or even block drivers.</p>
 </section>
-<section id="detached-file-helpers">
-<h2>Detached File Helpers<a class="headerlink" href="#detached-file-helpers" title="Permalink to this heading"></a></h2>
-<p>Once the file structure has been detached from its file descriptor,
-you can no longer use the standard VFS functions <code class="docutils literal notranslate"><span class="pre">read()</span></code>, <code class="docutils literal notranslate"><span class="pre">write()</span></code>,
+<section id="helpers-for-files-without-a-descriptor">
+<h2>Helpers for Files without a Descriptor<a class="headerlink" href="#helpers-for-files-without-a-descriptor" title="Permalink to this heading"></a></h2>
+<p>Without a file descriptor, you cannot use the standard VFS functions
+<code class="docutils literal notranslate"><span class="pre">read()</span></code>, <code class="docutils literal notranslate"><span class="pre">write()</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ioctl()</span></code>, etc. Fortunately, there are a parallel set of interfaces
-that can be used with detached files. These are described in detail
+that can be used with a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">file</span></code>. These are described in detail
 in <code class="docutils literal notranslate"><span class="pre">include/nuttx/fs/fs.h</span></code> and only listed here below:</p>
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="kt">ssize_t</span><span class="w"> </span><span class="nf">file_read</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">,</span><span class="w"> </span><span class="n">FAR</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">nbytes</span><span class="p">);</span>
 <span class="kt">ssize_t</span><span class="w"> </span><span class="nf">file_write</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">,</span><span class="w"> </span><span class="n">FAR</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">nbytes</span><span class="p">);</span>
@@ -370,7 +329,7 @@ in <code class="docutils literal notranslate"><span class="pre">include/nuttx/fs
 <span class="kt">int</span><span class="w"> </span><span class="nf">file_ioctl</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">req</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">arg</span><span class="p">);</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">file_fsync</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">);</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">file_dup2</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep1</span><span class="p">,</span><span class="w"> </span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep2</span><span class="p">);</span>
-<span class="kt">int</span><span class="w"> </span><span class="nf">file_vfcntl</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cmd</span><span class="p">,</span><span class="w"> </span><span class="kt">va_list</span><span class="w"> </span><span class="n">ap</span><span class="p">);</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">file_fcntl</span><span class="p">(</span><span class="n">FAR</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">file</span><span class="w"> </span><span class="o">*</span><span class="n">filep</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cmd</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
 </pre></div>
 </div>
 </section>
@@ -384,9 +343,9 @@ solution worked well in most cases.</p>
 <code class="docutils literal notranslate"><span class="pre">stdout</span></code> was redirected such as when a USB or a Telnet console was used.
 In those cases, SYSLOG output would go to different places depending upon
 how stdout was re-directed within a given task group.</p>
-<p>This was fixed using <code class="docutils literal notranslate"><span class="pre">file_detach()</span></code>. In the default case, the SYSLOG
-initialization logic now opens <code class="docutils literal notranslate"><span class="pre">/dev/console</span></code> then calls <code class="docutils literal notranslate"><span class="pre">file_detach()</span></code>
-to disassociate the open file instance from any task group.
+<p>This was fixed using <code class="docutils literal notranslate"><span class="pre">file_open()</span></code>. The SYSLOG console channel
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CONSOLE</span></code>) opens <code class="docutils literal notranslate"><span class="pre">/dev/console</span></code> with it, so the open file
+instance does not belong to any task group.
 Now, SYSLOG output consistently goes to <code class="docutils literal notranslate"><span class="pre">/dev/console</span></code> regardless of how
 file descriptor <code class="docutils literal notranslate"><span class="pre">1</span></code> may be re-directed when SYSLOG output is generated.</p>
 </section>
@@ -395,13 +354,13 @@ file descriptor <code class="docutils literal notranslate"><span class="pre">1</
 <p>There are some other examples in analog joystick lower half drivers
 that use the ADC character driver to read joystick positions:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>boards/arm/stm32f4/nucleo-f411re/src/stm32_ajoystick.c:
-  ret = file_detach(fd, &amp;g_adcfile);
+  ret = file_open(&amp;g_adcfile, "/dev/adc0", O_RDONLY);
 
 boards/arm/stm32l4/nucleo-l476rg/src/stm32_ajoystick.c:
-  ret = file_detach(fd, &amp;g_adcfile);
+  ret = file_open(&amp;g_adcfile, "/dev/adc0", O_RDONLY);
 
 boards/arm/sama5/sama5d3-xplained/src/sam_ajoystick.c:
-  ret = file_detach(fd, &amp;g_adcfile);
+  ret = file_open(&amp;g_adcfile, "/dev/adc0", O_RDONLY);
 </pre></div>
 </div>
 </section>
@@ -412,8 +371,9 @@ not the place for that whole story. Instead, we will just summarize
 that story here. First, let’s compare file and socket descriptors here.
 Socket descriptors are similar to file descriptors in that:</p>
 <ul class="simple">
-<li><p>They are a numeric index into a task-private array of structures.
-For the case of socket descriptors, this is an array of type struct socket.</p></li>
+<li><p>They are a numeric index into a task-private table. Both kinds of
+descriptors use the same table: the <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">file</span></code> of a socket descriptor
+refers to a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">socket</span></code>.</p></li>
 <li><p>Like the file descriptor, the socket descriptor is simply a portable way
 to reference the underlying socket structure.</p></li>
 <li><p>And also like the file descriptor, the socket descriptor is meaningful
@@ -428,19 +388,11 @@ interfaces all have the prefix <code class="docutils literal notranslate"><span 
 <code class="docutils literal notranslate"><span class="pre">include/nuttx/net/net.h</span></code>. They are not discussed further here.</p>
 <p>These low-level socket interfaces are also independent of task groups
 and may be used without regard to the thread that created the socket.
-The primary usage difference is in how the struct socket instances are created:</p>
-<ul class="simple">
-<li><p>In the case of struct file, there is no special <code class="docutils literal notranslate"><span class="pre">file_open()</span></code> interface
-to create the detached file reference. Instead, a two step procedure is used:
-First the file is opened the standard <code class="docutils literal notranslate"><span class="pre">open()</span></code> function to obtain the
-file descriptor, then the struct file is detached from the file descriptor
-using <code class="docutils literal notranslate"><span class="pre">file_detach()</span></code>.</p></li>
-<li><p>The struct socket instance, on the other hand, is created in the detached
-state directly using <code class="docutils literal notranslate"><span class="pre">psock_socket()</span></code>.</p></li>
-</ul>
+The struct socket instance is created with <code class="docutils literal notranslate"><span class="pre">psock_socket()</span></code>, as a struct
+file instance is with <code class="docutils literal notranslate"><span class="pre">file_open()</span></code>.</p>
 <p>You can find a good example of a character driver that contains
 a task-independent socket interface in the Telnet character driver at
-<code class="docutils literal notranslate"><span class="pre">driver/net/telnet.c</span></code>. That driver is used to encapsulate a Telnet
+<code class="docutils literal notranslate"><span class="pre">drivers/net/telnet.c</span></code>. That driver is used to encapsulate a Telnet
 session and to provide Telnet <code class="docutils literal notranslate"><span class="pre">stdin</span></code>, <code class="docutils literal notranslate"><span class="pre">stdout</span></code>, and <code class="docutils literal notranslate"><span class="pre">stderr</span></code>
 for remote NSH sessions.</p>
 </section>

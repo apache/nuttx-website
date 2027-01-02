@@ -175,6 +175,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../reference/index.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kconfig/index.html">Configuration Options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../applications/index.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../developing/index.html">Developing NuttX</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../about/index.html">About</a></li>
@@ -337,6 +338,102 @@ during board initialization, before the USB host waiter thread begins
 enumerating devices.</p>
 <p><strong>Examples</strong>: <code class="docutils literal notranslate"><span class="pre">drivers/usbhost/usbhost_cdcecm.c</span></code>,
 <code class="docutils literal notranslate"><span class="pre">boards/arm/stm32h5/nucleo-h563zi/configs/nshusbnet/defconfig</span></code>.</p>
+</section>
+<section id="device-information-in-procfs">
+<h2>Device Information in procfs<a class="headerlink" href="#device-information-in-procfs" title="Permalink to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">CONFIG_USBHOST_PROCFS=y</span></code> every enumerated device is listed under
+<code class="docutils literal notranslate"><span class="pre">/proc/usb</span></code>, in the layout Linux uses under <code class="docutils literal notranslate"><span class="pre">/sys/bus/usb/devices</span></code>.
+The <code class="docutils literal notranslate"><span class="pre">lsusb</span></code> command (<a class="reference internal" href="../../../applications/system/lsusb/index.html"><span class="doc">lsusb List USB Devices</span></a>) reads this
+directory.</p>
+<p>Each device holding a USB address has a directory named
+<code class="docutils literal notranslate"><span class="pre">&lt;bus&gt;-&lt;devpath&gt;</span></code>, where <code class="docutils literal notranslate"><span class="pre">devpath</span></code> is the dot-separated path of port
+numbers from the root hub, as the host controller and the hubs number
+them:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; ls /proc/usb
+/proc/usb:
+ 1-5.1/
+ 1-5/
+ 1-6/
+nsh&gt; cat /proc/usb/1-6/idVendor
+0627
+</pre></div>
+</div>
+<p>The directory holds one file per attribute, with the names and value
+formats of Linux sysfs:</p>
+<table class="docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">busnum</span></code></p></td>
+<td><p>Bus number, the controller number plus one</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">devnum</span></code></p></td>
+<td><p>Device address</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">devpath</span></code></p></td>
+<td><p>Port path from the root hub, e.g. <code class="docutils literal notranslate"><span class="pre">5.1</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">speed</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.5</span></code>, <code class="docutils literal notranslate"><span class="pre">12</span></code>, <code class="docutils literal notranslate"><span class="pre">480</span></code>, <code class="docutils literal notranslate"><span class="pre">5000</span></code> or <code class="docutils literal notranslate"><span class="pre">10000</span></code>
+(Mbit/s), or <code class="docutils literal notranslate"><span class="pre">unknown</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">version</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bcdUSB</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">2.00</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">idVendor</span></code></p></td>
+<td><p>Vendor ID, four hex digits</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">idProduct</span></code></p></td>
+<td><p>Product ID, four hex digits</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bcdDevice</span></code></p></td>
+<td><p>Device release, four hex digits</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bDeviceClass</span></code></p></td>
+<td><p>Device class, two hex digits; likewise
+<code class="docutils literal notranslate"><span class="pre">bDeviceSubClass</span></code> and <code class="docutils literal notranslate"><span class="pre">bDeviceProtocol</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bMaxPacketSize0</span></code></p></td>
+<td><p>Maximum packet size of endpoint 0</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bNumConfigurations</span></code></p></td>
+<td><p>Number of configurations</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bConfigurationValue</span></code></p></td>
+<td><p>Value of the active configuration</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bNumInterfaces</span></code></p></td>
+<td><p>Interfaces of the active configuration</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bmAttributes</span></code></p></td>
+<td><p>Attributes of the active configuration, hex</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bMaxPower</span></code></p></td>
+<td><p>Maximum power of the active configuration, in mA</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">manufacturer</span></code></p></td>
+<td><p>Manufacturer string, if the device has one</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">product</span></code></p></td>
+<td><p>Product string, if the device has one</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">serial</span></code></p></td>
+<td><p>Serial number string, if the device has one</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">descriptors</span></code></p></td>
+<td><p>Binary: the device descriptor followed by the
+complete configuration descriptor of the active
+configuration, as read from the device</p></td>
+</tr>
+</tbody>
+</table>
+<p>Every value but <code class="docutils literal notranslate"><span class="pre">descriptors</span></code> ends with a newline.  The strings are read
+in US English (language ID 0x0409) during enumeration, and only with
+<code class="docutils literal notranslate"><span class="pre">CONFIG_USBHOST_PROCFS_STRINGS=y</span></code>.</p>
+<p>A directory appears once the device is configured and is removed when its
+address is released; a file that is open at that time fails its reads
+from then on.  A device whose class is given in its device descriptor and
+that no class driver accepts releases its address during enumeration, so
+it is not listed.  Unlike Linux there are no root hub or interface
+directories, and <code class="docutils literal notranslate"><span class="pre">/proc/usb</span></code> only exists while a device is attached.</p>
 </section>
 <section id="usb-host-controller-drivers">
 <h2>USB Host Controller Drivers<a class="headerlink" href="#usb-host-controller-drivers" title="Permalink to this heading"></a></h2>

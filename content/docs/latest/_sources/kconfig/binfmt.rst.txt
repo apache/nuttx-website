@@ -1,0 +1,421 @@
+:nosearch:
+
+Kconfig: binfmt
+===============
+
+Configuration options defined under ``binfmt`` (24 symbols).
+
+.. option:: CONFIG_BINFMT_BUILTIN_STRICT_PATH
+
+   **Match a builtin application by path as POSIX specifies**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_BUILTIN` && !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:83``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      By default, the builtin binary format looks up only the last part of
+      a path, so exec("/nonexistent/hello") starts the builtin application
+      "hello", and so does exec("/tmp/hello") for a file that is not a
+      program.  POSIX wants ENOENT and ENOEXEC.
+
+      With this option, a name with a '/' matches a builtin application
+      only if it names a file in a mounted BINFS (FS_BINFS).  A bare name
+      still matches.
+
+      Code that starts a builtin application by a path with no file there
+      then fails.  Without a BINFS at /bin this includes popen() without
+      LIBC_ENVPATH ("/bin/sh": no shell, so a shell command fails with
+      ENOENT), a script with "#!/bin/sh", the shell "/bin/sh" of BASIC and
+      dropbear, the default shell of ADB, and the shell "/bin/nsh" that
+      getpwnam() reports for root.
+
+.. option:: CONFIG_BINFMT_CHECKEXEC
+
+   **Check the execute permission of programs**
+
+   :Type: ``bool``
+   :Defaults: :option:`CONFIG_SCHED_USER_IDENTITY`
+   :Defined at: ``binfmt/Kconfig:262``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Refuse to start a program from a file that has no execute
+      permission, with EACCES.  Each binary format checks the mode of
+      the file that it opens, also for scripts and their interpreters.  With
+      SCHED_USER_IDENTITY, the owner, group or other execute bit is
+      checked for the effective user and group IDs.  Without it, any
+      execute bit is enough.
+
+      File systems without a stored mode (for example FAT) report
+      execute permission for all files, unless they are mounted with
+      MS_NOEXEC.  On a file system that stores the mode, a program that
+      was created with a mode without execute bits needs chmod first.
+
+.. option:: CONFIG_BINFMT_CONSTRUCTORS
+
+   **C++ Static Constructor Support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_HAVE_CXX` && :option:`CONFIG_ELF`
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:235``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Built-in support for C++ constructors in loaded modules.  Currently
+      only support for ELF binary formats.
+
+.. option:: CONFIG_BINFMT_DISABLE
+
+   **Disable BINFMT support**
+
+   :Type: ``bool``
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``binfmt/Kconfig:27``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      By default, support for loadable binary formats is built.  This logic
+      may be suppressed by defining this setting.
+
+.. option:: CONFIG_BINFMT_ELF_EXECUTABLE
+
+   **Executable ELF**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_ELF_EXECUTABLE` && <choice>
+   :Defined at: ``binfmt/Kconfig:254``
+   :Menu path: (Top) -> Binary Loader -> File output format
+
+   .. code-block:: none
+
+      Produce a full linked executable object as output.
+
+.. option:: CONFIG_BINFMT_ELF_RELOCATABLE
+
+   **Relocatable ELF**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``binfmt/Kconfig:249``
+   :Menu path: (Top) -> Binary Loader -> File output format
+
+   .. code-block:: none
+
+      Produce a relocatable object as output. This is also known as partial linking.
+
+.. option:: CONFIG_BINFMT_LOADABLE
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: n
+   :Selects: :option:`CONFIG_MODULES`
+   :Defined at: ``binfmt/Kconfig:44``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Automatically selected if a loadable binary format is selected.
+
+.. option:: CONFIG_BINFMT_SCRIPT
+
+   **Enable script (#!) binary format**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:70``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Enable support for executing files that start with a "#!"
+      (shebang) line.  When posix_spawn / exec targets such a file,
+      the shebang interpreter is loaded via the normal binfmt chain
+      and the original script path is forwarded to it at argv[1],
+      so the interpreter (sh, lua, python, ...) auto-executes it.
+
+      The interpreter itself must be loadable by another registered
+      binfmt handler (builtin, ELF, etc.).
+
+.. option:: CONFIG_BINFMT_STORE_FILENAME
+
+   **Store the binary filename**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:278``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Store the filename of the loaded binary
+
+.. option:: CONFIG_ELF
+
+   **Enable the ELF Binary Format**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: n
+   :Selects: :option:`CONFIG_BINFMT_LOADABLE`, :option:`CONFIG_LIBC_ELF`
+   :Defined at: ``binfmt/Kconfig:104``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Enable support for the ELF binary format.  Default: n
+
+.. option:: CONFIG_ELF_FIXUP
+
+   **NuttX fixed address elf**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:153``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Build fixed address applications to elf.
+
+.. option:: CONFIG_ELF_FIXUP_CUSTOM_LAYOUT
+
+   **Elf fixup custom layout**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: ""
+   :Defined at: ``binfmt/Kconfig:206``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      ELF Fixup allows for customized memory allocation for apps,
+      formatted as follows: app1, [app2, [app3]], flash start,
+      flash size, ram start, ram size [, appX, flash startX, flash
+      sizeX, ram startX, ram sizeX]
+      app1, app2, and app3 will allocate memory from flash start
+      and ram start. Multiple app groups can be parsed.
+
+.. option:: CONFIG_ELF_FIXUP_CUSTOM_TABLE
+
+   **Use externally-defined elf fixup table**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:217``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      Bypass the automatically generated fixup table at the end of
+      the ELF fixup flash region and require the user to provide the
+      table in their own translation unit:
+
+        extern const struct elf_fixup_s g_elf_fixup_table[];
+        extern const size_t g_elf_fixup_table_size;
+
+      The first element MUST be { .entry = 0 } (head sentinel) so
+      the existing reverse scan terminates correctly. The user file
+      is typically placed under the board source directory and added
+      to the board build via Make.defs/CMakeLists.txt.
+
+.. option:: CONFIG_ELF_FIXUP_FLASH_SIZE
+
+   **Elf fixup flash size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: :option:`CONFIG_FLASH_SIZE` if :option:`CONFIG_BOOT_RUNFROMFLASH`; 0
+   :Defined at: ``binfmt/Kconfig:169``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      Size in bytes of the flash region that holds the fixed
+      address ELF segments and the fixup table.
+
+.. option:: CONFIG_ELF_FIXUP_FLASH_START
+
+   **Elf fixup flash start**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: :option:`CONFIG_FLASH_START` if :option:`CONFIG_BOOT_RUNFROMFLASH`; 0x0
+   :Defined at: ``binfmt/Kconfig:161``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      Start address of the flash region that holds the fixed
+      address ELF segments and the fixup table.
+
+.. option:: CONFIG_ELF_FIXUP_NSEGMENTS
+
+   **Elf fixup segments**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: 3
+   :Defined at: ``binfmt/Kconfig:191``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      Describes how many memory segments the loaded
+      elf can load at most.
+
+.. option:: CONFIG_ELF_FIXUP_RAM_SIZE
+
+   **Elf fixup ram size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: :option:`CONFIG_RAM_SIZE`
+   :Defined at: ``binfmt/Kconfig:184``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      Size in bytes of the RAM region used by the fixed address
+      ELF applications.
+
+.. option:: CONFIG_ELF_FIXUP_RAM_START
+
+   **Elf fixup ram start**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: :option:`CONFIG_RAM_START`
+   :Defined at: ``binfmt/Kconfig:177``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      Start address of the RAM region used by the fixed address
+      ELF applications.
+
+.. option:: CONFIG_ELF_FIXUP_SKIP_ZERO_BSS
+
+   **Skip zeroing BSS of fixed address elf**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ELF_FIXUP`
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:198``
+   :Menu path: (Top) -> Binary Loader -> NuttX fixed address elf
+
+   .. code-block:: none
+
+      Skip zeroing the uninitialized data segment (BSS) when
+      loading a fixed address elf.  Only enable this if BSS
+      memory is already zeroed by other means.
+
+.. option:: CONFIG_ELF_STACKSIZE
+
+   **ELF Stack Size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ELF` && !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``binfmt/Kconfig:113``
+   :Menu path: (Top) -> Binary Loader -> Enable the ELF Binary Format
+
+   .. code-block:: none
+
+      This is the default stack size that will be used when starting ELF binaries.
+
+.. option:: CONFIG_FDPIC
+
+   **FDPIC modules**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_ELF_FDPIC` && :option:`CONFIG_ELF` && !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: n
+   :Selects: :option:`CONFIG_PIC`
+   :Defined at: ``binfmt/Kconfig:119``
+   :Menu path: (Top) -> Binary Loader -> Enable the ELF Binary Format
+
+   .. code-block:: none
+
+      Load ELF modules built for the FDPIC ABI.
+
+      An FDPIC module places its read-only and writable segments
+      independently, so its text can be executed directly out of flash
+      while only the writable segment is copied to RAM, once per running
+      instance.  A filesystem that can show its media, such as XIPFS or
+      ROMFS, gives that result.  On any other filesystem the loader copies
+      the text to RAM, and the module runs but shares nothing.
+
+      Building a module needs an arm-uclinuxfdpiceabi linker.  The stock
+      arm-none-eabi compiler emits correct FDPIC objects for both C and
+      C++, so only the link needs it.
+
+      What this adds over the position independent ELF support already
+      present is a function pointer that carries its own data base, as a
+      two word descriptor rather than a bare code address.  That is what
+      lets a module be called back on a thread it did not create, such as
+      the work queue worker that runs a SIGEV_THREAD notification.
+
+      Selecting this makes ten libc and sched entry points that can
+      accept a callback from a module resolve such a descriptor before
+      storing or branching to it.  Each costs a register read and a
+      branch on a path that is not hot.
+
+      This implementation covers ARM Thumb-2.
+
+.. option:: CONFIG_NXFLAT
+
+   **Enable the NXFLAT Binary Format**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: n
+   :Selects: :option:`CONFIG_BINFMT_LOADABLE`, :option:`CONFIG_PIC`
+   :Defined at: ``binfmt/Kconfig:58``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Enable support for the NXFLAT binary format.  Default: n
+
+.. option:: CONFIG_PATH_INITIAL
+
+   **Initial PATH Value**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_LIBC_ENVPATH` && !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: ""
+   :Defined at: ``binfmt/Kconfig:36``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      The initial value of the PATH variable.  This is the colon-separated
+      list of absolute paths.  E.g., "/bin:/usr/bin:/sbin"
+
+.. option:: CONFIG_PIC
+
+   **Executable elf position-independent support**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BINFMT_DISABLE`
+   :Defaults: n
+   :Defined at: ``binfmt/Kconfig:51``
+   :Menu path: (Top) -> Binary Loader
+
+   .. code-block:: none
+
+      Automatically selected if the binary format requires position
+      independent operation.

@@ -145,6 +145,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../guides/index.html">Guides</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../os/index.html">OS Design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../reference/index.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../kconfig/index.html">Configuration Options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../applications/index.html">Applications</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../developing/index.html">Developing NuttX</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/index.html">Contributing</a></li>
@@ -187,6 +188,7 @@
 <li class="toctree-l4 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">mkfsdata.py</span></code></a><ul>
 <li class="toctree-l5"><a class="reference internal" href="#example-usage">Example usage</a></li>
 <li class="toctree-l5"><a class="reference internal" href="#command-line-options">Command-line options</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#output-of-inc">Output of <code class="docutils literal notranslate"><span class="pre">--inc</span></code></a></li>
 <li class="toctree-l5"><a class="reference internal" href="#limitations">Limitations</a></li>
 </ul>
 </li>
@@ -252,10 +254,17 @@
              
   <section id="mkfsdata-py">
 <h1><code class="docutils literal notranslate"><span class="pre">mkfsdata.py</span></code><a class="headerlink" href="#mkfsdata-py" title="Permalink to this heading"></a></h1>
-<p>Use <code class="docutils literal notranslate"><span class="pre">tools/mkfsdata.py</span></code> to embed static web content in a C source file
-for the NuttX web server.  The script uses the Python 3 standard library.
-The web server example’s Makefile still invokes <a class="reference internal" href="mkfsdata-pl.html"><span class="doc">mkfsdata.pl</span></a> and
-requires Perl when it regenerates the file.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">tools/mkfsdata.py</span></code> to embed static web content in the firmware. It has
+two modes:</p>
+<ul class="simple">
+<li><p>By default, it writes a C source file with all the files of a directory, for
+the NuttX web server in <code class="docutils literal notranslate"><span class="pre">apps/netutils/webserver</span></code>.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">--inc</span></code>, it writes the bytes of one file, for
+<a class="reference internal" href="../../applications/netutils/httpserver/index.html"><span class="doc">httpserver HTTP server</span></a> or any other array.</p></li>
+</ul>
+<p>The script uses the Python 3 standard library. The web server example’s
+Makefile still invokes <a class="reference internal" href="mkfsdata-pl.html"><span class="doc">mkfsdata.pl</span></a> and requires Perl when it regenerates
+the file.</p>
 <section id="example-usage">
 <h2>Example usage<a class="headerlink" href="#example-usage" title="Permalink to this heading"></a></h2>
 <p>From the NuttX source root, create a directory containing one page:</p>
@@ -279,9 +288,30 @@ the input directory to avoid including it on the next run.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">--add-progmem</span></code></dt><dd><p>Add <code class="docutils literal notranslate"><span class="pre">PROGMEM</span></code> to the data array declarations for AVR.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">--inc</span> <span class="pre">FILE</span></code></dt><dd><p>Write only the bytes of <code class="docutils literal notranslate"><span class="pre">FILE</span></code>, and not the files of <code class="docutils literal notranslate"><span class="pre">DIR</span></code>. See below.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">--gzip</span></code></dt><dd><p>With <code class="docutils literal notranslate"><span class="pre">--inc</span></code>, compress the file.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-h</span></code>, <code class="docutils literal notranslate"><span class="pre">--help</span></code></dt><dd><p>Show usage and exit.</p>
 </dd>
 </dl>
+</section>
+<section id="output-of-inc">
+<h2>Output of <code class="docutils literal notranslate"><span class="pre">--inc</span></code><a class="headerlink" href="#output-of-inc" title="Permalink to this heading"></a></h2>
+<p>The output is a list of bytes, to include in the initializer of an array:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>python3<span class="w"> </span>tools/mkfsdata.py<span class="w"> </span>--inc<span class="w"> </span>site/index.html<span class="w"> </span>--gzip<span class="w"> </span>-o<span class="w"> </span>index.html.gz.inc
+</pre></div>
+</div>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">g_index_html</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span>
+<span class="p">{</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"index.html.gz.inc"</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+<p>The output has no date in it, so the same file gives the same output, with the
+same version of zlib. An empty file is an error. For the rules of the build, see
+<a class="reference internal" href="../../applications/netutils/httpserver/index.html"><span class="doc">httpserver HTTP server</span></a>. The limitations below do not
+apply to <code class="docutils literal notranslate"><span class="pre">--inc</span></code>, and <code class="docutils literal notranslate"><span class="pre">--gzip</span></code> needs Python 3.8.</p>
 </section>
 <section id="limitations">
 <h2>Limitations<a class="headerlink" href="#limitations" title="Permalink to this heading"></a></h2>

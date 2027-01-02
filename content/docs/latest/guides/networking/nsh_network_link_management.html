@@ -214,6 +214,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../os/index.html">OS Design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../reference/index.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../kconfig/index.html">Configuration Options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../applications/index.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../developing/index.html">Developing NuttX</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../about/index.html">About</a></li>
@@ -272,12 +273,13 @@ network bringup occurs asynchronously, and the NSH prompt appears immediately
 is enabled with the following setting and is the first prerequisite for the full
 NSH link management feature:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_NETINIT_THREAD</span></code>. Refer to the help text in the Kconfig file for
-this option (<code class="docutils literal notranslate"><span class="pre">apps/nshlib/Kconfig</span></code>). Additional information about this
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NETINIT_THREAD</span></code>. Refer to the help text in the Kconfig file for
+this option (<code class="docutils literal notranslate"><span class="pre">apps/netutils/netinit/Kconfig</span></code>). Additional information about this
 setting is included there.</p></li>
 </ul>
 <p>The logic that implements NSH network management is provided in
-<code class="docutils literal notranslate"><span class="pre">apps/nshlib/nsh_netinit.c</span></code>. The behavior of that logic depends on multiple
+<code class="docutils literal notranslate"><span class="pre">apps/netutils/netinit/netinit.c</span></code> and is built with
+<code class="docutils literal notranslate"><span class="pre">CONFIG_NETUTILS_NETINIT</span></code>. The behavior of that logic depends on multiple
 configuration settings. First, there are some additional prerequisites that
 must be satisfied:</p>
 <ul>
@@ -287,7 +289,7 @@ commands must be provided by the Ethernet driver to support certain PHY
 operations needed for link management. These operations are not complex and
 are implemented for Atmel SAM4/4, SAMA5 families, and for the STMicro STM32.
 See <code class="docutils literal notranslate"><span class="pre">nuttx/arch/arm/src/sam34/sam_emac.c</span></code>,
-<code class="docutils literal notranslate"><span class="pre">nuttx/arch/arm/src/sam34/sam_emaca.c</span></code>, <code class="docutils literal notranslate"><span class="pre">sam_emacb.c</span></code>, and <code class="docutils literal notranslate"><span class="pre">sam_gmac.c</span></code>,
+<code class="docutils literal notranslate"><span class="pre">nuttx/arch/arm/src/sama5/sam_emaca.c</span></code>, <code class="docutils literal notranslate"><span class="pre">sam_emacb.c</span></code>, and <code class="docutils literal notranslate"><span class="pre">sam_gmac.c</span></code>,
 and <code class="docutils literal notranslate"><span class="pre">nuttx/arch/arm/src/common/stm32/stm32_eth_v1.c</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_PHY_INTERRUPT</span></code>
 This is not a user-selectable option. Rather, it is set when selecting a board
@@ -308,13 +310,14 @@ advertise that <code class="docutils literal notranslate"><span class="pre">arch
 <li><p><code class="docutils literal notranslate"><span class="pre">nuttx/boards/arm/sama5/sama5d4-ek/src/sam_ethernet.c</span></code></p></li>
 </ul>
 </li>
-<li><p>Other requirements: UDP support must be enabled (<code class="docutils literal notranslate"><span class="pre">CONFIG_NET_UDP</span></code>), and
-signals must not be disabled (<code class="docutils literal notranslate"><span class="pre">CONFIG_DISABLE_SIGNALS</span></code>).</p></li>
+<li><p>Other requirements: UDP support must be enabled (<code class="docutils literal notranslate"><span class="pre">CONFIG_NET_UDP</span></code>), pthreads
+must not be disabled (<code class="docutils literal notranslate"><span class="pre">CONFIG_DISABLE_PTHREAD</span></code>), and
+<code class="docutils literal notranslate"><span class="pre">CONFIG_NETINIT_NETLOCAL</span></code> must not be set.</p></li>
 </ul>
 <p>With all these prerequisites in place, NSH network management can be enabled on
 the NSH network initialization thread by selecting these additional options:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_NETINIT_MONITOR</span></code>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NETINIT_MONITOR</span></code>
 By default, the network initialization thread brings up the network (or
 fails while trying) then exits, freeing all resources it used. If this option
 is selected, however, the network initialization thread will persist
@@ -325,18 +328,18 @@ required for network initialization are never released.</p></li>
 </ul>
 <p>If the network monitor is selected, additional options control its behavior:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_NETINIT_SIGNO</span></code>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NETINIT_SIGNO</span></code>
 The network monitor logic receives signals when there is a change in link
 status. This setting can be used to customize the signal number to avoid
 conflicts.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_NETINIT_RETRYMSEC</span></code>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NETINIT_RETRYMSEC</span></code>
 When the network is down, the initialization thread will periodically attempt
 to bring the network back up. Because this can be time-consuming, the retry
 operation is performed only at the interval specified by this value, in
 milliseconds.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_NETINIT_THREAD_STACKSIZE</span></code>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NETINIT_THREAD_STACKSIZE</span></code>
 The stack size for the network initialization thread.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NSH_NETINIT_THREAD_PRIORITY</span></code>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_NETINIT_THREAD_PRIORITY</span></code>
 The network initialization thread priority.</p></li>
 </ul>
 </section>

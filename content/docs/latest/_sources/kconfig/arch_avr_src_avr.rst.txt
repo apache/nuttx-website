@@ -1,0 +1,271 @@
+:nosearch:
+
+Kconfig: arch/avr/src/avr
+=========================
+
+Configuration options defined under ``arch/avr/src/avr`` (13 symbols).
+
+.. option:: CONFIG_AVR_ATMEL_AVR_TOOLCHAIN
+
+   **Atmel AVR Toolchain**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_TOOLCHAIN_WINDOWS` && <choice>
+   :Selects: :option:`CONFIG_CYGWIN_WINTOOL` if :option:`CONFIG_WINDOWS_CYGWIN`
+   :Defined at: ``arch/avr/src/avr/Kconfig:49``
+   :Menu path: (Top) -> System Type -> Toolchain
+
+   .. code-block:: none
+
+      Atmel provides GNU Toolchain for AVR development. It can
+      be obtained by installing Atmel Studio 6 and later or
+      as standalone package from Atmel.
+
+.. option:: CONFIG_AVR_BUILDROOT_TOOLCHAIN
+
+   **Buildroot**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``arch/avr/src/avr/Kconfig:83``
+   :Menu path: (Top) -> System Type -> Toolchain
+
+   .. code-block:: none
+
+      There is a DIY buildroot version for the AVR boards here:
+      http://sourceforge.net/projects/nuttx/files/buildroot/. See
+      the following section for details on building this toolchain.
+
+.. option:: CONFIG_AVR_CONST_TO_FLMAP
+
+   **Use memory-mapped access to flash**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_AVR_HAVE_BOARD_FLMAP` && :option:`CONFIG_AVR_HAVE_FLMAP` && <choice>
+   :Defined at: ``arch/avr/src/avr/Kconfig:134``
+   :Menu path: (Top) -> System Type -> Const variable placement
+
+   .. code-block:: none
+
+      Newer AVR chips - namely tinyAVR and AVR families - have (part of)
+      their program memory (flash) mapped into data memory address space.
+      The mapping is limited to 32kB window.
+
+      With this option enabled, const variables are kept in the program
+      memory and no copy to RAM is done. Yet it is still possible to use
+      such variables in any interaction with the kernel as they are
+      visible in data memory address space.
+
+      Note that this option only triggers some basic configuration
+      in the init function. It is the linker script of the board that needs
+      to ensure variables are placed correctly.
+
+      Beware that FLMAP bits in NVMCTRL.CTRLB I/O register which select
+      the segment of program memory to be mapped may not be changed freely
+      by the application. If the application needs to change the mapping,
+      it may only do so while observing these rules:
+
+      1. No kernel function must be called until the original value
+      is restored.
+
+      2. Interrupts must be disabled for as long as the value is changed.
+
+.. option:: CONFIG_AVR_CONST_TO_RAM
+
+   **No special handling, copy to RAM**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``arch/avr/src/avr/Kconfig:98``
+   :Menu path: (Top) -> System Type -> Const variable placement
+
+   .. code-block:: none
+
+      Initialization code will copy const variables into RAM.
+      This is a standard option available for all compilers and it is
+      fully supported in the kernel (because there are no special
+      requirements for such support.)
+
+      Main disadvantage of this option is that it may severely reduce
+      RAM available for the application and it may even be impossible
+      to fit all data into the RAM.
+
+.. option:: CONFIG_AVR_CROSSPACK_TOOLCHAIN
+
+   **CrossPack-AVR**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_HOST_MACOS` && <choice>
+   :Defined at: ``arch/avr/src/avr/Kconfig:76``
+   :Menu path: (Top) -> System Type -> Toolchain
+
+   .. code-block:: none
+
+      For macOS, the AVR CrossPack toolchain is supported:
+      http://www.obdev.at/products/crosspack/index.html
+
+.. option:: CONFIG_AVR_FLMAP_RODATA_OFFSET
+
+   **Offset of .rodata FLMAP section**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_AVR_CONST_TO_FLMAP` && :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_AVR` && :option:`CONFIG_ARCH_AVR`
+   :Defaults: 0
+   :Defined at: ``arch/avr/src/avr/Kconfig:175``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      Specify size of memory block between end of the .rodata section
+      (counting its full size as defined in AVR_FLMAP_RODATA_SIZE)
+      and the end of flash.
+
+      This value is intended to leave the end of the flash unused,
+      presumably for the purpose of placing APPDATA section in there
+      (see the chip documentation for details about subdividing
+      the program flash to BOOT, APPCODE and APPDATA sections.)
+
+      Note that this value is only passed to the linker to be used
+      by the linker script - the script then needs to place
+      the .rodata section accordingly.
+
+      Value must be divisible by 512 and no more than 31 kilobytes
+      is possible. Sum of this value and AVR_FLMAP_RODATA_SIZE must
+      also not exceed 32kB.
+
+.. option:: CONFIG_AVR_FLMAP_RODATA_SIZE
+
+   **Size of .rodata FLMAP section**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_AVR_CONST_TO_FLMAP` && :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_AVR` && :option:`CONFIG_ARCH_AVR`
+   :Defaults: 4096
+   :Defined at: ``arch/avr/src/avr/Kconfig:163``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      Specify size of .rodata memory section, ie. the section that stores
+      const variables. This will be passed as a parameter to the linker
+      to be used by the board's linker script.
+
+      Value must be divisible by 512 and no more than 32 kilobytes
+      is possible.
+
+.. option:: CONFIG_AVR_HAS_MEMX_PTR
+
+   **Mark const variables with \_\_memx**
+
+   :Type: ``bool``
+   :Depends on: (:option:`CONFIG_AVR_ATMEL_AVR_TOOLCHAIN` || :option:`CONFIG_AVR_LINUXGCC_TOOLCHAIN`) && <choice>
+   :Defined at: ``arch/avr/src/avr/Kconfig:110``
+   :Menu path: (Top) -> System Type -> Const variable placement
+
+   .. code-block:: none
+
+      Enabling this option activates IOBJ and IPTR qualifiers
+      for pointers in the source code. Compiler will then be allowed
+      to place constants into program memory without copying them to RAM,
+      reducing amount of RAM needed to hold static data.
+
+      The compiler then extends pointers with these qualifiers enabled
+      to 24bit length with highest bit set for data that reside in RAM.
+      Based on this bit, it will then read the data using instructions
+      appropriate for the underlying storage. As such, there is
+      a potentially significant performance tradeoff.
+
+      Additionally, if this is enabled, all constant strings used
+      for debugging and assertion are placed into program memory,
+      corresponding routines are then able to get them directly
+      from there.
+
+      Note that this doesn't allow the application to use program memory
+      pointers in arbitrary interaction with the kernel. Not all API
+      functions have these qualifiers added to their parameters.
+
+.. option:: CONFIG_AVR_HAS_RAMPZ
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_AVR` && :option:`CONFIG_ARCH_AVR`
+   :Defined at: ``arch/avr/src/avr/Kconfig:197``
+   :Menu path: (Top) -> System Type
+
+.. option:: CONFIG_AVR_HAVE_BOARD_FLMAP
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_AVR` && :option:`CONFIG_ARCH_AVR`
+   :Defined at: ``arch/avr/src/avr/Kconfig:200``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      This configuration option is supposed to be selected by board's
+      Kconfig if the board's linker script responds to __RODATA_SIZE__
+      and __RODATA_OFFSET__ passed by the linker and if it configures
+      .rodata section's size and position accordingly. Configuration
+      options that allow the user to configure values in these symbols
+      are unlocked if this is set and if the chip has support
+      for memory-mapped flash
+
+.. option:: CONFIG_AVR_HAVE_FLMAP
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_FAMILY_AVR` && :option:`CONFIG_ARCH_AVR` && :option:`CONFIG_ARCH_AVR`
+   :Defined at: ``arch/avr/src/avr/Kconfig:211``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      This configuration option is set by chips that have (at least
+      some part of their) flash mapped into data memory address space.
+
+.. option:: CONFIG_AVR_LINUXGCC_TOOLCHAIN
+
+   **Linux GCC**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_HOST_LINUX` && <choice>
+   :Selects: :option:`CONFIG_ARCH_TOOLCHAIN_GCC`
+   :Defined at: ``arch/avr/src/avr/Kconfig:58``
+   :Menu path: (Top) -> System Type -> Toolchain
+
+   .. code-block:: none
+
+      For Linux, there are widely available avr-gcc packages. On
+      Ubuntu, use: sudo apt-get install gcc-avr gdb-avr avr-libc
+
+      Note that unlike other toolchains, this one is marked
+      with ARCH_TOOLCHAIN_GCC which in turn enables other GCC-
+      and GNU-specific optimizations. One of them is removal
+      of unused code sections by the linker.
+
+      Linker script for the board must take this into account
+      and flag unreferenced sections that need to be present
+      in the compiled binary with a KEEP statement. Most notably,
+      this applies to .vectors section.
+
+.. option:: CONFIG_AVR_WINAVR_TOOLCHAIN
+
+   **WinAVR**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_TOOLCHAIN_WINDOWS` && <choice>
+   :Selects: :option:`CONFIG_CYGWIN_WINTOOL` if :option:`CONFIG_WINDOWS_CYGWIN`
+   :Defined at: ``arch/avr/src/avr/Kconfig:36``
+   :Menu path: (Top) -> System Type -> Toolchain
+
+   .. code-block:: none
+
+      For Cygwin development environment on Windows machines, you
+      can use WinAVR: http://sourceforge.net/projects/winavr/files/
+
+      WARNING: There is an incompatible version of cygwin.dll in
+      the WinAVR/bin directory! Make sure that the path to the
+      correct cygwin.dll file precedes the path to the WinAVR
+      binaries!

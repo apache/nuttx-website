@@ -1,0 +1,916 @@
+:nosearch:
+
+Kconfig: mm
+===========
+
+Configuration options defined under ``mm`` (57 symbols).
+
+.. option:: CONFIG_ARCH_HAVE_HEAP2
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:383``
+   :Menu path: (Top) -> Memory Management
+
+.. option:: CONFIG_DEBUG_GRAN
+
+   **Granule Allocator Debug**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEBUG_FEATURES` && :option:`CONFIG_GRAN`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:433``
+   :Menu path: (Top) -> Memory Management -> Enable Granule Allocator
+
+   .. code-block:: none
+
+      Just like DEBUG_MM, but only generates output from the gran
+      allocation logic.
+
+.. option:: CONFIG_DEBUG_PGALLOC
+
+   **Page Allocator Debug**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEBUG_FEATURES` && :option:`CONFIG_MM_PGALLOC`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:463``
+   :Menu path: (Top) -> Memory Management -> Enable Page Allocator
+
+   .. code-block:: none
+
+      Just like DEBUG_MM, but only generates output from the page
+      allocation logic.
+
+.. option:: CONFIG_FS_PROCFS_EXCLUDE_MEMPOOL
+
+   **Exclude mempool from procfs**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_PROCFS`
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``mm/Kconfig:500``
+   :Menu path: (Top) -> Memory Management
+
+.. option:: CONFIG_GRAN
+
+   **Enable Granule Allocator**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:403``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Enable granule allocator support.  Allocations will be aligned to the
+      granule size; allocations will be in units of the granule size.
+      Larger granules will give better performance and less overhead but
+      more losses of memory due to alignment and quantization waste.
+
+      NOTE: The current implementation also restricts the maximum
+      allocation size to 32 granules.  That restriction could be
+      eliminated with some additional coding effort.
+
+.. option:: CONFIG_GRAN_INTR
+
+   **Interrupt level support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_GRAN`
+   :Defaults: :option:`CONFIG_MM_PGALLOC` && :option:`CONFIG_SMP`
+   :Defined at: ``mm/Kconfig:418``
+   :Menu path: (Top) -> Memory Management -> Enable Granule Allocator
+
+   .. code-block:: none
+
+      Normally mutual exclusive access to granule allocator data is assured
+      using a semaphore.  If this option is set then, instead, mutual
+      exclusion logic will disable interrupts.  While this options is more
+      invasive to system performance, it will also support use of the granule
+      allocator from interrupt level logic.
+
+      The page allocator takes the lock once for each page.  With SMP, a
+      semaphore can be given to a thread that waits for a CPU, and all
+      page allocations then wait for that thread.  This option is the
+      default for MM_PGALLOC with SMP.
+
+.. option:: CONFIG_HEAP2_BASE
+
+   **Start address of second user heap region**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_HEAP2`
+   :Defaults: 0x00000000
+   :Defined at: ``mm/Kconfig:389``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      The base address of the second heap region.
+
+.. option:: CONFIG_HEAP2_SIZE
+
+   **Size of the second user heap region**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_HEAP2`
+   :Defaults: 0
+   :Defined at: ``mm/Kconfig:395``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      The size of the second heap region.
+
+.. option:: CONFIG_MM_BUMP_MANAGER
+
+   **Bump heap manager (malloc only, no free/realloc)**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:41``
+   :Menu path: (Top) -> Memory Management -> Build heap manager
+
+   .. code-block:: none
+
+      Bump allocator strategy for functional safety (ASIL-D). Each
+      allocation advances a pointer through the registered regions;
+      memory is never reclaimed.
+
+      free() does not release memory. realloc(NULL, size) behaves
+      like malloc(); realloc(ptr, size) returns NULL and leaves ptr
+      valid.
+
+      Without MM_HEAP_FORBID, free() and realloc(ptr, size) are
+      silently ignored. With MM_HEAP_FORBID, they always call
+      board_heap_forbid_hook(), regardless of the forbid mask, so
+      the board can log or panic on misuse. malloc() calls the
+      hook only when MM_FORBID_ALLOC is set.
+
+.. option:: CONFIG_MM_CUSTOMIZE_MANAGER
+
+   **Customized heap manager**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:72``
+   :Menu path: (Top) -> Memory Management -> Build heap manager
+
+   .. code-block:: none
+
+      Customized memory manager policy. The build will fail
+      if the MM heap module not defined by customer.
+
+.. option:: CONFIG_MM_DEFAULT_ALIGNMENT
+
+   **Memory default alignment in bytes**
+
+   :Type: ``int``
+   :Defaults: 16 if :option:`CONFIG_ARCH_64BIT`; 8
+   :Defined at: ``mm/Kconfig:161``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      The memory default alignment in bytes, if this value is 0, the real
+      memory default alignment is equal to sizoef(uintptr), if this value
+      is not 0, this value must be 2^n and at least sizeof(uintptr).
+      The default is 16 on 64-bit architectures: malloc() must return
+      memory aligned for every type, and alignof(max_align_t) is 16 there.
+
+.. option:: CONFIG_MM_DEFAULT_MANAGER
+
+   **Default heap manager**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:31``
+   :Menu path: (Top) -> Memory Management -> Build heap manager
+
+   .. code-block:: none
+
+      NuttX original memory manager strategy.
+
+.. option:: CONFIG_MM_DUMP_DETAILS_ON_FAILURE
+
+   **Dump all used memory blocks on allocation failure**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_DUMP_ON_FAILURE`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:251``
+   :Menu path: (Top) -> Memory Management -> Dump heap info on allocation failure
+
+.. option:: CONFIG_MM_DUMP_ON_FAILURE
+
+   **Dump heap info on allocation failure**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEBUG_MM`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:246``
+   :Menu path: (Top) -> Memory Management
+
+.. option:: CONFIG_MM_FILL_ALLOCATIONS
+
+   **Fill allocations with debug value**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:202``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Fill all malloc() allocations with MM_ALLOC_MAGIC.
+      Fill all add_addregion() with MM_INIT_MAGIC.
+      Fill all free() with MM_FREE_MAGIC.
+      This helps detecting uninitialized variable errors.
+
+.. option:: CONFIG_MM_FREE_DELAYCOUNT_MAX
+
+   **Maximum memory nodes can be delayed to free**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``mm/Kconfig:261``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Set to 0 to disable the delayed free mechanism. Otherwise,
+      the value decides the maximum number of memory nodes that
+      will be delayed to free.
+
+.. option:: CONFIG_MM_HEAP_BIGGEST_COUNT
+
+   **The largest malloc element dump count**
+
+   :Type: ``int``
+   :Defaults: 30
+   :Defined at: ``mm/Kconfig:269``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      The dump support for largest allocated memory.
+      If too big, should take care of stack usage.
+      Define 0 to disable largest allocated element dump feature.
+
+.. option:: CONFIG_MM_HEAP_FORBID
+
+   **Enable heap alloc/free forbid feature**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:277``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      When enabled, a heap can be put into a "forbid" state via
+      mm_heap_forbid(). Any alloc/free that hits the forbid state
+      invokes the board hook board_heap_forbid_hook(), whose return
+      value decides whether to skip (true) or allow (false) the
+      operation. Board layer implements this weak function.
+
+      When disabled, mm_heap_forbid() API is not available and there
+      is zero runtime/footprint overhead.
+
+.. option:: CONFIG_MM_HEAP_FORBID_INIT_ALLOC
+
+   **Forbid alloc initially**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:308``
+   :Menu path: (Top) -> Memory Management -> Enable heap alloc/free forbid feature -> Heap forbid initial state
+
+   .. code-block:: none
+
+      malloc/memalign/realloc are forbidden for the system heaps.
+
+.. option:: CONFIG_MM_HEAP_FORBID_INIT_BOTH
+
+   **Forbid both alloc and free initially**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:318``
+   :Menu path: (Top) -> Memory Management -> Enable heap alloc/free forbid feature -> Heap forbid initial state
+
+   .. code-block:: none
+
+      Both alloc and free are forbidden for the system heaps.
+
+.. option:: CONFIG_MM_HEAP_FORBID_INIT_FREE
+
+   **Forbid free initially**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:313``
+   :Menu path: (Top) -> Memory Management -> Enable heap alloc/free forbid feature -> Heap forbid initial state
+
+   .. code-block:: none
+
+      free is forbidden for the system heaps.
+
+.. option:: CONFIG_MM_HEAP_FORBID_INIT_NONE
+
+   **No forbid initially**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:303``
+   :Menu path: (Top) -> Memory Management -> Enable heap alloc/free forbid feature -> Heap forbid initial state
+
+   .. code-block:: none
+
+      Neither alloc nor free is forbidden for the system heaps.
+
+.. option:: CONFIG_MM_HEAP_MEMPOOL_CHUNK_SIZE
+
+   **The multiples pool chunk size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_HEAP_MEMPOOL_THRESHOLD` > 0
+   :Defaults: 0
+   :Defined at: ``mm/Kconfig:361``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      This size describes the multiple mempool chunk size.
+
+.. option:: CONFIG_MM_HEAP_MEMPOOL_DICTIONARY_EXPAND_SIZE
+
+   **The expand size for multiple mempool's dictionary**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_HEAP_MEMPOOL_THRESHOLD` > 0
+   :Defaults: :option:`CONFIG_MM_HEAP_MEMPOOL_EXPAND_SIZE`
+   :Defined at: ``mm/Kconfig:355``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      This size describes the multiple mempool dictionary expand.
+
+.. option:: CONFIG_MM_HEAP_MEMPOOL_EXPAND_SIZE
+
+   **The expand size for each mempool in multiple mempool**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_HEAP_MEMPOOL_THRESHOLD` > 0
+   :Defaults: 4096
+   :Defined at: ``mm/Kconfig:348``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      This size describes the size of each expansion of each memory
+      pool with insufficient memory in the multi-level memory pool.
+
+.. option:: CONFIG_MM_HEAP_MEMPOOL_INIT_CHUNK_SIZE
+
+   **The multiples pool chunk initial size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_HEAP_MEMPOOL_THRESHOLD` > 0
+   :Defaults: :option:`CONFIG_MM_HEAP_MEMPOOL_CHUNK_SIZE`
+   :Defined at: ``mm/Kconfig:367``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      This size describes the multiples pool chunk initial size.
+      Set the size of the first allocation when mempool is initialized
+      to avoid fragmentation caused by multiple allocations
+
+.. option:: CONFIG_MM_HEAP_MEMPOOL_RECORD_STACK_SKIP
+
+   **The skip depth of backtrace for mempool**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_RECORD_STACK` > 0
+   :Defaults: 6
+   :Defined at: ``mm/Kconfig:493``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      This number is the skipped backtrace depth for mempool.
+
+.. option:: CONFIG_MM_HEAP_MEMPOOL_THRESHOLD
+
+   **Threshold for malloc size to use multi-level mempool**
+
+   :Type: ``int``
+   :Defaults: -1
+   :Defined at: ``mm/Kconfig:325``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      If the size of the memory requested by the user is less
+      than the threshold, the memory will be requested from the
+      multiple mempool by default.
+       > 0 Enable pool feature, and set umm/kmm pool threshold size.
+      == 0 Enable pool feature, but disable the umm/kmm pool function.
+       < 0 Disable pool feature.
+
+.. option:: CONFIG_MM_HEAP_MEMPOOL_WAIT_RELEASE
+
+   **If wait for other tasks to release memory**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_HEAP_MEMPOOL_THRESHOLD` > 0
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:338``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      If the macro is set to true, when the memory pool fails to allocate
+      available memory, the current task will block and wait for other tasks
+      to release memory. Once memory is released by other tasks, the blocked
+      task will be awakened and re-attempt to allocate memory from
+      the memory pool.
+
+.. option:: CONFIG_MM_KERNEL_HEAP
+
+   **Kernel dedicated heap**
+
+   :Type: ``bool``
+   :Defaults: :option:`CONFIG_BUILD_PROTECTED` || :option:`CONFIG_BUILD_KERNEL`
+   :Defined at: ``mm/Kconfig:106``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Under Flat build, this option will enable a separate heap for the kernel.
+      By separating the kernel and userspace heaps, the user is granted more
+      control over the heaps placement within the memory hierarchy, which is
+      specially useful for microcontrollers that provide External RAM.
+      Besides segregating the kernel and userspace allocations, this feature
+      does not prevent the userspace from accessing the kernel heap.
+
+      As for Protected and Kernel builds, this feature partitions heap memory
+      into two parts:
+      (1) a protected, kernel-mode heap accessible only by the NuttX kernel,
+      and (2) an unprotected user-mode heap for use by applications.
+      If you are only interested in protecting the kernel from read access,
+      then this option is not necessary. If you wish to secure the kernel data
+      as well, then this option should be selected.
+
+      The kernel heap size that is used is provided a a platform-specific
+      up_allocate_kheap() interface.  This configuration setting is made
+      available to that platform specific code.  However, the
+      up_allocate_kheap() interface may chose to ignore this setting if it
+      has a more appropriate heap allocation strategy.
+
+.. option:: CONFIG_MM_KERNEL_HEAPSIZE
+
+   **Kernel heap size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_KERNEL_HEAP`
+   :Defaults: 8192
+   :Defined at: ``mm/Kconfig:131``
+   :Menu path: (Top) -> Memory Management -> Kernel dedicated heap
+
+   .. code-block:: none
+
+      This is the size of the a protected, kernel-mode heap (in bytes).
+      The remaining of available memory is given to the unprotected
+      user-mode heap.  This value may need to be aligned to units of the
+      size of the smallest memory protection region.
+
+.. option:: CONFIG_MM_KMAP
+
+   **Support for dynamic kernel virtual mappings**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_PGALLOC` && :option:`CONFIG_BUILD_KERNEL`
+   :Defaults: n
+   :Selects: :option:`CONFIG_ARCH_KVMA_MAPPING`
+   :Defined at: ``mm/Kconfig:483``
+   :Menu path: (Top) -> Memory Management -> Enable Page Allocator
+
+   .. code-block:: none
+
+      Build support for dynamically mapping pages from the page pool into
+      kernel virtual memory. This includes pages that are already mapped
+      for user.
+
+.. option:: CONFIG_MM_MIN_BLKSIZE
+
+   **Minimum memory block size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_HEAP_MEMPOOL_THRESHOLD` > 0
+   :Defaults: 0
+   :Defined at: ``mm/Kconfig:375``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Users can configure the minimum memory block size as needed
+
+.. option:: CONFIG_MM_PANIC_ON_FAILURE
+
+   **Panic on allocation failure**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEBUG_MM`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:256``
+   :Menu path: (Top) -> Memory Management
+
+.. option:: CONFIG_MM_PGALLOC
+
+   **Enable Page Allocator**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_USE_MMU`
+   :Defaults: n
+   :Selects: :option:`CONFIG_GRAN`
+   :Defined at: ``mm/Kconfig:443``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Enable support for a MMU physical page allocator based on the
+      granule allocator.
+
+.. option:: CONFIG_MM_PGSIZE
+
+   **Page Size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_PGALLOC`
+   :Defaults: 4096
+   :Defined at: ``mm/Kconfig:454``
+   :Menu path: (Top) -> Memory Management -> Enable Page Allocator
+
+   .. code-block:: none
+
+      The MMU page size.  Must be one of {1024, 2048, 4096, 8192, 16384,
+      32768, or 65536}.  This is easily extensible, but only those values
+      are currently support.  64 KB (65536) matches the ESP32-S3 cache-MMU
+      page size.
+
+.. option:: CONFIG_MM_POOL_MANAGER
+
+   **Pool only memory manager**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_POOL_PARAM` != "" && !:option:`CONFIG_BUILD_KERNEL` && (!:option:`CONFIG_MM_KERNEL_HEAP` || :option:`CONFIG_MM_POOL_PARAM_KERNEL` != "") && :option:`CONFIG_MM_HEAP_MEMPOOL_THRESHOLD` > 0 && <choice>
+   :Defined at: ``mm/Kconfig:58``
+   :Menu path: (Top) -> Memory Management -> Build heap manager
+
+   .. code-block:: none
+
+      NuttX memory manager strategy that serves every allocation from
+      multi-level memory pools; there is no general free list.  Every
+      heap needs a pool layout: the user heap takes it from
+      MM_POOL_PARAM and the kernel heap from MM_POOL_PARAM_KERNEL.
+      A kernel build has one on-demand heap per process and cannot
+      use this manager.
+
+.. option:: CONFIG_MM_POOL_PARAM
+
+   **Mempool block size and number for user**
+
+   :Type: ``string``
+   :Defined at: ``mm/Kconfig:80``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Configure memory pool parameters as a single string with space-separated
+      values in this strict order:
+      poolsize: array of block size(bytes) for pool
+      poolcount: array of number of blocks in pool
+      npools: total number of pools
+      throttle: throttle threshold when allocate from the mempool, 0 means no limit
+      threshold: max allocation size for pool management
+      chunksize: multiples pool chunk size
+      init_chunksize: multiples pool chunk initial size
+      expandsize: expand size for each mempool in multiple mempool
+      dict_expandsize: expand size for multiple mempool's dictionary
+      example for one CPU:
+      {(size_t[]){4,8,16,32,64,128,256},(size_t[]){256,256,256,256,256,256,256},7,0,256,4096,65536,4096,4096}
+      For multiple CPUs list one such brace group per CPU, separated by
+      commas.
+
+.. option:: CONFIG_MM_POOL_PARAM_KERNEL
+
+   **Mempool block size and number for kernel**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_MM_KERNEL_HEAP`
+   :Defined at: ``mm/Kconfig:141``
+   :Menu path: (Top) -> Memory Management -> Kernel dedicated heap
+
+   .. code-block:: none
+
+      Configure memory pool parameters as a single string with space-separated
+      values in this strict order:
+      poolsize: array of block size(bytes) for pool
+      poolcount: array of number of blocks in pool
+      npools: total number of pools
+      throttle: throttle threshold when allocate from the mempool, 0 means no limit
+      threshold: max allocation size for pool management
+      chunksize: multiples pool chunk size
+      init_chunksize: multiples pool chunk initial size
+      expandsize: expand size for each mempool in multiple mempool
+      dict_expandsize: expand size for multiple mempool's dictionary
+      example for one CPU:
+      {(size_t[]){4,8,16,32,64,128,256},(size_t[]){256,256,256,256,256,256,256},7,0,256,4096,65536,4096,4096}
+      For multiple CPUs list one such brace group per CPU, separated by
+      commas.
+
+.. option:: CONFIG_MM_RECORD_PID
+
+   **Record pid in memory block**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:211``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Enable the pid record in memory block.
+
+.. option:: CONFIG_MM_RECORD_SEQNO
+
+   **Record sequence number in memory block**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:217``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Enable the sequence number record in memory block.
+
+.. option:: CONFIG_MM_RECORD_STACK
+
+   **Record backtrace for memory block**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_LIBC_BACKTRACE_DEPTH` > 0
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:223``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Config the depth of backtrace stack in memory block by specified
+      this config.
+
+.. option:: CONFIG_MM_RECORD_STACK_DEFAULT
+
+   **Enable backtrace record by default**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_RECORD_STACK` > 0
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:239``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Enable the backtrace record by default.
+
+.. option:: CONFIG_MM_RECORD_STACK_SKIP
+
+   **Skip depth of backtrace stack**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_RECORD_STACK` > 0
+   :Defaults: 3
+   :Defined at: ``mm/Kconfig:231``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Config the skip depth of backtrace stack in memory block by specified
+      this config.
+
+.. option:: CONFIG_MM_REGIONS
+
+   **Number of memory regions**
+
+   :Type: ``int``
+   :Defaults: 1
+   :Defined at: ``mm/Kconfig:193``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      If the architecture includes multiple, non-contiguous regions of
+      memory to allocate from, this specifies the number of memory regions
+      that the memory manager must handle and enables the API
+      mm_addregion(heap, start, end);
+
+.. option:: CONFIG_MM_SHM
+
+   **Shared memory support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_PGALLOC` && :option:`CONFIG_BUILD_KERNEL`
+   :Defaults: n
+   :Selects: :option:`CONFIG_ARCH_VMA_MAPPING`
+   :Defined at: ``mm/Kconfig:473``
+   :Menu path: (Top) -> Memory Management -> Enable Page Allocator
+
+   .. code-block:: none
+
+      Build support for mapping physical memory to user-space via
+      shared memory interfaces like shmget(), shmat(), shmctl(),
+      etc, or device mapping interfaces like vm_map_region() etc.
+
+.. option:: CONFIG_MM_SMALL
+
+   **Small memory model**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_DEFAULT_MANAGER`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:173``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Each memory allocation has a small allocation overhead.  The size
+      of that overhead is normally determined by the "width" of the
+      address support by the MCU.  MCUs that support 16-bit addressability
+      have smaller overhead than devices that support 32-bit addressability.
+      However, there are many MCUs that support 32-bit addressability *but*
+      have internal SRAM of size less than or equal to 64Kb.  In this case,
+      MM_SMALL can be defined so that those MCUs will also benefit
+      from the smaller, 16-bit-based allocation overhead.
+
+      WARNING:  This selection will also change the alignment of allocated
+      memory.  For example, on ARM memory will have 8-byte alignment by
+      default.  If MM_SMALL is selected, then allocated memory will have
+      only 4-byte alignment.  This may be important on some platforms where
+      64-bit data is in allocated structures and 8-byte alignment is required.
+
+.. option:: CONFIG_MM_TASK_HEAP
+
+   **support task heap**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:551``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Support task heap.
+
+.. option:: CONFIG_MM_TASK_HEAP_DEFAULT_ALIGN
+
+   **Task heap default alignment**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_TASK_HEAP`
+   :Defaults: 32
+   :Defined at: ``mm/Kconfig:568``
+   :Menu path: (Top) -> Memory Management -> support task heap
+
+   .. code-block:: none
+
+      Task heap base alignment.
+
+.. option:: CONFIG_MM_TASK_HEAP_DEFAULT_SIZE
+
+   **Task heap default size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_TASK_HEAP`
+   :Defaults: 0
+   :Defined at: ``mm/Kconfig:559``
+   :Menu path: (Top) -> Memory Management -> support task heap
+
+   .. code-block:: none
+
+      Use this option to set the default task heap size.  The default
+      of zero means a task with no heapsize configured shares the user
+      heap without initializing a private one.  Set a nonzero value to
+      give such tasks a private heap of this size instead.
+
+.. option:: CONFIG_MM_TLSF_MANAGER
+
+   **TLSF heap manager**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``mm/Kconfig:36``
+   :Menu path: (Top) -> Memory Management -> Build heap manager
+
+   .. code-block:: none
+
+      TLSF memory manager strategy.
+
+.. option:: CONFIG_MM_UBSAN
+
+   **Undefined Behavior Sanitizer**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:507``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      UBSan is a fast undefined behavior detector. UBSan modifies
+      the program at compile-time to catch various kinds of
+      undefined behavior during program execution
+
+.. option:: CONFIG_MM_UBSAN_ALL
+
+   **Enable UBSan for the entire image**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_UBSAN`
+   :Defaults: y
+   :Defined at: ``mm/Kconfig:517``
+   :Menu path: (Top) -> Memory Management -> Undefined Behavior Sanitizer
+
+   .. code-block:: none
+
+      This option activates UBSan instrumentation for the
+      entire image. If you don't enable this option, you have to
+      explicitly specify "-fsanitize=undefined" for
+      the files/directories you want to check. Enabling this option
+      will get image size increased and performance decreased
+      significantly.
+
+.. option:: CONFIG_MM_UBSAN_DUMMY
+
+   **Bypass Undefined Behaviour Sanitizer Runtime Actions**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_UBSAN`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:543``
+   :Menu path: (Top) -> Memory Management -> Undefined Behavior Sanitizer
+
+   .. code-block:: none
+
+      Allow to compile with UBSAN enabled but disables runtime actions.
+
+.. option:: CONFIG_MM_UBSAN_OPTION
+
+   **UBSan options**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_MM_UBSAN`
+   :Defaults: "-fsanitize=undefined"
+   :Defined at: ``mm/Kconfig:528``
+   :Menu path: (Top) -> Memory Management -> Undefined Behavior Sanitizer
+
+   .. code-block:: none
+
+      This option activates specified UBSan instrumentation. Please
+      refer to https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html
+      for available options.
+
+.. option:: CONFIG_MM_UBSAN_TRAP_ON_ERROR
+
+   **Enable UBSan trap on error to crash immediately**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_UBSAN`
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:536``
+   :Menu path: (Top) -> Memory Management -> Undefined Behavior Sanitizer
+
+   .. code-block:: none
+
+      The undefined instruction trap should cause your program to crash,
+      save the code space significantly.
+
+.. option:: CONFIG_MM_UMM_CUSTOMIZE_MANAGER
+
+   **Customized heap manager**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``mm/Kconfig:99``
+   :Menu path: (Top) -> Memory Management
+
+   .. code-block:: none
+
+      Customized memory manager policy. The build will fail
+      if the umm heap module not defined by customer.

@@ -1,0 +1,149 @@
+:nosearch:
+
+Kconfig: drivers/reset
+======================
+
+Configuration options defined under ``drivers/reset`` (9 symbols).
+
+.. option:: CONFIG_RESET
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``drivers/reset/Kconfig:27``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      This selection enables building of the "upper-half" reset driver.
+      Selected by the drivers that need it, not chosen directly.
+
+.. option:: CONFIG_RESET_IPC
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_RESET`
+   :Defined at: ``drivers/reset/Kconfig:56``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      RESET_IPC provides the multicore panic/reset coordination
+      mechanism (pause/panic/poweroff/stop handshake over a pair of
+      shared status words plus an IPI) shared by transports such as
+      RPTUN and RPMSG_BMP.  Each registered channel also exposes the
+      peer core to the reset framework, with one reset line per reset
+      reason (line id == BOARDIOC_SOFTRESETCAUSE_xxx).  It is selected
+      automatically by the transports that use it.
+
+.. option:: CONFIG_RESET_IPC_AUTO_RESET_DISABLE
+
+   **reset\_ipc auto reset feature disabled**
+
+   :Type: ``bool``
+   :Depends on: <choice RESET\_IPC\_AUTO\_RESET>
+   :Defined at: ``drivers/reset/Kconfig:76``
+   :Menu path: (Top) -> Device Drivers -> reset\_ipc auto reset peer
+
+   .. code-block:: none
+
+      Neither a panic nor a reboot of this core takes the peer down.
+
+.. option:: CONFIG_RESET_IPC_AUTO_RESET_IN_PANIC_NOTIFIER
+
+   **reset\_ipc panic other core in panic notifier**
+
+   :Type: ``bool``
+   :Depends on: <choice RESET\_IPC\_AUTO\_RESET>
+   :Defined at: ``drivers/reset/Kconfig:81``
+   :Menu path: (Top) -> Device Drivers -> reset\_ipc auto reset peer
+
+   .. code-block:: none
+
+      Pause the peer at PANIC_KERNEL and panic it at
+      PANIC_KERNEL_FINAL, before this core's coredump, then
+      reboot/poweroff it in the reboot notifier. This mode is used
+      for the case that the main core does the coredump after
+      panicking all the peer cores.
+
+.. option:: CONFIG_RESET_IPC_AUTO_RESET_IN_REBOOT_NOTIFIER
+
+   **reset\_ipc panic other core in reboot notifier**
+
+   :Type: ``bool``
+   :Depends on: <choice RESET\_IPC\_AUTO\_RESET>
+   :Defined at: ``drivers/reset/Kconfig:90``
+   :Menu path: (Top) -> Device Drivers -> reset\_ipc auto reset peer
+
+   .. code-block:: none
+
+      Panic/Reboot/Poweroff the peer all in the reboot notifier,
+      after this core's coredump. This mode is used for the case
+      that every core does its coredump by itself.
+
+.. option:: CONFIG_RESET_IPC_REMOTE_PANIC_SILENT
+
+   **Silence syslog on remote-triggered panic**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RESET_IPC`
+   :Defaults: n
+   :Defined at: ``drivers/reset/Kconfig:99``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      When a remote core triggers a panic on this core, silence
+      all syslog output by setting logmask to LOG_NONE.  The log
+      mask is restored at PANIC_KERNEL_FINAL before coredump and
+      RAMLOG dump, so only the originating core's crash log is
+      printed during the panic sequence.
+
+.. option:: CONFIG_RESET_IPC_STATUS_TIMEOUT_MS
+
+   **reset\_ipc status timeout ms**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RESET_IPC`
+   :Defaults: 5000
+   :Defined at: ``drivers/reset/Kconfig:109``
+   :Menu path: (Top) -> Device Drivers
+
+.. option:: CONFIG_RESET_PROCFS
+
+   **Reset procfs entry**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RESET` && :option:`CONFIG_FS_PROCFS` && :option:`CONFIG_FS_PROCFS_REGISTER`
+   :Defaults: n
+   :Defined at: ``drivers/reset/Kconfig:42``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Create /proc/reset, listing every registered reset controller and,
+      for those that supply a get_line method, one line per reset line
+      in key:value form.
+
+      status() reads one line at a time, but nothing else in the
+      interface says how many lines a controller has or what any of them
+      is called, so without this the only way to see which peripherals
+      are held is a program that knows the numbering already.
+
+.. option:: CONFIG_RESET_RPMSG
+
+   **Reset rpmsg driver support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RPTUN`
+   :Defaults: n
+   :Selects: :option:`CONFIG_RESET`
+   :Defined at: ``drivers/reset/Kconfig:34``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      This selection enables rpmsg support for reset.

@@ -1,0 +1,1229 @@
+:nosearch:
+
+Kconfig: drivers/syslog
+=======================
+
+Configuration options defined under ``drivers/syslog`` (79 symbols).
+
+.. option:: CONFIG_ARCH_SYSLOG
+
+   **Architecture-specific SYSLOG support**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/syslog/Kconfig:42``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> System logging
+
+   .. code-block:: none
+
+      Architecture-specific SYSLOG support
+
+.. option:: CONFIG_CONSOLE_SYSLOG
+
+   **Use SYSLOG for /dev/console**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEV_CONSOLE` && !:option:`CONFIG_SYSLOG_CONSOLE` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:689``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use the syslog logging device as a system console. If this feature is
+      enabled (along with DEV_CONSOLE), then all console output will be
+      re-directed to syslog output (syslog_write). This is useful, for
+      example, if the only console is a Telnet console.  Then in that case,
+      console output from non-Telnet threads will go to the syslog output.
+
+.. option:: CONFIG_RAMLOG
+
+   **RAM log device support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:134``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      This is a driver that was intended to support debugging output,
+      aka syslogging, when the normal serial output is not available.
+      For example, if you are using a telnet or USB serial console,
+      the debug output will get lost.  However, the RAMLOG device should
+      be usable even if system logging is disabled.
+
+      This driver is similar to a pipe in that it saves the debugging
+      output in a FIFO in RAM.  It differs from a pipe in numerous
+      details as needed to support logging.
+
+.. option:: CONFIG_RAMLOG_BUFFER_SECTION
+
+   **The section where ramlog buffer is located**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_RAMLOG_SYSLOG` && :option:`CONFIG_SYSLOG`
+   :Defined at: ``drivers/syslog/Kconfig:457``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      The section where ramlog buffer is located.
+      The section shall not be initialized on system boot.
+
+.. option:: CONFIG_RAMLOG_BUFSIZE
+
+   **RAMLOG buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RAMLOG_SYSLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: 1024
+   :Defined at: ``drivers/syslog/Kconfig:463``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Size of the console RAM log.  Default: 1024
+
+.. option:: CONFIG_RAMLOG_DEVPATH
+
+   **RAMLOG SYSLOG device**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: "/dev/kmsg"
+   :Defined at: ``drivers/syslog/Kconfig:384``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Full path to the RAMLOG SYSLOG device, normally "/dev/kmsg".  It is
+      registered as a driver by ramlog_syslog_register() and can be viewed
+      from NSH using the 'dmesg' command.
+
+.. option:: CONFIG_RAMLOG_DUMP_ON_PANIC
+
+   **Dump RAMLOG on panic**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_LOWPUTC` && :option:`CONFIG_RAMLOG_SYSLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:469``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      When enabled, the system will automatically dump the RAMLOG
+      content to serial output when a panic occurs. This helps
+      developers debug crash issues by providing the log history
+      before the crash.
+
+.. option:: CONFIG_RAMLOG_DUMP_ON_PANIC_CPUID
+
+   **The RAMLOG dump CPU ID**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RAMLOG_DUMP_ON_PANIC` && :option:`CONFIG_BMP` && :option:`CONFIG_RAMLOG_SYSLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: -1
+   :Defined at: ``drivers/syslog/Kconfig:489``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Dump RAMLOG on panic
+
+   .. code-block:: none
+
+      Specify which CPU is responsible for dumping RAMLOG on
+      panic in BMP mode. Set to a valid CPU ID (e.g., 0) so
+      only the designated CPU dumps RAMLOG; other CPUs skip it.
+      Set to -1 (default) to allow any CPU to dump RAMLOG.
+
+.. option:: CONFIG_RAMLOG_DUMP_ON_PANIC_SIZE
+
+   **Maximum bytes to dump on panic**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RAMLOG_DUMP_ON_PANIC` && :option:`CONFIG_RAMLOG_SYSLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: 0
+   :Defined at: ``drivers/syslog/Kconfig:479``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Dump RAMLOG on panic
+
+   .. code-block:: none
+
+      Maximum number of bytes to dump from RAMLOG on panic.
+      Set to 0 to dump all available log data.
+      When set to a positive value, only the most recent N bytes
+      will be dumped.
+
+.. option:: CONFIG_RAMLOG_POLLTHRESHOLD
+
+   **The threshold value of circular buffer to notify poll waiters**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RAMLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: 1
+   :Defined at: ``drivers/syslog/Kconfig:149``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> RAM log device support
+
+   .. code-block:: none
+
+      When the length of circular buffer exceeds the threshold value, the poll() will
+      return POLLIN to all poll waiters.
+
+.. option:: CONFIG_RAMLOG_POLLTIMEOUT_MS
+
+   **The timeout ms if poll requested and no data available**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RAMLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: 0
+   :Defined at: ``drivers/syslog/Kconfig:156``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> RAM log device support
+
+   .. code-block:: none
+
+      Default 0 to disable this feature, positive value (ms) to make ramlog trigger a
+      wdog to enable idle timeout notify poll waiter.
+
+.. option:: CONFIG_RAMLOG_PRESERVE_SIZE
+
+   **Bytes to preserve in buffer (changeable via ioctl)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_RAMLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: -1
+   :Defined at: ``drivers/syslog/Kconfig:163``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> RAM log device support
+
+   .. code-block:: none
+
+      Controls the buffer preservation behavior when the circular buffer
+      is full. The value determines how much old data to keep:
+        -1: Overwrite mode (default). New data overwrites oldest data.
+         0: No-overwrite mode. New data is discarded when buffer is full.
+        >0: Preserve mode. Protects up to this many bytes of existing
+            data; new data is discarded when it would encroach on the
+            protected region. When buffer has less data than this
+            value, all existing data is protected.
+      In non-overwrite modes (0 and above), clear-on-read is automatically
+      enabled: any reader consuming data advances the tail pointer, so
+      other readers whose read position falls behind tail will be clamped
+      on next read. This frees buffer space for new log data.
+      This default can be changed at runtime via SYSLOGIOC_SETPRESERVE ioctl.
+
+.. option:: CONFIG_RAMLOG_SYSLOG
+
+   **Use RAMLOG for SYSLOG**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RAMLOG` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:374``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use the RAM logging device for the syslogging interface.  If this
+      feature is enabled (along with SYSLOG), then all debug output (only)
+      will be re-directed to the circular buffer in RAM.  This RAM log can
+      be viewed from NSH using the 'dmesg' command.
+
+.. option:: CONFIG_SYSLOG
+
+   **Enable system logging**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/syslog/Kconfig:35``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> System logging
+
+   .. code-block:: none
+
+      Enables the SYSLOG interface.
+      Use SYSLOG as NuttX built-in backend: The standard backend supporting
+      multiple output channels (character devices, files, RAMLOG, RPMSG, etc.)
+
+.. option:: CONFIG_SYSLOG_BUFFER
+
+   **Use buffered output**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:182``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Enables an buffering logic that will be used to serialize debug
+      output from concurrent tasks. This enables allocation of one buffer
+      per thread, each of size CONFIG_IOB_BUFSIZE.
+
+      The use of SYSLOG buffering is optional.  If not enabled, however,
+      then the output from multiple tasks that attempt to generate SYSLOG
+      output may be interleaved and difficult to read.
+
+.. option:: CONFIG_SYSLOG_BUFSIZE
+
+   **Syslog buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_BUFFER` && :option:`CONFIG_SYSLOG`
+   :Defaults: 196
+   :Defined at: ``drivers/syslog/Kconfig:196``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Use buffered output
+
+   .. code-block:: none
+
+      The size of the syslog buffer in bytes.
+
+.. option:: CONFIG_SYSLOG_CDCACM
+
+   **Log to CDCACM**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CDCACM` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:400``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use the CDCACM as a SYSLOG output device, send message to remote proc.
+
+.. option:: CONFIG_SYSLOG_CDCACM_MINOR
+
+   **The syslog CDCACM minor number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_CDCACM` && :option:`CONFIG_SYSLOG`
+   :Defaults: 0
+   :Defined at: ``drivers/syslog/Kconfig:407``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Log to CDCACM
+
+   .. code-block:: none
+
+      If there are more than one CDCACM devices, then a device minor number
+      may also need to be provided. Default: 0
+
+.. option:: CONFIG_SYSLOG_CHAR
+
+   **Log to a character device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SYSLOG_REGISTER`
+   :Defined at: ``drivers/syslog/Kconfig:356``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Enable the generic character device for the SYSLOG. The full path to the
+      SYSLOG device is provided by SYSLOG_CHAR_DEVPATH. A valid character device
+      (or file) must exist at this path.  It will by opened by syslog_initialize.
+
+.. option:: CONFIG_SYSLOG_CHARDEV
+
+   **SYSLOG character device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:65``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Enables support for a simple character driver at /dev/log whose
+      write() method will transfer data to the SYSLOG device.  This can be
+      useful if, for example, you want to redirect the output of a program
+      to the SYSLOG.
+
+      NOTE that unlike other syslog output, this data is unformatted raw
+      byte output with no time-stamping or any other SYSLOG features
+      supported.
+
+.. option:: CONFIG_SYSLOG_CHAR_DEVPATH
+
+   **SYSLOG character device path**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_CHAR` && :option:`CONFIG_SYSLOG`
+   :Defaults: "/dev/ttyS1"
+   :Defined at: ``drivers/syslog/Kconfig:365``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Log to a character device
+
+   .. code-block:: none
+
+      Full path to the character device (or file) that SYSLOG output is
+      written to when SYSLOG_CHAR is enabled.  It must exist at this path and
+      is opened by syslog_initialize().
+
+.. option:: CONFIG_SYSLOG_COLOR_OUTPUT
+
+   **Colored syslog output**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:326``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Enables colored output in syslog, according to message priority.
+
+.. option:: CONFIG_SYSLOG_CONSOLE
+
+   **Log to /dev/console**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEV_CONSOLE` && :option:`CONFIG_SYSLOG`
+   :Defaults: !:option:`CONFIG_ARCH_LOWPUTC` && !:option:`CONFIG_SYSLOG_CHAR` && !:option:`CONFIG_RAMLOG_SYSLOG` && !:option:`CONFIG_SYSLOG_RPMSG` && !:option:`CONFIG_SYSLOG_RTT` && !:option:`CONFIG_SYSLOG_CDCACM`
+   :Selects: :option:`CONFIG_SYSLOG_REGISTER`
+   :Defined at: ``drivers/syslog/Kconfig:423``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use the system console as a SYSLOG output device.
+
+.. option:: CONFIG_SYSLOG_CONSOLE_LEVEL
+
+   **Lowest message priority on the console**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_DROPMASK` && (:option:`CONFIG_SYSLOG_DEFAULT` || :option:`CONFIG_SYSLOG_CONSOLE`) && :option:`CONFIG_SYSLOG`
+   :Defaults: 7
+   :Defined at: ``drivers/syslog/Kconfig:438``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      The console channels (SYSLOG_DEFAULT and SYSLOG_CONSOLE) write
+      only the messages of this priority and of the more urgent
+      priorities: 0 is LOG_EMERG, 3 is LOG_ERR, 7 is LOG_DEBUG.  The
+      other channels (for example the RAMLOG) get all messages.  With
+      7 (the default), the console gets all messages.
+
+      A message that comes without a priority (for example a write to
+      /dev/log or output that the interrupt buffer saved) goes to all
+      channels.
+
+.. option:: CONFIG_SYSLOG_CRLF
+
+   **Syslog convert LF to CRLF**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: y
+   :Defined at: ``drivers/syslog/Kconfig:97``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Prepend a carriage return before every linefeed that goes into the
+      syslog.
+
+.. option:: CONFIG_SYSLOG_DEFAULT
+
+   **Default SYSLOG device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: :option:`CONFIG_ARCH_LOWPUTC` && !:option:`CONFIG_SYSLOG_CHAR` && !:option:`CONFIG_RAMLOG_SYSLOG` && !:option:`CONFIG_SYSLOG_RPMSG` && !:option:`CONFIG_SYSLOG_RTT` && !:option:`CONFIG_SYSLOG_CDCACM` && !:option:`CONFIG_SYSLOG_CONSOLE`
+   :Defined at: ``drivers/syslog/Kconfig:431``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      syslog() interfaces will be present, but all output will go to the
+      up_putc(ARCH_LOWPUTC == y) or bit-bucket(ARCH_LOWPUTC == n).
+
+.. option:: CONFIG_SYSLOG_DEFAULT_MASK
+
+   **syslog mask default value**
+
+   :Type: ``hex``
+   :Defaults: 0xff
+   :Defined at: ``drivers/syslog/Kconfig:79``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+.. option:: CONFIG_SYSLOG_DEFAULT_PANIC_ONLY
+
+   **Use syslog default channel for panic only**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_IOCTL` && :option:`CONFIG_SYSLOG_DEFAULT` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:503``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      If enabled, a panic notifier will be registered to
+      re-enable the default SYSLOG channel at PANIC_KERNEL_FINAL
+      stage. This is useful when the default channel is
+      disabled at runtime (e.g. by DFX via SYSLOGIOC_SETFILTER),
+      ensuring serial output is restored for coredump.
+
+.. option:: CONFIG_SYSLOG_DROPMASK
+
+   **Channels can drop messages by priority**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:113``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Each SYSLOG channel gets a mask of the message priorities that it
+      does not write (sc_dropmask).  For example, the console can write
+      only the urgent messages while the RAMLOG keeps all of them.  See
+      SYSLOG_CONSOLE_LEVEL.
+
+.. option:: CONFIG_SYSLOG_FILE
+
+   **Syslog file output**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SYSLOG_REGISTER`
+   :Defined at: ``drivers/syslog/Kconfig:584``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Build in support to use a file to collect SYSLOG output.  File SYSLOG
+      channels differ from other SYSLOG channels in that they cannot be
+      established until after fully booting and mounting the target file
+      system.  The function syslog_file_channel() would need to be called
+      from board-specific bring-up logic AFTER mounting the file system
+      containing 'devpath'.
+
+      NOTE interrupt level SYSLOG output will be lost in this case unless
+      the interrupt buffer is used.
+
+.. option:: CONFIG_SYSLOG_FILE_ROTATIONS
+
+   **Log file rotations**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_FILE` && :option:`CONFIG_SYSLOG`
+   :Defaults: 0
+   :Defined at: ``drivers/syslog/Kconfig:613``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Syslog file output
+
+   .. code-block:: none
+
+      If enabled (set to a non-zero number), the log file size will be
+      checked before opening. If it is larger than the specified limit
+      it will be "rotated", i.e. the old file will be kept as a backup,
+      and a new empty file will be created.
+
+      The number of rotations specifies the number of old log files to
+      keep.
+
+      This option is useful to ensure that log files do not get
+      huge after prolonged periods of system operation.
+
+.. option:: CONFIG_SYSLOG_FILE_SEPARATE
+
+   **Log file separation**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_FILE` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:601``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Syslog file output
+
+   .. code-block:: none
+
+      If enabled, every time the file logger is re-attached, a separator
+      will be printed in the file.
+
+      This can be useful to easily distinguish between log entries that
+      belong to different log sessions (e.g. system reboot), and to
+      indicate that between the separated lines there may be more logs
+      that were lost.
+
+.. option:: CONFIG_SYSLOG_FILE_SIZE_LIMIT
+
+   **Log file size limit**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_FILE_ROTATIONS` > 0 && :option:`CONFIG_SYSLOG_FILE` && :option:`CONFIG_SYSLOG`
+   :Defaults: 524288
+   :Defined at: ``drivers/syslog/Kconfig:628``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Syslog file output
+
+   .. code-block:: none
+
+      File size limit when the log is rotated automatically.
+      If a log file is found larger than this limit, it will
+      be rotated.
+
+.. option:: CONFIG_SYSLOG_INTBUFFER
+
+   **Use interrupt buffer**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:204``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Enables an interrupt buffer that will be used to serialize debug
+      output from interrupt handlers.
+
+.. option:: CONFIG_SYSLOG_INTBUFSIZE
+
+   **Interrupt buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_INTBUFFER` && :option:`CONFIG_SYSLOG`
+   :Defaults: 512
+   :Defined at: ``drivers/syslog/Kconfig:211``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Use interrupt buffer
+
+   .. code-block:: none
+
+      The size of the interrupt buffer in bytes.
+
+.. option:: CONFIG_SYSLOG_IOCTL
+
+   **SYSLOG IOCTL support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:700``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Enables support for the SYSLOG IOCTL command.  This command is used
+      to control the behavior of the SYSLOG device. Currently, the supported
+      commands are SYSLOGIOC_SETFILTER/SYSLOGIOC_GETCHANNELS, which can be
+      used to set the enable status of different channels
+
+.. option:: CONFIG_SYSLOG_ITM
+
+   **Log to ITM**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CORESIGHT_ITM` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:639``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use ITM as a SYSLOG output device.
+
+.. option:: CONFIG_SYSLOG_MAX_CHANNELS
+
+   **Maximum SYSLOG channels**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: 2 if :option:`CONFIG_SYSLOG_NETDEV`; 1
+   :Defined at: ``drivers/syslog/Kconfig:104``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Maximum number of supported SYSLOG channels.  The default is 2 with
+      SYSLOG_NETDEV, so that the netdev channel and the default channel
+      can be enabled together.
+
+.. option:: CONFIG_SYSLOG_NETDEV
+
+   **SYSLOG to netdev**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NETDEVICES` && :option:`CONFIG_NET_NETPOLL` && :option:`CONFIG_NET_UDP` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:646``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use the netdev as a SYSLOG output device.  With the default
+      channel, SYSLOG_MAX_CHANNELS must be at least 2.
+
+.. option:: CONFIG_SYSLOG_NETDEV_INTF
+
+   **Netdev SYSLOG interface**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_NETDEV` && :option:`CONFIG_SYSLOG`
+   :Defaults: "eth0"
+   :Defined at: ``drivers/syslog/Kconfig:656``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> SYSLOG to netdev
+
+   .. code-block:: none
+
+      Network interface used for SYSLOG.
+      Comma-separated list for multiple interfaces, e.g. "eth0.65,eth0.47".
+
+.. option:: CONFIG_SYSLOG_NETDEV_IPADDR
+
+   **Netdev SYSLOG destination IP address**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_SYSLOG_NETDEV` && :option:`CONFIG_SYSLOG`
+   :Defaults: 0xffffffff
+   :Defined at: ``drivers/syslog/Kconfig:663``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> SYSLOG to netdev
+
+   .. code-block:: none
+
+      Address where netdev sends SYSLOG output.
+      Default: broadcast IP address.
+
+.. option:: CONFIG_SYSLOG_NETDEV_MAC
+
+   **Netdev SYSLOG destination MAC**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_NETDEV` && :option:`CONFIG_SYSLOG`
+   :Defaults: "ff:ff:ff:ff:ff:ff"
+   :Defined at: ``drivers/syslog/Kconfig:670``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> SYSLOG to netdev
+
+   .. code-block:: none
+
+      MAC address where netdev sends SYSLOG output.
+      Default: broadcast MAC address.
+
+.. option:: CONFIG_SYSLOG_NETDEV_PORT
+
+   **Netdev SYSLOG port**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_NETDEV` && :option:`CONFIG_SYSLOG`
+   :Defaults: 6666
+   :Defined at: ``drivers/syslog/Kconfig:677``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> SYSLOG to netdev
+
+   .. code-block:: none
+
+      UDP port for SYSLOG output.
+
+.. option:: CONFIG_SYSLOG_NETDEV_WORK_DELAY
+
+   **Netdev SYSLOG work delay(ms)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_NETDEV` && :option:`CONFIG_SYSLOG`
+   :Defaults: 100
+   :Defined at: ``drivers/syslog/Kconfig:683``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> SYSLOG to netdev
+
+.. option:: CONFIG_SYSLOG_NONE
+
+   **Disable system logging**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/syslog/Kconfig:54``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> System logging
+
+   .. code-block:: none
+
+      System logging is disabled and all calls to syslog() are replaced with
+      an empty function. This option can be useful for small systems when we don't
+      have any logging support, so we can get rid of unused logic.
+      This way the final image also won't contain the strings that are present
+      in syslog().
+
+.. option:: CONFIG_SYSLOG_OPENLOG
+
+   **openlog() ident and options**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``drivers/syslog/Kconfig:83``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Keep the ident and the options that openlog() sets, and put
+      "ident: " ("ident[pid]: " with LOG_PID) before the messages of the
+      process, and copy them to stderr with LOG_PERROR.  If disabled,
+      openlog() and closelog() still exist but do nothing, and the
+      messages have no ident, as when a program never calls openlog().
+
+.. option:: CONFIG_SYSLOG_PREFIX
+
+   **Prepend prefix to syslog message**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:314``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Prepend prefix to syslog message.
+
+.. option:: CONFIG_SYSLOG_PREFIX_STRING
+
+   **Prefix string**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_PREFIX` && !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defined at: ``drivers/syslog/Kconfig:320``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Prepend prefix to syslog message
+
+   .. code-block:: none
+
+      The prefix string to be prepend.
+
+.. option:: CONFIG_SYSLOG_PRIORITY
+
+   **Prepend priority to syslog message**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:308``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Prepend log priority (severity) to syslog message.
+
+.. option:: CONFIG_SYSLOG_PROCESSID
+
+   **Prepend process ID to syslog message**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:348``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Prepend Process ID to syslog message.
+
+.. option:: CONFIG_SYSLOG_PROCESS_NAME
+
+   **Prepend process name to syslog message**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_TASK_NAME_SIZE` > 0 && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:341``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Prepend Process name to syslog message.
+
+.. option:: CONFIG_SYSLOG_RATELIMIT_BURST
+
+   **SYSLOG rate limiting burst**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: 0
+   :Defined at: ``drivers/syslog/Kconfig:128``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      "The burst traffic allowed within the window."
+
+.. option:: CONFIG_SYSLOG_RATELIMIT_INTERVAL
+
+   **SYSLOG rate limiting interval**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: 0
+   :Defined at: ``drivers/syslog/Kconfig:122``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      "The size of the time window. 0 means no rate limiting"
+
+.. option:: CONFIG_SYSLOG_REGISTER
+
+   **Register syslog channel support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defined at: ``drivers/syslog/Kconfig:720``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      This option will support register the syslog channel dynamically.
+
+.. option:: CONFIG_SYSLOG_RFC5424
+
+   **Standard syslog format (RFC 5424)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:220``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Forces syslog logs to follow the RFC 5424 (syslog protocol) standard.
+      This allows for structured data elements, standard severity levels,
+      standard facilities, standard timestamps and other features that allow
+      syslogs to be compatible with other open source programs (such as
+      logging servers).
+
+.. option:: CONFIG_SYSLOG_RFC5424_HOSTNAME
+
+   **Enable hostname field**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:234``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Standard syslog format (RFC 5424)
+
+   .. code-block:: none
+
+      Adds the HOSTNAME field to the RFC 5424 compatible syslog output.
+
+.. option:: CONFIG_SYSLOG_RFC5424_TIMEQUALITY
+
+   **timeQuality structured data**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_TIMESTAMP` && :option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:240``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Standard syslog format (RFC 5424)
+
+   .. code-block:: none
+
+      Enables the RFC 5424 'timeQuality' structured data element, which describes the
+      quality of the timestamp sent.
+
+.. option:: CONFIG_SYSLOG_RPMSG
+
+   **Log to RPMSG**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RPMSG` && :option:`CONFIG_SCHED_WORKQUEUE` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:392``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use the RPMSG as a SYSLOG output device, send message to remote proc.
+
+.. option:: CONFIG_SYSLOG_RPMSG_BUFFER_SECTION
+
+   **The section where rpmsg syslog buffer is located**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG_BUFSIZE` != 0 && :option:`CONFIG_SYSLOG_RPMSG` && :option:`CONFIG_SYSLOG`
+   :Defined at: ``drivers/syslog/Kconfig:527``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      The section where rpmsg syslog buffer is located.
+      The section shall not be initialized on system boot.
+
+.. option:: CONFIG_SYSLOG_RPMSG_BUFSIZE
+
+   **RPMSG SYSLOG buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG` && :option:`CONFIG_SYSLOG_RPMSG` && :option:`CONFIG_SYSLOG`
+   :Defined at: ``drivers/syslog/Kconfig:518``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Size of the RPMSG syslog buffer defined by the driver, header
+      included.  With 0, the platform must point g_syslog_rpmsg.header
+      at its own buffer, with the size filled in, before the first
+      message is logged.
+
+.. option:: CONFIG_SYSLOG_RPMSG_CHARDEV
+
+   **SYSLOG RPMSG character device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG` && :option:`CONFIG_SYSLOG`
+   :Defaults: :option:`CONFIG_SYSLOG_RPMSG_WORK_DELAY` != 0
+   :Defined at: ``drivers/syslog/Kconfig:544``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+.. option:: CONFIG_SYSLOG_RPMSG_DEVPATH
+
+   **SYSLOG RPMSG character device name**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG_CHARDEV` && :option:`CONFIG_SYSLOG_RPMSG` && :option:`CONFIG_SYSLOG`
+   :Defaults: "/dev/logrpmsg"
+   :Defined at: ``drivers/syslog/Kconfig:548``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> SYSLOG RPMSG character device
+
+.. option:: CONFIG_SYSLOG_RPMSG_SERVER
+
+   **Enable RPMSG server for SYSLOG**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RPMSG` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:555``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use RPMSG to receive message from remote proc.
+
+.. option:: CONFIG_SYSLOG_RPMSG_SERVER_CHARDEV
+
+   **SYSLOG RPMSG server character device**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:571``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+.. option:: CONFIG_SYSLOG_RPMSG_SERVER_CPUID
+
+   **The cpuid on which the SYSLOG RPMSG server runs**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG_SERVER` && :option:`CONFIG_BMP` && :option:`CONFIG_SYSLOG`
+   :Defined at: ``drivers/syslog/Kconfig:562``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Enable RPMSG server for SYSLOG
+
+   .. code-block:: none
+
+      In BMP mode all CPUs share the same firmware image, so
+      syslog_rpmsg_server_init() would otherwise register the RPMSG
+      server channel on every CPU. Set this to the cpuid of the log
+      aggregation core to only initialize the server there.
+
+.. option:: CONFIG_SYSLOG_RPMSG_SERVER_NAME
+
+   **The name of Syslog RPMSG Server**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG` && :option:`CONFIG_SYSLOG`
+   :Defined at: ``drivers/syslog/Kconfig:534``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      The proc name of RPMSG server. Client sends message to
+      specified name of remote proc.
+
+.. option:: CONFIG_SYSLOG_RPMSG_SERVER_PRIORITY
+
+   **SYSLOG RPMSG server priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG_SERVER` && :option:`CONFIG_SYSLOG`
+   :Defaults: 126
+   :Defined at: ``drivers/syslog/Kconfig:575``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      The rpmsg priority of the SYSLOG RPMSG server endpoint.
+      The default is one below RPMSG_PRIO_DEFAULT, so that log
+      traffic does not delay the other endpoints.
+
+.. option:: CONFIG_SYSLOG_RPMSG_WORK_DELAY
+
+   **SYSLOG RPMSG work delay(ms)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_RPMSG` && :option:`CONFIG_SYSLOG`
+   :Defaults: 100
+   :Defined at: ``drivers/syslog/Kconfig:540``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+.. option:: CONFIG_SYSLOG_STATS
+
+   **SYSLOG channel statistics**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_IOCTL` && :option:`CONFIG_SYSLOG_CHARDEV` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:709``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> SYSLOG IOCTL support
+
+   .. code-block:: none
+
+      Count the bytes each syslog channel accepts and drops on each
+      CPU, judged by the channel write return value.  The counters of
+      a channel can be read from user space by name with the
+      SYSLOGIOC_GETSTATS ioctl on the syslog character device
+      (/dev/log).
+
+.. option:: CONFIG_SYSLOG_STREAM
+
+   **Log to stream**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:415``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Enables support to use stream as syslog backend, such as block out stream.
+      It is recommended to implement the backend stream in a way that syslog
+      works in interrupt context.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP
+
+   **Timestamp in syslog message**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:334``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Prepend timestamp to syslog message, or include the TIMESTAMP field for
+      RFC 5424.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP_BUFFER
+
+   **Formatted timestamp buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SYSLOG_TIMESTAMP_FORMATTED` && !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: 64
+   :Defined at: ``drivers/syslog/Kconfig:301``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Buffer size to store syslog formatted timestamps.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP_FORMAT
+
+   **Time format**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SYSLOG_TIMESTAMP_FORMATTED` && !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: "%d/%m/%y %H:%M:%S"
+   :Defined at: ``drivers/syslog/Kconfig:286``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Use wall-clock for syslog timestamp -> Formatted syslog time
+
+   .. code-block:: none
+
+      Formatter string for syslog timestamp printing.
+      Uses the standard "strftime" format specifiers.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP_FORMATTED
+
+   **Formatted syslog time**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_TIMESTAMP_REALTIME` && !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:270``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Use wall-clock for syslog timestamp
+
+   .. code-block:: none
+
+      Syslog timestamp will be formatted according to the
+      SYSLOG_TIMESTAMP_FORMAT format string.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP_FORMAT_MICROSECOND
+
+   **Append microseconds after seconds**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: y if :option:`CONFIG_SYSLOG_TIMESTAMP_FORMAT` = "%d/%m/%y %H:%M:%S"
+   :Defined at: ``drivers/syslog/Kconfig:294``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Append microseconds after seconds in syslog timestamp.
+      Suggest SYSLOG_TIMESTAMP_FORMAT end with %S.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP_LOCALTIME
+
+   **Use local-time timestamp**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_TIMESTAMP_FORMATTED` && !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:278``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> Use wall-clock for syslog timestamp -> Formatted syslog time
+
+   .. code-block:: none
+
+      If selected local time will be used for the timestamps.
+      Else, timestamps will be in UTC.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP_MS
+
+   **Use milliseconds for syslog timestamp**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_TIMESTAMP` && !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:254``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use milliseconds for timestamp.  By default,
+      microsecond will be used.
+
+.. option:: CONFIG_SYSLOG_TIMESTAMP_REALTIME
+
+   **Use wall-clock for syslog timestamp**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SYSLOG_TIMESTAMP` && !:option:`CONFIG_SYSLOG_RFC5424` && :option:`CONFIG_SYSLOG`
+   :Defaults: n
+   :Defined at: ``drivers/syslog/Kconfig:262``
+   :Menu path: (Top) -> Device Drivers -> System Logging
+
+   .. code-block:: none
+
+      Use wall-clock (CLOCK_REALTIME) for timestamp.  By default,
+      CLOCK_MONOTONIC will be used.
+
+.. option:: CONFIG_SYSLOG_TO_SCHED_NOTE
+
+   **SYSLOG redirected to sched\_note**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_INSTRUMENTATION_DUMP` && <choice>
+   :Defined at: ``drivers/syslog/Kconfig:47``
+   :Menu path: (Top) -> Device Drivers -> System Logging -> System logging
+
+   .. code-block:: none
+
+      If this option is enabled, syslog will be redirected to sched_note,
+      It uses the sched_note_printf macro to replace syslog

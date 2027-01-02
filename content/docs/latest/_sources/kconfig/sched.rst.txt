@@ -1,0 +1,3751 @@
+:nosearch:
+
+Kconfig: sched
+==============
+
+Configuration options defined under ``sched`` (213 symbols).
+
+.. option:: CONFIG_ARCH_HAVE_ADJTIME
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:192``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+.. option:: CONFIG_ARCH_HAVE_TICKLESS
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defined at: ``sched/Kconfig:79``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+.. option:: CONFIG_ARCH_HAVE_TIMEKEEPING
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:244``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+.. option:: CONFIG_ASSERT_PAUSE_CPU_TIMEOUT
+
+   **Timeout in millisecond to pause another CPU when assert**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SMP`
+   :Defaults: 2000
+   :Defined at: ``sched/Kconfig:2432``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      Timeout in millisecond to pause another CPU when assert. Only available
+      when SMP is enabled.
+      Enable to support perf events.
+
+.. option:: CONFIG_BMP
+
+   **Bound Multi-Processing (BMP)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_MULTICPU` && <choice>
+   :Selects: :option:`CONFIG_SPINLOCK`
+   :Defined at: ``sched/Kconfig:461``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Multi-Processing Support
+
+   .. code-block:: none
+
+      Run a bound multi-processing configuration: every CPU runs
+      its own kernel instance with its own data, while all CPUs
+      share one copy of the kernel code.  Applications and drivers
+      are bound to the CPU that needs them; hardware shared by
+      several CPUs is protected by spinlocks.  A CPU never
+      schedules work onto another one.
+
+      SMP and BMP are members of the same choice and mutually
+      exclusive: under SMP one scheduler drives all CPUs and tasks
+      migrate freely between cores; under BMP each CPU has an
+      independent scheduler.
+
+.. option:: CONFIG_BOARD_EARLY_INITIALIZE
+
+   **Custom board early initialization**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1796``
+   :Menu path: (Top) -> RTOS Features -> RTOS hooks
+
+   .. code-block:: none
+
+      There are three points in time where you can insert custom,
+      board-specific initialization logic:
+
+      1) <arch>_board_initialize():  This function is used only for
+      initialization of very low-level things like configuration of
+      GPIO pins, power setting.  The OS has not been initialized
+      at this point, so you cannot allocate memory or initialize
+      device drivers at this phase.
+
+      2) The next level of initialization is performed by a call to
+      up_initialize() (in arch/<arch>/src/common/up_initialize.c).
+      The OS has been initialized at this point and it is okay to
+      initialize drivers in this phase.
+
+      At this same point in time, the OS will also call a board-
+      specific initialization function named board_early_initialize()
+      if CONFIG_BOARD_EARLY_INITIALIZE is selected.  The context in
+      which board_early_initialize() executes is suitable for early
+      initialization of most, simple device drivers and is a logical,
+      board-specific extension of up_initialize().
+
+      board_early_initialize() runs on the startup, initialization thread.
+      Some initialization operations cannot be performed on the start-up,
+      initialization thread.  That is because the initialization thread
+      cannot wait for event.  Waiting may be required, for example, to
+      mount a file system or or initialize a device such as an SD card.
+      For this reason, such driver initialize must be deferred to
+      board_late_initialize().
+
+      3) And, finally, just before the user application code starts.
+
+      If CONFIG_BOARD_LATE_INITIALIZE is selected, then an additional
+      initialization call will be performed in the boot-up sequence to a
+      function called board_late_initialize().  board_late_initialize()
+      will be called after up_initialize() is called and just before the
+      main application is started.  This additional initialization
+      phase may be used, for example, to initialize more complex,
+      board-specific device drivers.
+
+      Waiting for events, use of I2C, SPI, etc are permissible in the
+      context of board_late_initialize().  That is because
+      board_late_initialize() will run on a temporary, internal kernel
+      thread.
+
+.. option:: CONFIG_BOARD_INITTHREAD_PRIORITY
+
+   **Board initialization thread priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_BOARD_LATE_INITIALIZE`
+   :Defaults: 240
+   :Defined at: ``sched/Kconfig:1901``
+   :Menu path: (Top) -> RTOS Features -> RTOS hooks -> Custom board late initialization
+
+   .. code-block:: none
+
+      The priority of the board initialization thread.  This priority is
+      not a critical setting.  No other application threads will be
+      started until the board initialization is completed.  Hence, there
+      is very little competition for the CPU.
+
+.. option:: CONFIG_BOARD_INITTHREAD_STACKSIZE
+
+   **Board initialization thread stack size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_BOARD_LATE_INITIALIZE`
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``sched/Kconfig:1894``
+   :Menu path: (Top) -> RTOS Features -> RTOS hooks -> Custom board late initialization
+
+   .. code-block:: none
+
+      The size of the stack to allocate when starting the board
+      initialization thread.
+
+.. option:: CONFIG_BOARD_LATE_INITIALIZE
+
+   **Custom board late initialization**
+
+   :Type: ``bool``
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:1844``
+   :Menu path: (Top) -> RTOS Features -> RTOS hooks
+
+   .. code-block:: none
+
+      There are three points in time where you can insert custom,
+      board-specific initialization logic:
+
+      1) <arch>_board_initialize():  This function is used only for
+      initialization of very low-level things like configuration of
+      GPIO pins, power setting.  The OS has not been initialized
+      at this point, so you cannot allocate memory or initialize
+      device drivers at this phase.
+
+      2) The next level of initialization is performed by a call to
+      up_initialize() (in arch/<arch>/src/common/up_initialize.c).
+      The OS has been initialized at this point and it is okay to
+      initialize drivers in this phase.
+
+      At this same point in time, the OS will also call a board-
+      specific initialization function named board_early_initialize()
+      if CONFIG_BOARD_EARLY_INITIALIZE is selected.  The context in
+      which board_early_initialize() executes is suitable for early
+      initialization of most, simple device drivers and is a logical,
+      board-specific extension of up_initialize().
+
+      board_early_initialize() runs on the startup, initialization thread.
+      Some initialization operations cannot be performed on the start-up,
+      initialization thread.  That is because the initialization thread
+      cannot wait for event.  Waiting may be required, for example, to
+      mount a file system or or initialize a device such as an SD card.
+      For this reason, such driver initialize must be deferred to
+      board_late_initialize().
+
+      3) And, finally, just before the user application code starts.
+
+      If CONFIG_BOARD_LATE_INITIALIZE is selected, then an additional
+      initialization call will be performed in the boot-up sequence to a
+      function called board_late_initialize().  board_late_initialize()
+      will be called after up_initialize() is called and just before the
+      main application is started.  This additional initialization
+      phase may be used, for example, to initialize more complex,
+      board-specific device drivers.
+
+      Waiting for events, use of I2C, SPI, etc are permissible in the
+      context of board_late_initialize().  That is because
+      board_late_initialize() will run on a temporary, internal kernel
+      thread.
+
+.. option:: CONFIG_CANCELLATION_POINTS
+
+   **Cancellation points**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_PTHREAD`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1162``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options
+
+   .. code-block:: none
+
+      Enable POSIX cancellation points for pthread_cancel().  If selected,
+      cancellation points will also used with the task_delete() API even if
+      pthreads are not enabled.
+
+.. option:: CONFIG_CLOCK_ADJTIME
+
+   **Support adjtime function**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:196``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      Enables usage of adjtime() interface used to correct the system time
+      clock.
+
+      Adjustment can affect system timer period and/or high-resolution RTC.
+      These are implemented by interfaces up_adjtime() and up_rtc_adjtime().
+      Without them (and without CLOCK_TIMEKEEPING, which has its own
+      adjtime()), the adjustment is done in software: CLOCK_REALTIME runs
+      faster or slower by CLOCK_ADJTIME_SLEWLIMIT_PPM until it has moved
+      by the requested amount, as on Linux, and it stays monotonic.
+      clock_adjtime() of CLOCK_REALTIME then also gives ADJ_FREQUENCY,
+      ADJ_SETOFFSET and the adjtime() modes.  CLOCK_MONOTONIC and the
+      timers are not slewed.
+
+      Enables usage of clock_adjtime() interface used to correct the system
+      and other ptp time clock. PTP clocks require ptp clock support.
+
+      This is not a POSIX interface but derives from 4.3BSD, System V.
+      It is also supported for Linux compatibility.
+
+.. option:: CONFIG_CLOCK_ADJTIME_PERIOD_NS
+
+   **Adjtime period**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CLOCK_ADJTIME`
+   :Defaults: 970000000
+   :Defined at: ``sched/Kconfig:234``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers -> Support adjtime function
+
+   .. code-block:: none
+
+      Define system clock adjustment period in nanoseconds.
+      The adjustment commanded by adjtime() call is applied over this time period.
+
+.. option:: CONFIG_CLOCK_ADJTIME_SLEWLIMIT_PPM
+
+   **Adjtime slew limit**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CLOCK_ADJTIME`
+   :Defaults: 500 if !:option:`CONFIG_ARCH_HAVE_ADJTIME` && !:option:`CONFIG_RTC_ADJTIME` && !:option:`CONFIG_CLOCK_TIMEKEEPING`; 20000
+   :Defined at: ``sched/Kconfig:221``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers -> Support adjtime function
+
+   .. code-block:: none
+
+      Set limit of adjtime() clock slewing as parts per million.
+      The software adjustment slews at exactly this rate (Linux: 500).
+
+      In real time systems we do not want the time to adjust too quickly.
+      For example CLOCK_ADJTIME_SLEWLIMIT=1000 will slow or speed the timer
+      tick period by at most 0.1 percent of the nominal value.
+
+.. option:: CONFIG_CLOCK_TIMEKEEPING
+
+   **Support timekeeping algorithms**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_TIMEKEEPING`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:248``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      CLOCK_TIMEKEEPING enables experimental time management algorithms.
+
+.. option:: CONFIG_COREDUMP
+
+   **Coredump support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_TCBINFO`
+   :Defaults: n
+   :Selects: :option:`CONFIG_LIBC_ARCH_ELF`
+   :Defined at: ``sched/Kconfig:2441``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      Generate ELF core dump to provide information about the CPU state and the
+      memory state of program.
+      The memory state embeds a snapshot of all segments mapped in the
+      memory space of the program. The CPU state contains register values
+      when the core dump has been generated.
+
+.. option:: CONFIG_CPULOAD_ENTROPY
+
+   **Bits of entropy**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CPULOAD_EXTCLK`
+   :Defaults: 6
+   :Defined at: ``sched/Kconfig:1442``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      This is the number of bits of entropy that will be applied. The
+      oneshot will be set to this interval:
+
+              CPULOAD_ONESHOT_NOMINAL - (CPULOAD_ONESHOT_ENTROPY / 2) +
+              error + nrand(CPULOAD_ONESHOT_ENTROPY)
+
+      Where
+
+              CPULOAD_ONESHOT_NOMINAL is the nominal sample interval implied
+              by CONFIG_SCHED_CPULOAD_TICKSPERSEC in units of microseconds.
+              CPULOAD_ONESHOT_ENTROPY is (1 << CONFIG_CPULOAD_ENTROPY),
+              and 'error' is an error value that is retained from interval to
+              interval so that although individual intervals are randomized,
+              the average will still be CONFIG_SCHED_CPULOAD_TICKSPERSEC.
+
+      This special value of zero disables entropy.
+
+.. option:: CONFIG_CPULOAD_ONESHOT
+
+   **Use Oneshot timer**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1407``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Select CPU load timer
+
+   .. code-block:: none
+
+      Use an MCU-specific oneshot timer as the external clock.  The
+      oneshot timer must be configured by board specific logic which must
+      then call:
+
+              void nxsched_oneshot_extclk(FAR struct oneshot_lowerhalf_s *lower);
+
+      To start the CPU load measurement. See include/nuttx/clock.h
+
+      NOTE that in this configuration, CONFIG_SCHED_CPULOAD_TICKSPERSEC is
+      the sample rate that will be accomplished by programming the oneshot
+      time repeatedly.  If CPULOAD_ONESHOT_ENTROPY is also selected, then
+      the underly frequency driving the oneshot timer must be
+      significantly faster than CONFIG_SCHED_CPULOAD_TICKSPERSE to permit
+      precise modulation the sample periods.
+
+.. option:: CONFIG_CPULOAD_PERIOD
+
+   **Use Period timer**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1425``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Select CPU load timer
+
+   .. code-block:: none
+
+      Use an MCU-specific period timer as the external clock.  The
+      period timer must be configured by board specific logic which must
+      then call:
+
+              void nxsched_period_extclk(FAR struct timer_lowerhalf_s *lower);
+
+      To start the CPU load measurement. See include/nuttx/clock.h
+
+      NOTE that in this configuration, CONFIG_SCHED_CPULOAD_TICKSPERSEC is
+      the sample rate that will be accomplished by programming the period
+      time.
+
+.. option:: CONFIG_CPU_CALL_POOL_COUNT
+
+   **Number of pre-allocated CPU call cookies**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_BMP`
+   :Defaults: 16
+   :Defined at: ``sched/Kconfig:493``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Number of pre-allocated cpu_call cookies used by synchronous
+      and asynchronous cross-CPU calls in BMP (Bound Multi-Processing)
+      mode.
+
+      In BMP mode each CPU runs an independent scheduler and owns
+      its own readytorun list. A non-zero pool enables the ack-based
+      wakeup path in nxsched_cpu_call_handler(): after the target CPU
+      finishes the request, it posts an ack back into the source CPU's
+      call queue and triggers the source CPU to run nxsem_post() on
+      its own side, so the caller's waiter TCB is re-queued to the
+      correct CPU.
+
+      Setting this to 0 (or selecting SMP instead of BMP) falls back
+      to direct cross-CPU nxsem_post() from the target CPU, which is
+      only valid under SMP where all CPUs share one scheduler. Under
+      BMP it leaves the waiter on the wrong CPU's readytorun list and
+      the caller will hang forever.
+
+      SMP and UP builds do not use this pool; they rely on stack-
+      allocated cookies in the caller context.
+
+.. option:: CONFIG_CUSTOM_SEMAPHORE_MAXVALUE
+
+   **Custom max value for semaphores**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2453``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      Enable to support custom max value for semaphores.
+      When this option is enabled, the max value of a semaphore can be set
+
+.. option:: CONFIG_DEBUG_CHILDSTATUS
+
+   **Enable Child Status Debug Output**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_CHILD_STATUS` && :option:`CONFIG_DEBUG_FEATURES` && :option:`CONFIG_SCHED_CHILD_STATUS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:974``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support parent/child task relationships -> Retain child exit status
+
+   .. code-block:: none
+
+      Very detailed... I am sure that you do not want this.
+
+.. option:: CONFIG_DEFAULT_TASK_STACKSIZE
+
+   **The default stack size for tasks**
+
+   :Type: ``int``
+   :Defaults: 2048
+   :Defined at: ``sched/Kconfig:2346``
+   :Menu path: (Top) -> RTOS Features -> Stack and heap information
+
+   .. code-block:: none
+
+      The default stack size for tasks.
+
+.. option:: CONFIG_DEV_CONSOLE
+
+   **Enable /dev/console**
+
+   :Type: ``bool``
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:1699``
+   :Menu path: (Top) -> RTOS Features -> Files and I/O
+
+   .. code-block:: none
+
+      Set if architecture-specific logic provides /dev/console at boot-up
+      time.  Enables stdout, stderr, stdin in the start-up application.
+
+      You need this setting if your console device is ready at boot time.
+      For example, if you are using a serial console, then /dev/console
+      (aka, /dev/ttyS0) will be available when the application first starts.
+
+      You must not select DEV_CONSOLE if you console device comes up later
+      and is not ready until after the application starts.  At this time,
+      the only console device that behaves this way is a USB serial console.
+      When the application first starts, the USB is (probably) not yet
+      connected and /dev/console will not be created until later when the
+      host connects to the USB console.
+
+.. option:: CONFIG_DISABLE_ALL_SIGNALS
+
+   **Disable all signal support**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Selects: :option:`CONFIG_DISABLE_POSIX_TIMERS`, :option:`CONFIG_DISABLE_MQUEUE_NOTIFICATION`
+   :Defined at: ``sched/Kconfig:1947``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Signal support level
+
+   .. code-block:: none
+
+      Disable all signal-related functionality, including signal
+      handling, thread cancellation, timers, and process-related
+      notifications.
+
+      This option provides the smallest footprint and maximum
+      resource savings.
+
+      Typical use cases:
+        - Hard real-time or safety-critical systems
+        - Applications that do not use POSIX signals or timers
+
+.. option:: CONFIG_DISABLE_ENVIRON
+
+   **Disable environment variable support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DISABLE_OS_API`
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:64``
+   :Menu path: (Top) -> RTOS Features -> Disable NuttX interfaces
+
+.. option:: CONFIG_DISABLE_IDLE_LOOP
+
+   **Disable idle loop support**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:70``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      This option allows nx_start to return instead of
+      entering the idle loop.
+
+.. option:: CONFIG_DISABLE_MQUEUE
+
+   **Disable POSIX message queue support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DISABLE_OS_API`
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:54``
+   :Menu path: (Top) -> RTOS Features -> Disable NuttX interfaces
+
+.. option:: CONFIG_DISABLE_MQUEUE_NOTIFICATION
+
+   **Disable POSIX message queue notification**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_MQUEUE` || !:option:`CONFIG_DISABLE_MQUEUE_SYSV`
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:2132``
+   :Menu path: (Top) -> RTOS Features -> Message Queue Options
+
+   .. code-block:: none
+
+      Disable POSIX message queue notification
+
+.. option:: CONFIG_DISABLE_MQUEUE_SYSV
+
+   **Disable System V message queue support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DISABLE_OS_API`
+   :Defaults: :option:`CONFIG_DISABLE_MQUEUE`
+   :Defined at: ``sched/Kconfig:58``
+   :Menu path: (Top) -> RTOS Features -> Disable NuttX interfaces
+
+   .. code-block:: none
+
+      Disable System V message queue support
+
+.. option:: CONFIG_DISABLE_OS_API
+
+   **Disable NuttX interfaces**
+
+   :Type: ``bool``
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:27``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      The following can be used to disable categories of
+      APIs supported by the OS.  If the compiler supports
+      weak functions, then it should not be necessary to
+      disable functions unless you want to restrict usage
+      of those APIs.
+
+.. option:: CONFIG_DISABLE_POSIX_TIMERS
+
+   **Disable POSIX timers**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DISABLE_OS_API`
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:39``
+   :Menu path: (Top) -> RTOS Features -> Disable NuttX interfaces
+
+   .. code-block:: none
+
+      Disable support for the entire POSIX timer family
+      including timer_create(), timer_gettime(), timer_settime(),
+      etc.
+
+      NOTE:  This option will also disable getitimer() and
+      setitimer() which are not, strictly speaking, POSIX timers.
+
+.. option:: CONFIG_DISABLE_PTHREAD
+
+   **Disable pthread support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DISABLE_OS_API`
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:50``
+   :Menu path: (Top) -> RTOS Features -> Disable NuttX interfaces
+
+.. option:: CONFIG_ENABLE_ALL_SIGNALS
+
+   **Enable full signal support**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1921``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Signal support level
+
+   .. code-block:: none
+
+      Enable full POSIX signal support, including signal handling,
+      thread cancellation, timers, and process-related notifications.
+
+      This option provides the most complete signal functionality,
+      but increases code size and resource usage.
+
+      Typical use cases:
+        - Applications relying on POSIX signals or timers
+        - Systems where memory and CPU resources are sufficient
+
+.. option:: CONFIG_ENABLE_PARTIAL_SIGNALS
+
+   **Enable partial signal support**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1934``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Signal support level
+
+   .. code-block:: none
+
+      Disable process-related signal functionality while keeping
+      basic signal handling support.
+
+      This option provides a balance between reduced resource usage
+      and limited signal functionality.
+
+      Typical use cases:
+        - Applications using basic signals without fork/exec
+        - Resource-constrained real-time systems
+
+.. option:: CONFIG_ETC_CROMFS
+
+   **Support CROMFS (compressed) start-up script**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_CROMFS` && :option:`CONFIG_ETC_ROMFS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:715``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+   .. code-block:: none
+
+      Mount a CROMFS filesystem at /etc and provide a compressed system
+      init script at /etc/init.d/rc.sysinit and a startup script
+      at /etc/init.d/rcS.
+
+.. option:: CONFIG_ETC_FATDEVNO
+
+   **FAT block device minor number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_FAT` && :option:`CONFIG_ETC_ROMFS`
+   :Defaults: 1
+   :Defined at: ``sched/Kconfig:744``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+   .. code-block:: none
+
+      When ETC_ROMFS is selected and FS_TMPFS is disabled, the
+      default rc.sysinit script mounts a FAT FS under /tmp. This
+      is the minor number of the FAT FS block device.  The default
+      is '1' corresponding to /dev/ram1.
+
+.. option:: CONFIG_ETC_FATMOUNTPT
+
+   **FAT mount point**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_FS_FAT` && :option:`CONFIG_ETC_ROMFS`
+   :Defaults: "/tmp"
+   :Defined at: ``sched/Kconfig:774``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+   .. code-block:: none
+
+      When ETC_ROMFS is selected and FS_TMPFS is disabled, the
+      default rc.sysinit script mounts a FAT FS under /tmp. This
+      is the location where the FAT FS will be mounted.  Default is
+      "/tmp".
+
+.. option:: CONFIG_ETC_FATNSECTORS
+
+   **FAT number of sectors**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_FAT` && :option:`CONFIG_ETC_ROMFS`
+   :Defaults: 1024
+   :Defined at: ``sched/Kconfig:763``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+   .. code-block:: none
+
+      When ETC_ROMFS is selected and FS_TMPFS is disabled, the
+      default rc.sysinit script mounts a FAT FS under /tmp. This
+      is the number of sectors to use with the FAT FS.  Default is
+      1024.  The amount of memory used by the FAT FS will be
+      ETC_FATSECTSIZE * ETC_FATNSECTORS bytes.
+
+.. option:: CONFIG_ETC_FATSECTSIZE
+
+   **FAT sector size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_FAT` && :option:`CONFIG_ETC_ROMFS`
+   :Defaults: 512
+   :Defined at: ``sched/Kconfig:754``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+   .. code-block:: none
+
+      When ETC_ROMFS is selected and FS_TMPFS is disabled, the
+      default rc.sysinit script mounts a FAT FS under /tmp. This
+      is the sector size used with the FAT FS. Default is 512.
+
+.. option:: CONFIG_ETC_ROMFS
+
+   **Auto-mount etc baked-in ROMFS image**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_MOUNTPOINT` && (:option:`CONFIG_FS_ROMFS` || :option:`CONFIG_FS_CROMFS`)
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:702``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Mount a ROMFS or a CROMFS filesystem at /etc and provide a system init
+      script at /etc/init.d/rc.sysinit and a startup script
+      at /etc/init.d/rcS.  The default system init script mounts
+      /tmp as TMPFS when FS_TMPFS is enabled, otherwise it can
+      fall back to mounting a FAT FS RAMDISK at /tmp.
+
+.. option:: CONFIG_ETC_ROMFSDEVNO
+
+   **ROMFS block device minor number**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ETC_ROMFS`
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:728``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+   .. code-block:: none
+
+      This is the minor number of the ROMFS block device.  The default is
+      '0' corresponding to /dev/ram0.
+
+.. option:: CONFIG_ETC_ROMFSMOUNTPT
+
+   **Mountpoint of the etc romfs image**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_ETC_ROMFS`
+   :Defaults: "/etc"
+   :Defined at: ``sched/Kconfig:724``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+.. option:: CONFIG_ETC_ROMFSSECTSIZE
+
+   **ROMFS sector size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ETC_ROMFS`
+   :Defaults: 64
+   :Defined at: ``sched/Kconfig:735``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount etc baked-in ROMFS image
+
+   .. code-block:: none
+
+      This is the sector size to use with the ROMFS volume.  Since the
+      default volume is very small, this defaults to 64 but should be
+      increased if the ROMFS volume were to be become large.  Any value
+      selected must be a power of 2.
+
+.. option:: CONFIG_FDCLONE_DISABLE
+
+   **Disable cloning of file descriptors**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1717``
+   :Menu path: (Top) -> RTOS Features -> Files and I/O
+
+   .. code-block:: none
+
+      Disable cloning of all file descriptors by task_create() when a new
+      ask is started.  If set, all files/drivers will appear to be closed
+      in the new task.
+
+.. option:: CONFIG_FDCLONE_STDIO
+
+   **Disable clone file descriptors without stdio**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1725``
+   :Menu path: (Top) -> RTOS Features -> Files and I/O
+
+   .. code-block:: none
+
+      Disable cloning of all but the first three file descriptors (stdin,
+      stdout, stderr) by task_create() when a new task is started. If set,
+      all files/drivers will appear to be closed in the new task except
+      for stdin, stdout, and stderr.
+
+.. option:: CONFIG_FILE_STREAM
+
+   **Enable FILE stream**
+
+   :Type: ``bool``
+   :Defaults: !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:1742``
+   :Menu path: (Top) -> RTOS Features -> Files and I/O
+
+   .. code-block:: none
+
+      Enable the standard buffered input/output support
+
+.. option:: CONFIG_GROUP_KILL_CHILDREN_TIMEOUT_MS
+
+   **Group kill children timeout**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_DISABLE_PTHREAD` && :option:`CONFIG_SIG_SIGKILL_ACTION`
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:2400``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      What exit() and task_restart() do with the other threads of
+      the task group before they cancel them:
+      = 0 means do not send a signal: cancel them at once
+      > 0 means send SIGTERM, then wait this number of milliseconds
+          for them to exit
+      < 0 means send SIGTERM, then wait until they all exit
+      The default action of a signal (abnormal termination) does not
+      send the signal: it cancels the other threads at once.
+
+.. option:: CONFIG_HRTIMER_LIST
+
+   **List-based timer management**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:2465``
+   :Menu path: (Top) -> RTOS Features -> HRTimer management data structure type
+
+   .. code-block:: none
+
+      Use a simple list to manage timers. This method is
+      suitable for systems with a small number of timers.
+      It is more memory-efficient but may become slower
+      as the number of timers increases.
+
+.. option:: CONFIG_HRTIMER_PRECISION_SHIFT
+
+   **HRTimer precision shift (0 = full precision)**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:2482``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      Reduce hrtimer precision to decrease interrupt frequency.
+      The value N defines the left-shift bits of the precision unit:
+      precision = 1 << N nanoseconds, and the mask = precision - 1.
+
+      The programmed expiration time is ceiling-aligned to the
+      precision boundary via (expired + mask) & ~mask in
+      hrtimer_reprogram().
+
+      Examples:
+        0  - full nanosecond precision (default, no alignment)
+        10 - 1024 ns (~1 us) precision
+        15 - 32768 ns (~32 us) precision
+        20 - 1048576 ns (~1 ms) precision
+
+.. option:: CONFIG_HRTIMER_TREE
+
+   **RB-tree-based timer management**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:2473``
+   :Menu path: (Top) -> RTOS Features -> HRTimer management data structure type
+
+   .. code-block:: none
+
+      Use a red-black tree to manage timers. This method
+      provides better performance for systems with many
+      timers, at the cost of slightly higher memory usage.
+
+.. option:: CONFIG_IDLETHREAD_STACKSIZE
+
+   **Idle thread stack size**
+
+   :Type: ``int``
+   :Defaults: 1024
+   :Defined at: ``sched/Kconfig:2352``
+   :Menu path: (Top) -> RTOS Features -> Stack and heap information
+
+   .. code-block:: none
+
+      The size of the initial stack used by the IDLE thread.  The IDLE thread
+      is the thread that (1) performs the initial boot of the system up to the
+      point where start-up application is spawned, and (2) there after is the
+      IDLE thread that executes only when there is no other thread ready to run.
+
+.. option:: CONFIG_INIT_ARGS
+
+   **Application argument list**
+
+   :Type: ``string``
+   :Depends on: !:option:`CONFIG_INIT_NONE`
+   :Defined at: ``sched/Kconfig:570``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The argument list for user applications. e.g.:
+        "\"arg1\",\"arg2\",\"arg3\""
+
+.. option:: CONFIG_INIT_ENTRY
+
+   **Via application entry**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BUILD_KERNEL` && <choice>
+   :Defined at: ``sched/Kconfig:560``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Initialization Task
+
+.. option:: CONFIG_INIT_ENTRYNAME
+
+   **Application entry name**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_INIT_ENTRY`
+   :Defaults: :option:`CONFIG_INIT_ENTRYPOINT`
+   :Defined at: ``sched/Kconfig:620``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+.. option:: CONFIG_INIT_ENTRYPOINT
+
+   **Application entry point**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_INIT_ENTRY`
+   :Defaults: "main"
+   :Defined at: ``sched/Kconfig:598``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The name of the entry point for user applications.  For the example
+      applications this is of the form 'app_main' where 'app' is the application
+      name. If not defined, INIT_ENTRYPOINT defaults to "main".
+
+      Note that main must take "argc" and "argv" arguments:
+
+      int main(int argc, FAR char *argv[])
+
+      Otherwise, if using a signature such as "int main(void)" a compilation
+      error will result:
+
+      > $ make
+      > CC:  CustomHello.c <command-line>: error: conflicting types for
+      > 'custom_hello_main'
+      > CustomHello.c:3:5: note: in expansion of macro 'main'
+      >     3 | int main(void)
+      >       |     ^~~~
+
+.. option:: CONFIG_INIT_FILE
+
+   **Via executable file**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BINFMT_DISABLE` && <choice>
+   :Defined at: ``sched/Kconfig:564``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Initialization Task
+
+.. option:: CONFIG_INIT_FILEPATH
+
+   **Application initialization path**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_INIT_FILE`
+   :Defaults: "/bin/init"
+   :Defined at: ``sched/Kconfig:628``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The name of the entry point for user applications.  For the example
+      applications this is of the form 'app_main' where 'app' is the application
+      name. If not defined, INIT_ENTRYPOINT defaults to "main".
+
+.. option:: CONFIG_INIT_HEAPSIZE
+
+   **init thread heapsize**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_MM_TASK_HEAP`
+   :Defaults: :option:`CONFIG_MM_TASK_HEAP_DEFAULT_SIZE`
+   :Defined at: ``sched/Kconfig:590``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The heapsize of the user initialization thread.
+
+.. option:: CONFIG_INIT_MOUNT
+
+   **Auto-mount init file system**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_MOUNTPOINT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:666``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      In order to use the initial startup program when CONFIG_INIT_FILEPATH
+      is provided, it is necessary to mount the initial file system that
+      provides init program.  Normally this mount is done in the board-specific
+      initialization logic.  However, if the mount is very simple, it can be
+      performed by the OS bring-up logic itself by selecting this option.
+
+.. option:: CONFIG_INIT_MOUNT_DATA
+
+   **Additional data passed to mount**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_INIT_MOUNT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: ""
+   :Defined at: ``sched/Kconfig:695``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount init file system
+
+.. option:: CONFIG_INIT_MOUNT_FLAGS
+
+   **Flags passed to mount**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_INIT_MOUNT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:691``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount init file system
+
+.. option:: CONFIG_INIT_MOUNT_FSTYPE
+
+   **The file system type to mount**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_INIT_MOUNT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: "romfs"
+   :Defined at: ``sched/Kconfig:687``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount init file system
+
+.. option:: CONFIG_INIT_MOUNT_SOURCE
+
+   **The block device to mount**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_INIT_MOUNT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: "/dev/ram0"
+   :Defined at: ``sched/Kconfig:679``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount init file system
+
+.. option:: CONFIG_INIT_MOUNT_TARGET
+
+   **Path to the mounted file system**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_INIT_MOUNT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: "/bin"
+   :Defined at: ``sched/Kconfig:683``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Auto-mount init file system
+
+.. option:: CONFIG_INIT_NEXPORTS
+
+   **Symbol table size**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_BUILD_FLAT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: "0" if !:option:`CONFIG_EXECFUNCS_HAVE_SYMTAB`; :option:`CONFIG_EXECFUNCS_NSYMBOLS_VAR` if :option:`CONFIG_EXECFUNCS_HAVE_SYMTAB`
+   :Defined at: ``sched/Kconfig:650``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The size of the symbol table.  NOTE that is is logically a numeric
+      value but is represent by a string.  That allows you to put
+      sizeof(something) or a macro or a global variable name for the
+      symbol table size.  Quotation marks will be stripped when config.h
+      is generated.
+
+      NOTE: This setting cannot be used in protected or kernel builds.
+      Any kernel mode symbols tables would not be usable for resolving
+      symbols in user mode executables.
+
+.. option:: CONFIG_INIT_NONE
+
+   **None**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:550``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Initialization Task
+
+   .. code-block:: none
+
+      Do not start an initialization task.  Instead the board must
+      provide board_app_start(), which is called after
+      board_late_initialize() and the C++ static constructors and
+      starts the applications.
+      Without BOARD_LATE_INITIALIZE it runs on the IDLE thread with the
+      scheduler locked, so it must not wait.
+
+.. option:: CONFIG_INIT_PRIORITY
+
+   **init thread priority**
+
+   :Type: ``int``
+   :Defaults: 100
+   :Defined at: ``sched/Kconfig:584``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The priority of the user initialization thread.
+
+.. option:: CONFIG_INIT_STACKSIZE
+
+   **Main thread stack size**
+
+   :Type: ``int``
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``sched/Kconfig:577``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The size of the stack to allocate for the user initialization thread
+      that is started as soon as the OS completes its initialization.
+
+.. option:: CONFIG_INIT_SYMTAB
+
+   **Symbol table**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_BUILD_FLAT` && :option:`CONFIG_INIT_FILE`
+   :Defaults: "NULL" if !:option:`CONFIG_EXECFUNCS_HAVE_SYMTAB`; :option:`CONFIG_EXECFUNCS_SYMTAB_ARRAY` if :option:`CONFIG_EXECFUNCS_HAVE_SYMTAB`
+   :Defined at: ``sched/Kconfig:636``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The name of other global array that holds the exported symbol table.
+      The special string "NULL" may be provided if there is no symbol
+      table.  Quotation marks will be stripped when config.h is generated.
+
+      NOTE: This setting cannot be used in protected or kernel builds.
+      Any kernel mode symbols tables would not be usable for resolving
+      symbols in user mode executables.
+
+.. option:: CONFIG_IRQCHAIN
+
+   **Enable multi handler sharing a IRQ**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:387``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Enable support for IRQCHAIN.
+
+.. option:: CONFIG_IRQCOUNT
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:429``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+.. option:: CONFIG_IRQ_NWORKS
+
+   **Max num of active irq wqueue**
+
+   :Type: ``int``
+   :Defaults: 8
+   :Defined at: ``sched/Kconfig:417``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The max num of active irq wqueue.
+
+.. option:: CONFIG_IRQ_UNEXPECTED_PANIC
+
+   **Panic when an unexpected IRQ occurs**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_ARCH_NOINTC`
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:407``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      An unexpected IRQ is an interrupt with no handler attached.  If
+      selected, the system panics when one occurs (the default behavior).
+      If not selected, the error is logged and the IRQ is disabled with
+      up_disable_irq() so that the system keeps running.
+
+.. option:: CONFIG_IRQ_WORK_STACKSIZE
+
+   **The default stack size for isr wqueue**
+
+   :Type: ``int``
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``sched/Kconfig:423``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The default stack size for isr wqueue.
+
+.. option:: CONFIG_JULIAN_TIME
+
+   **Enables Julian time conversions**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:255``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      Enables Julian time conversions
+
+.. option:: CONFIG_MODULE
+
+   **Enable loadable OS modules**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_LIBC_ELF`
+   :Defined at: ``sched/Kconfig:2140``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      Enable support for loadable OS modules.  Default: n
+
+.. option:: CONFIG_MQ_MAXMSGSIZE
+
+   **Maximum message size**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_DISABLE_MQUEUE` || !:option:`CONFIG_DISABLE_MQUEUE_SYSV`
+   :Defaults: 32
+   :Defined at: ``sched/Kconfig:2125``
+   :Menu path: (Top) -> RTOS Features -> Message Queue Options
+
+   .. code-block:: none
+
+      Message structures are allocated with a fixed payload size given by this
+      setting (does not include other message structure overhead.
+
+.. option:: CONFIG_NCPUS
+
+   **Number of CPUs we will use**
+
+   :Type: ``int``
+   :Defaults: 4 if !:option:`CONFIG_UP`; 1
+   :Defined at: ``sched/Kconfig:519``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Number of physical CPU cores the image supports.
+
+      SMP    : a single scheduler drives all of them and tasks migrate
+               freely between cores.
+      BMP    : each core runs an independent scheduler out of the same
+               image, so a core never schedules work onto another one.
+      UP/AMP : a single core from this OS instance's point of view.
+
+      The number of *schedulable* cores is CPU_SETSIZE (sys/types.h): it
+               equals CONFIG_NCPUS under SMP and 1 otherwise.
+
+.. option:: CONFIG_NFILE_DESCRIPTORS_PER_BLOCK
+
+   **The number of file descriptors per block**
+
+   :Type: ``int``
+   :Defaults: 4 if :option:`CONFIG_DEFAULT_SMALL`; 8 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:1734``
+   :Menu path: (Top) -> RTOS Features -> Files and I/O
+
+   .. code-block:: none
+
+      The number of file descriptors per block(one for each open)
+
+.. option:: CONFIG_PERCPU_ARRAY
+
+   **Expand PERCPU to ARRAY, for SMP by default**
+
+   :Type: ``bool``
+   :Depends on: <choice PERCPU\_METHOD>
+   :Defined at: ``sched/Kconfig:485``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support PERCPU expand method
+
+.. option:: CONFIG_PERCPU_SECTION
+
+   **Expand PERCPU by .ld, use section**
+
+   :Type: ``bool``
+   :Depends on: <choice PERCPU\_METHOD>
+   :Defined at: ``sched/Kconfig:488``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support PERCPU expand method
+
+.. option:: CONFIG_PERF_EVENTS
+
+   **Support Perf Events**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: HRTIMER
+   :Defined at: ``sched/Kconfig:1174``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      Enable to support perf events: a Linux-perf-compatible event
+      framework under sched/perf.  Provides software PMUs (cpu-clock,
+      task-clock and software events), per-task inheritance, an mmap
+      ring buffer for sample records and the perf_event_open()
+      userspace API.  Hardware PMU backends register through the
+      pmu_ops_s registry.
+
+.. option:: CONFIG_PERF_OVERFLOW_CORRECTION
+
+   **Compensate perf count overflow**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ALARM_ARCH` || :option:`CONFIG_TIMER_ARCH` || :option:`CONFIG_ARCH_PERF_EVENTS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:289``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      If this option is enabled, then the perf event will be enabled
+      by default.
+      When enabled, it will always return an increasing count value to
+      avoid overflow on 32-bit platforms.
+
+.. option:: CONFIG_PID_INITIAL_COUNT
+
+   **Initial length of pid table**
+
+   :Type: ``int``
+   :Defaults: 8 if :option:`CONFIG_DEFAULT_SMALL`; 16 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:2414``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      This is the initial length of pid table, which the system
+      can still expand when needed. It is rounded up to power of
+      two by current implementation. If the number of threads in
+      your system is known at design time, setting this to it.
+
+.. option:: CONFIG_PREALLOC_CHILDSTATUS
+
+   **Number of pre-allocated child status**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CHILD_STATUS`
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:944``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support parent/child task relationships -> Retain child exit status
+
+   .. code-block:: none
+
+      To prevent runaway child status allocations and to improve
+      allocation performance, child task exit status structures are pre-
+      allocated when the system boots.  This setting determines the number
+      of child status structures that will be pre-allocated.
+
+      However, the number of child status structures may need to be
+      significantly larger because this number includes the maximum number
+      of tasks that are running PLUS the number of tasks that have exit'ed
+      without having their exit status reaped (via wait(), waitid(), or
+      waitpid()).
+
+      Obviously, if tasks spawn children indefinitely and never have the
+      exit status reaped, then you may have a memory leak!  If you enable
+      the SCHED_CHILD_STATUS feature, then your application must take
+      responsibility for either (1) reaping the child status with wait(),
+      waitpid(), or waitid() or it must (2) suppress retention of child
+      status.  Otherwise, your system will eventually fail.
+
+      Retention of child status can be suppressed on the parent using logic like:
+
+              struct sigaction sa;
+
+              sa.sa_handler = SIG_IGN;
+              sa.sa_flags = SA_NOCLDWAIT;
+              int ret = sigaction(SIGCHLD, &sa, NULL);
+
+.. option:: CONFIG_PREALLOC_IRQCHAIN
+
+   **Number of pre-allocated irq chains**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_IRQCHAIN`
+   :Defaults: 4 if :option:`CONFIG_DEFAULT_SMALL`; 8 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:395``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Enable multi handler sharing a IRQ
+
+   .. code-block:: none
+
+      The number of pre-allocated irq chain structures.  The system manages
+      a pool of preallocated irq chain structures to minimize dynamic
+      allocations.  You will, however, get better performance and memory
+      usage if this value is tuned to minimize such allocations.
+
+.. option:: CONFIG_PREALLOC_MQ_IRQ_MSGS
+
+   **Number of pre-allocated irq messages**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_DISABLE_MQUEUE` || !:option:`CONFIG_DISABLE_MQUEUE_SYSV`
+   :Defaults: 4 if :option:`CONFIG_DEFAULT_SMALL`; 8 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:2118``
+   :Menu path: (Top) -> RTOS Features -> Message Queue Options
+
+   .. code-block:: none
+
+      The number of pre-allocated irq message structures.
+
+.. option:: CONFIG_PREALLOC_MQ_MSGS
+
+   **Number of pre-allocated messages**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_DISABLE_MQUEUE` || !:option:`CONFIG_DISABLE_MQUEUE_SYSV`
+   :Defaults: 4 if :option:`CONFIG_DEFAULT_SMALL`; 8 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:2110``
+   :Menu path: (Top) -> RTOS Features -> Message Queue Options
+
+   .. code-block:: none
+
+      The number of pre-allocated message structures.  The system manages
+      a pool of preallocated message structures to minimize dynamic allocations
+
+.. option:: CONFIG_PREALLOC_TIMERS
+
+   **Number of pre-allocated POSIX timers**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_DISABLE_POSIX_TIMERS`
+   :Defaults: 4 if :option:`CONFIG_DEFAULT_SMALL`; 8 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:279``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      The number of pre-allocated POSIX timer structures.  The system manages a
+      pool of preallocated timer structures to minimize dynamic allocations.  Set to
+      zero for all dynamic allocations.
+
+.. option:: CONFIG_PRIORITY_INHERITANCE
+
+   **Enable priority inheritance**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1750``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      Set to enable support for priority inheritance on mutexes and semaphores.
+      When this option is enabled, the initial configuration of all seamphores
+      and mutexes will be with priority inheritance enabled.  That configuration
+      may not be appropriate in all cases (such as when the semaphore or mutex
+      is used for signaling).  In such cases, priority inheritance can be
+      disabled for individual semaphores by calling:
+
+              int ret = sem_setprotocol(&sem, SEM_PRIO_NONE);
+
+      From applications, the functionally equivalent OS internal interface,
+      nxsem_set_protocol(), should be used within the OS
+
+      And for individual pthread mutexes by setting the protocol attribute
+      before initializing the mutex:
+
+              int ret = pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_NONE);
+
+.. option:: CONFIG_PRIORITY_PROTECT
+
+   **Enable priority protect**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1787``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      When a thread locks a mutex it inherits the priority ceiling of the
+      mutex, which is defined by the application as a mutex attribute.
+
+.. option:: CONFIG_PTHREAD_GUARDSIZE_DEFAULT
+
+   **Default pthread guard area size**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:2373``
+   :Menu path: (Top) -> RTOS Features -> Stack and heap information
+
+   .. code-block:: none
+
+      This is the default amount of space to reserve at the overflow end of a
+      pthread stack. At this moment this option simply increases the size
+      of thread stacks.
+
+.. option:: CONFIG_PTHREAD_MUTEX_BOTH
+
+   **Both robust and unsafe mutexes**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1120``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options -> pthread mutex robustness
+
+   .. code-block:: none
+
+      Support both forms of NORMAL mutexes.
+
+.. option:: CONFIG_PTHREAD_MUTEX_DEFAULT_PRIO_INHERIT
+
+   **PTHREAD\_PRIO\_INHERIT default**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_PRIORITY_INHERITANCE` && <choice>
+   :Defined at: ``sched/Kconfig:1153``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options -> Default pthread mutex protocol
+
+   .. code-block:: none
+
+      By default, pthread mutexes utilize PTHREAD_PRIO_INHERIT protocol
+      (POSIX non-standard but a reasonable choice for most real-time systems).
+
+.. option:: CONFIG_PTHREAD_MUTEX_DEFAULT_PRIO_NONE
+
+   **PTHREAD\_PRIO\_NONE default**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1148``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options -> Default pthread mutex protocol
+
+   .. code-block:: none
+
+      By default, pthread mutexes utilize PTHREAD_PRIO_NONE protocol (standard).
+
+.. option:: CONFIG_PTHREAD_MUTEX_DEFAULT_ROBUST
+
+   **Robust default**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1132``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options -> Default NORMAL mutex robustness
+
+   .. code-block:: none
+
+      The default is robust NORMAL mutexes (non-standard)
+
+.. option:: CONFIG_PTHREAD_MUTEX_DEFAULT_UNSAFE
+
+   **Unsafe default**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1137``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options -> Default NORMAL mutex robustness
+
+   .. code-block:: none
+
+      The default is traditional unsafe NORMAL mutexes (standard)
+
+.. option:: CONFIG_PTHREAD_MUTEX_ROBUST
+
+   **Robust mutexes**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1107``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options -> pthread mutex robustness
+
+   .. code-block:: none
+
+      Support only the robust form of the NORMAL mutex.
+
+.. option:: CONFIG_PTHREAD_MUTEX_TYPES
+
+   **Enable mutex types**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_PTHREAD`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1095``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options
+
+   .. code-block:: none
+
+      Set to enable support for recursive and errorcheck mutexes. Enables
+      pthread_mutexattr_settype().
+
+.. option:: CONFIG_PTHREAD_MUTEX_UNSAFE
+
+   **Traditional unsafe mutexes**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1112``
+   :Menu path: (Top) -> RTOS Features -> Pthread Options -> pthread mutex robustness
+
+   .. code-block:: none
+
+      Support only the traditional non-robust form of the NORMAL mutex.
+      You should select this option only for backward compatibility with
+      software you may be porting or, perhaps, if you are trying to minimize
+      footprint.
+
+.. option:: CONFIG_PTHREAD_STACK_DEFAULT
+
+   **Default pthread stack size**
+
+   :Type: ``int``
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``sched/Kconfig:2367``
+   :Menu path: (Top) -> RTOS Features -> Stack and heap information
+
+   .. code-block:: none
+
+      Default pthread stack size
+
+.. option:: CONFIG_PTHREAD_STACK_MIN
+
+   **Minimum pthread stack size**
+
+   :Type: ``int``
+   :Defaults: 256
+   :Defined at: ``sched/Kconfig:2361``
+   :Menu path: (Top) -> RTOS Features -> Stack and heap information
+
+   .. code-block:: none
+
+      Minimum pthread stack size
+
+.. option:: CONFIG_RR_INTERVAL
+
+   **Round robin timeslice (MSEC)**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:794``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The round robin timeslice will be set this number of milliseconds;
+      Round robin scheduling (SCHED_RR) is enabled by setting this
+      interval to a positive, non-zero value.
+
+.. option:: CONFIG_RW_SPINLOCK
+
+   **Support read-write Spinlocks**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SPINLOCK`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:322``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support Spinlocks
+
+   .. code-block:: none
+
+      Spinlocks are spilit into read and write lock.
+      Reader can take read lock simultaneously and only one writer
+      can take write lock.
+
+.. option:: CONFIG_SCHED_BACKTRACE
+
+   **Stack BackTrace**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2383``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      This option enables stack backtrace support in the NuttX
+      using the information automatically generated by the
+      compiler or architecture specific approach when ARCH_HAVE_BACKTRACE
+      is selected
+
+.. option:: CONFIG_SCHED_CAPABILITIES
+
+   **Process capabilities**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1071``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Task groups hold PR_CAP_RAWIO, PR_CAP_SPAWN and PR_CAP_ADMIN,
+      inherit them from their creator and can drop them with
+      prctl(PR_CAPS_DROP). Raw storage, mount, spawn, reset and
+      power-off then need the matching capability. Without this
+      option every check passes and prctl() refuses PR_CAPS_DROP and
+      PR_CAPS_GET.
+
+.. option:: CONFIG_SCHED_CHILD_STATUS
+
+   **Retain child exit status**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_HAVE_PARENT`
+   :Defaults: :option:`CONFIG_BUILD_KERNEL`
+   :Defined at: ``sched/Kconfig:896``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support parent/child task relationships
+
+   .. code-block:: none
+
+      If this option is selected, then the exit status of the child task
+      will be retained after the child task exits.  This option should be
+      selected if you require knowledge of a child process's exit status.
+      Without this setting, wait(), waitpid() or waitid() may fail.  For
+      example, if you do:
+
+      1) Start child task
+      2) Wait for exit status (using wait(), waitpid(), or waitid()).
+
+      This can fail because the child task may run to completion before
+      the wait begins.  There is a non-standard work-around in this case:
+      The above sequence will work if you disable pre-emption using
+      sched_lock() prior to starting the child task, then re-enable pre-
+      emption with sched_unlock() after the wait completes.  This works
+      because the child task is not permitted to run until the wait is in
+      place.
+
+      The standard solution would be to enable SCHED_CHILD_STATUS.  In
+      this case the exit status of the child task is retained after the
+      child exits and the wait will successful obtain the child task's
+      exit status whether it is called before the child task exits or not.
+
+      This option is on by default in a kernel build (BUILD_KERNEL).
+      There, programs start other programs with posix_spawn(), vfork()
+      and exec(), and POSIX requires that a parent can get the exit
+      status of a child that exited before the parent waits for it.
+
+      Warning:  If you enable this feature, then your application must
+      either (1) take responsibility for reaping the child status with wait(),
+      waitpid(), or waitid(), or (2) suppress retention of child status.
+      If you do not reap the child status, then you have a memory leak and
+      your system will eventually fail.
+
+      Retention of child status can be suppressed on the parent using logic like:
+
+              struct sigaction sa;
+
+              sa.sa_handler = SIG_IGN;
+              sa.sa_flags = SA_NOCLDWAIT;
+              int ret = sigaction(SIGCHLD, &sa, NULL);
+
+.. option:: CONFIG_SCHED_CPULOAD_CRITMONITOR
+
+   **Use critical monitor**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_THREAD` >= 0 && <choice>
+   :Defined at: ``sched/Kconfig:1380``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Select CPU load clock source
+
+   .. code-block:: none
+
+      Use the perfcounter in the core of the chip as a counter, no need to
+      use an external timer. Need to depend on SCHED_CRITMONITOR.
+      When the task is suspended, call nxsched_critmon_cpuload_ticks to count
+      the recent running time of the task
+
+.. option:: CONFIG_SCHED_CPULOAD_EXTCLK
+
+   **Use external clock**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1359``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Select CPU load clock source
+
+   .. code-block:: none
+
+      There is a serious issue for the accuracy of measurements if the
+      system clock is used, however.  NuttX threads are often started at
+      the time of the system timer expiration.  Others may be stopped at
+      the time of the system timer expiration (if round-robin time-slicing
+      is enabled).  Such thread behavior occurs synchronously with the
+      system timer and, hence, is not randomly sampled.  As a consequence,
+      the CPU load attributed to these threads that run synchronously with
+      they system timer may be grossly in error.
+
+      The solution is to use some other clock that runs at a different
+      rate and has timer expirations that are asynchronous with the
+      system timer.  Then truly accurate load measurements can be
+      achieved.  This option enables use of such an "external" clock.  The
+      implementation of the clock must be provided by platform-specific
+      logic; that platform-specific logic must call the system function
+      nxsched_process_cpuload_ticks() at each timer expiration with interrupts
+      disabled.
+
+.. option:: CONFIG_SCHED_CPULOAD_NONE
+
+   **None CPU load clock source**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1334``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Select CPU load clock source
+
+   .. code-block:: none
+
+      If this option is enabled, the system will not support CPU load
+      measurement.
+
+.. option:: CONFIG_SCHED_CPULOAD_SYSCLK
+
+   **Use system clock**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:1340``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Select CPU load clock source
+
+   .. code-block:: none
+
+      If this option is enabled, the system clock is used for cpu load
+      measurement by default.
+
+      There is a serious issue for the accuracy of measurements if the
+      system clock is used, however.  NuttX threads are often started at
+      the time of the system timer expiration.  Others may be stopped at
+      the time of the system timer expiration (if round-robin time-slicing
+      is enabled).  Such thread behavior occurs synchronously with the
+      system timer and, hence, is not randomly sampled.  As a consequence,
+      the CPU load attributed to these threads that run synchronously with
+      they system timer may be grossly in error.
+      The CPU load measurements are determined by sampling the active
+      tasks periodically at the occurrence to a timer expiration.
+      If tickless is enabled, SYSCLK should not be used. Its error will be
+      very large, and using it for analysis will lead to wrong conclusions.
+
+.. option:: CONFIG_SCHED_CPULOAD_TICKSPERSEC
+
+   **CPU load sampling clock frequency(HZ)**
+
+   :Type: ``int``
+   :Defaults: 100
+   :Defined at: ``sched/Kconfig:1391``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      CPU load sampling clock frequency, in HZ. Use sysclk clock source,
+      use wdt, EXTCLK clock source, use an external timer.
+      The default value of 100 corresponds to a 100Hz clock.  NOTE:
+      that 100Hz is the default frequency of the system time and, hence,
+      the worst possible choice in most cases.
+
+.. option:: CONFIG_SCHED_CPULOAD_TIMECONSTANT
+
+   **CPU load time constant**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_SCHED_CPULOAD_NONE`
+   :Defaults: 2
+   :Defined at: ``sched/Kconfig:1466``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      The accumulated CPU count is divided by two when the accumulated
+      tick count exceeds this time constant.  This time constant is in
+      units of seconds.
+
+.. option:: CONFIG_SCHED_CRITMONITOR
+
+   **Enable Critical Section monitoring**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_IRQCOUNT`
+   :Defined at: ``sched/Kconfig:1208``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      Enables logic that monitors the duration of time that a thread keeps
+      interrupts or pre-emption disabled.  These global locks can have
+      negative consequences to real time performance:  Disabling interrupts
+      adds jitter in the time when an interrupt request is asserted until
+      the hardware can respond with the interrupt.  Disabling pre-emption
+      adds jitter in the time from when the event is posted in the
+      interrupt handler until the task that responds to the event can run.
+
+      The measurement logic is self-contained in the scheduler and is
+      independent of any output channel.  To read the collected data
+      from user space via procfs, also enable SCHED_CRITMONITOR_PROCFS.
+      The in-kernel latency watchdog (SCHED_CRITMONITOR_MAXTIME_*) works
+      regardless of procfs.
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_BUSYWAIT
+
+   **Spinlock max busy waiting time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: -1
+   :Defined at: ``sched/Kconfig:1263``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      Busy waiting time to acquire a spinlock should be smaller than
+      SCHED_CRITMONITOR_MAXTIME_BUSYWAIT, or system will give a warning.
+      For debugging system latency, 0 means disabled, -1 means not
+      configured (feature off, no statistics collected).
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_IRQ
+
+   **IRQ max execution time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_IRQDISABLE`
+   :Defined at: ``sched/Kconfig:1272``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      IRQ handler execution time should be smaller than
+      SCHED_CRITMONITOR_MAXTIME_IRQ, or system will give a warning.
+      For debugging system latency, 0 means disabled.
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_IRQDISABLE
+
+   **IRQ disabled (irq\_save/irq\_restore) max holding time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_PREEMPTION`
+   :Defined at: ``sched/Kconfig:1253``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      IRQ disabled time (via irq_save/irq_restore, covering
+      enter_critical_section, spin_lock_irqsave,
+      rspin_lock_irqsave, etc.) should be smaller than
+      SCHED_CRITMONITOR_MAXTIME_IRQDISABLE, or system will give a warning.
+      For debugging system latency, 0 means disabled.
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_PANIC
+
+   **Monitor timeout panic**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_THREAD` > 0 || :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_WDOG` > 0 || :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_WQUEUE` > 0 || :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_PREEMPTION` > 0 || :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_IRQDISABLE` > 0 || :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_BUSYWAIT` > 0 || :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_IRQ` > 0
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1301``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      If this option is enabled, a panic will be triggered when
+      IRQ/WQUEUE/PREEMPTION execution time exceeds SCHED_CRITMONITOR_MAXTIME_xxx
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_PREEMPTION
+
+   **Pre-emption (sched\_lock) max holding time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_WQUEUE`
+   :Defined at: ``sched/Kconfig:1245``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      Pre-emption holding time should be smaller than
+      SCHED_CRITMONITOR_MAXTIME_PREEMPTION, or system will give a warning.
+      For debugging system latency, 0 means disabled.
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_THREAD
+
+   **THREAD max execution time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:1229``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      Thread execution time should be smaller than
+      SCHED_CRITMONITOR_MAXTIME_THREAD, or system will give a warning.
+      For debugging system latency, 0 means disabled.
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_WDOG
+
+   **WDOG callback max execution time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: :option:`CONFIG_SCHED_CRITMONITOR_MAXTIME_IRQ`
+   :Defined at: ``sched/Kconfig:1280``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      Wdog callback execution time should be smaller than
+      SCHED_CRITMONITOR_MAXTIME_WDOG, or system will give a warning.
+      For debugging system latency, 0 means disabled.
+
+.. option:: CONFIG_SCHED_CRITMONITOR_MAXTIME_WQUEUE
+
+   **WORK queue max execution time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: -1
+   :Defined at: ``sched/Kconfig:1237``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      Worker execution time should be smaller than
+      SCHED_CRITMONITOR_MAXTIME_WQUEUE, or system will give a warning.
+      For debugging system latency, 0 means disabled.
+
+.. option:: CONFIG_SCHED_CRITMONITOR_PROCFS
+
+   **Export critical section monitor via procfs**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_PROCFS` && !:option:`CONFIG_DISABLE_MOUNTPOINT` && :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:1288``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable Critical Section monitoring
+
+   .. code-block:: none
+
+      Expose the statistics collected by SCHED_CRITMONITOR (per-thread
+      execution/preemption/IRQ-disable/busywait hold times and the
+      system-wide maxima) to user space through the procfs file
+      "critmon" and the per-task entries under "/proc/<pid>/".
+      Disable this to keep monitoring active in-kernel only.
+
+.. option:: CONFIG_SCHED_DUMP_BACKTRACE
+
+   **Dump backtrace of all threads on assert**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_BACKTRACE`
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:2392``
+   :Menu path: (Top) -> RTOS Features -> Stack BackTrace
+
+   .. code-block:: none
+
+      Dump the stack backtrace of every thread when an assertion fails.
+      If not selected, only the backtrace of the crashing thread is dumped.
+
+.. option:: CONFIG_SCHED_DUMP_FDLIST
+
+   **Dump fd list on assert**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1032``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Dump all tasks fd list when assert is triggered.
+
+.. option:: CONFIG_SCHED_DUMP_LEAK
+
+   **Enable catch task memory leak**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MM_RECORD_PID`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1017``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      When this option is enabled, the task's outstanding memory allocations
+      are printed using syslog. This helps catch any memory allocated by the
+      task that remains unreleased when the task exits.
+
+.. option:: CONFIG_SCHED_DUMP_ON_EXIT
+
+   **Dump all tasks state on exit**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1026``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Dump all tasks state on exit()
+
+.. option:: CONFIG_SCHED_EVENTS
+
+   **Schedule Event objects**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2424``
+   :Menu path: (Top) -> RTOS Features
+
+   .. code-block:: none
+
+      This option enables event objects. Threads may wait on event
+      objects for specific events, but both threads and ISRs may deliver
+      events to event objects.
+
+.. option:: CONFIG_SCHED_HAVE_PARENT
+
+   **Support parent/child task relationships**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:884``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Remember the ID of the parent task when a new child task is
+      created.  This support enables some additional features (such as
+      SIGCHLD) and modifies the behavior of other interfaces.  For
+      example, it makes waitpid() more standards complete by restricting
+      the waited-for tasks to the children of the caller. Default:
+      disabled.
+
+.. option:: CONFIG_SCHED_HPNTHREADS
+
+   **Number of high-priority worker threads**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_HPWORK`
+   :Defaults: 1
+   :Defined at: ``sched/Kconfig:2187``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> High priority (kernel) worker thread
+
+   .. code-block:: none
+
+      This options selects multiple, high-priority threads.  This is
+      essentially a "thread pool" that provides multi-threaded servicing
+      of the high-priority work queue.  This breaks the serialization
+      of the "queue" (hence, it is no longer a queue at all).
+
+      CAUTION: Some drivers may use the work queue to serialize
+      operations.  They may also use the high-priority work queue if it is
+      available.  If there are multiple high-priority worker threads, then
+      this can result in the loss of that serialization.  There may be
+      concurrent driver operations running on different HP threads and
+      this could lead to a failure.  You may need to visit the use of the
+      HP work queue on your configuration is you select
+      CONFIG_SCHED_HPNTHREADS > 1
+
+.. option:: CONFIG_SCHED_HPWORK
+
+   **High priority (kernel) worker thread**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_WORKQUEUE`
+   :Defined at: ``sched/Kconfig:2166``
+   :Menu path: (Top) -> RTOS Features -> Work queue support
+
+   .. code-block:: none
+
+      Create a dedicated high-priority "worker" thread to handle delayed
+      processing from interrupt handlers.  This feature is required for
+      some drivers but, if there are no complaints, can be safely
+      disabled.  The high priority worker thread also performs garbage
+      collection -- completing any delayed memory deallocations from
+      interrupt handlers.  If the high-priority worker thread is disabled,
+      then that clean up will be performed either by (1) the low-priority
+      worker thread, if enabled, and if not (2) the IDLE thread instead
+      (which runs at the lowest of priority and may not be appropriate if
+      memory reclamation is of high priority)
+
+      For other, less-critical asynchronous or delayed process, the
+      low-priority worker thread is recommended.
+
+.. option:: CONFIG_SCHED_HPWORKPRIORITY
+
+   **High priority worker thread priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_HPWORK`
+   :Defaults: 224
+   :Defined at: ``sched/Kconfig:2205``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> High priority (kernel) worker thread
+
+   .. code-block:: none
+
+      The execution priority of the higher priority worker thread.
+
+      The higher priority worker thread is intended to serve as the
+      "bottom" half for device drivers.  As a consequence it must run at
+      a very high, fixed priority.  Typically, it should be the highest
+      priority thread in your system.  Default: 224
+
+      For lower priority, application oriented worker thread support,
+      please consider enabling the lower priority work queue.  The lower
+      priority work queue runs at a lower priority, of course, but has
+      the added advantage that it supports "priority inheritance" (if
+      PRIORITY_INHERITANCE is also selected):  The priority of the lower
+      priority worker thread can then be adjusted to match the highest
+      priority client.
+
+.. option:: CONFIG_SCHED_HPWORKSTACKSECTION
+
+   **The section where hpwork stack is located**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SCHED_HPWORK`
+   :Defaults: ""
+   :Defined at: ``sched/Kconfig:2230``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> High priority (kernel) worker thread
+
+   .. code-block:: none
+
+      The section where hpwork stack is located.
+
+.. option:: CONFIG_SCHED_HPWORKSTACKSIZE
+
+   **High priority worker thread stack size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_HPWORK`
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``sched/Kconfig:2224``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> High priority (kernel) worker thread
+
+   .. code-block:: none
+
+      The stack size allocated for the worker thread.  Default: 2K.
+
+.. option:: CONFIG_SCHED_INLINE_ADDPRIORITIZED
+
+   **Inline nxsched\_add\_prioritized()**
+
+   :Type: ``bool``
+   :Defaults: !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:786``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Inline nxsched_add_prioritized() into every scheduler, semaphore and
+      message queue caller for speed.  Disable to emit one shared copy
+      instead and save code space.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defined at: ``sched/Kconfig:1484``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables instrumentation in scheduler to monitor system performance.
+      If enabled, then the board-specific logic must provide the following
+      functions (see include/sched.h):
+
+              void sched_note_start(FAR struct tcb_s *tcb);
+              void sched_note_stop(FAR struct tcb_s *tcb);
+
+      If CONFIG_SMP is enabled, then these additional interfaces are
+      expected:
+
+              void sched_note_cpu_start(FAR struct tcb_s *tcb, int cpu);
+              void sched_note_cpu_started(FAR struct tcb_s *tcb);
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_CPUSET
+
+   **CPU bit set**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_SMP` && :option:`CONFIG_SCHED_INSTRUMENTATION_FILTER`
+   :Defaults: 0xffff
+   :Defined at: ``sched/Kconfig:1522``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks -> Instrumentation filter
+
+   .. code-block:: none
+
+      Monitor only CPUs in the bitset.  Bit 0=CPU0, Bit1=CPU1, etc.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_CSECTION
+
+   **Critical section monitor hooks**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`, :option:`CONFIG_IRQCOUNT`
+   :Defined at: ``sched/Kconfig:1568``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables additional hooks for entry and exit from critical sections.
+      Interrupts are disabled while within a critical section.  Board-
+      specific logic must provide this additional logic.
+
+              void sched_note_csection(FAR struct tcb_s *tcb, bool state);
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_DUMP
+
+   **Use note dump for instrumentation**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1638``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Use note dump for instrumentation.
+
+              void sched_note_event_ip(uint8_t tag, uint8_t level, uintptr_t ip, uint8_t event, FAR const void *buf, size_t len);
+              void sched_note_vprintf_ip(uint8_t tag, uint8_t level, uintptr_t ip, FAR const char *fmt, uint32_t type, va_list va) printf_like(3, 0);
+              void sched_note_printf_ip(uint8_t tag, uint8_t level, uintptr_t ip, FAR const char *fmt, uint32_t type, ...) printf_like(3, 5);
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_FILTER
+
+   **Instrumentation filter**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:1500``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables the filter logic for the instrumentation. If this option
+      is enabled, the instrumentation data passed to sched_note_add()
+      can be filtered by syscall and IRQ number.
+      The filter logic can be configured by sched_note_filter APIs defined in
+      include/nuttx/sched_note.h.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_FILTER_DEFAULT_MODE
+
+   **Default instrumentation filter mode**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_SCHED_INSTRUMENTATION_FILTER`
+   :Defaults: 0x0
+   :Defined at: ``sched/Kconfig:1511``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks -> Instrumentation filter
+
+   .. code-block:: none
+
+      Default mode of the instrumentation filter logic.
+      Each bit corresponds to an enumeration value in enum note_type_e.
+      For example, if bit 0 is 1, NOTE_START is disabled.
+      Bit 0 represents the global enable bit, 0x0 means all events are
+      enabled by default, 0x01 means all events are disabled by default.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_FILTER_SYSCALL_ARGS
+
+   **Record syscall arguments**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_INSTRUMENTATION_SYSCALL`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1602``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks -> System call monitor hooks
+
+   .. code-block:: none
+
+      Record syscall arguments.
+      When this option is enabled, the syscall arguments will be recorded.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_FUNCTION
+
+   **Enable function auto-tracing**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1665``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      After enabling this option, you can automatically trace the function instrumentation without adding tracepoint manually.
+      This is similar to the Function Trace effect of the linux kernel
+      Add CFLAGS += -finstrument-functions to the makefile to track the required modules.
+      The following compilation option can exclude files that do not want to be tracked in this module
+      CFLAGS += -finstrument-functions-exclude-file-list=xxx
+      The following compilation option can exclude functions that do not want to be tracked in this module
+      CFLAGS += -finstrument-functions-exclude-function-list=xxx
+      For a more detailed description of compilation options,
+      refer to the "Program Instrumentation Options" chapter in the gcc documentation
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_HEAP
+
+   **Heap monitor hooks**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1620``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables additional hooks for heap allocation.
+
+              void sched_note_heap(uint8_t event, FAR void* heap, FAR void *mem, size_t size, size_t curused);
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_IRQHANDLER
+
+   **Interrupt handler monitor hooks**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1610``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables additional hooks for interrupt handler. Board-specific logic
+      must provide this additional logic.
+
+              void sched_note_irqhandler(int irq, FAR void *handler, bool enter);
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_PREEMPTION
+
+   **Preemption monitor hooks**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1558``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables additional hooks for changes to pre-emption state.  Board-
+      specific logic must provide this additional logic.
+
+              void sched_note_preemption(FAR struct tcb_s *tcb, bool state);
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_SPINLOCKS
+
+   **Spinlock monitor hooks**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1580``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables additional hooks for spinlock state.  Board-specific logic
+      must provide this additional logic.
+
+      void sched_note_spinlock(FAR struct tcb_s *tcb, FAR volatile spinlock_t *spinlock, int type)
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_SWITCH
+
+   **Use note switch for instrumentation**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1529``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Use note switch for instrumentation.
+
+              void sched_note_suspend(FAR struct tcb_s *tcb);
+              void sched_note_resume(FAR struct tcb_s *tcb);
+
+      NOTE: These are internal OS interfaces and are called at very
+      critical locations in the OS. There is very little that can be
+      done in these interfaces.  For example, normal devices may not be
+      used; syslog output cannot be performed.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_SWITCH_BACKTRACE
+
+   **Maximum backtrace depth on context switch out**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_BACKTRACE` && :option:`CONFIG_SCHED_INSTRUMENTATION_SWITCH` && :option:`CONFIG_DRIVERS_NOTE`
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:1544``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks -> Use note switch for instrumentation
+
+   .. code-block:: none
+
+      Specifies the maximum number of backtrace entries to capture
+      when a task is switched out. This helps diagnose why a task
+      is waiting or blocked by recording the call stack at the
+      point of context switch. Set to zero to disable. Limited to
+      28 entries so the note fits in its 8-bit length field.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_SYSCALL
+
+   **System call monitor hooks**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_LIB_SYSCALL` || :option:`CONFIG_LIB_SYSCALL_WRAPPER`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1590``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables additional hooks for entry and exit from system call.
+      Board-specific logic must provide this additional logic.
+
+              void sched_note_syscall_enter(int nr, int argc, ...);
+              void sched_note_syscall_leave(int nr, uintptr_t result);
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_THREADTIME
+
+   **Enable thread runtime instrumentation**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_INSTRUMENTATION_DUMP` && :option:`CONFIG_SCHED_CRITMONITOR`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1649``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks -> Use note dump for instrumentation
+
+   .. code-block:: none
+
+      Enable thread runtime instrumentation.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_THREAD_RUNTIME_DURATION
+
+   **Record thread runtime minimum duration (us)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_INSTRUMENTATION_THREADTIME`
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:1658``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks -> Use note dump for instrumentation -> Enable thread runtime instrumentation
+
+   .. code-block:: none
+
+      The minimum duration of thread runtime to be recorded.
+
+.. option:: CONFIG_SCHED_INSTRUMENTATION_WDOG
+
+   **Watchdog timer monitor hooks**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_INSTRUMENTATION`
+   :Defined at: ``sched/Kconfig:1629``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> System performance monitor hooks
+
+   .. code-block:: none
+
+      Enables additional hooks for watchdog timer.
+
+              void sched_note_wdog(uint8_t event, FAR void *handler, FAR const void *arg);
+
+.. option:: CONFIG_SCHED_IRQMONITOR
+
+   **Enable IRQ monitoring**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1186``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      Enable per-IRQ counting, execution-time and nest-level tracking
+      for every attached interrupt source.  The collected data is held
+      in the kernel and is independent of any specific output channel:
+      it can be exposed to user space via procfs (see
+      SCHED_IRQMONITOR_PROCFS), consumed by the in-kernel latency
+      watchdog (see SCHED_CRITMONITOR_MAXTIME_IRQ), or reported via any
+      tracing/diagnostics subsystem.
+
+.. option:: CONFIG_SCHED_IRQMONITOR_PROCFS
+
+   **Export IRQ monitor via procfs (/proc/irqs)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_IRQMONITOR` && :option:`CONFIG_FS_PROCFS` && !:option:`CONFIG_DISABLE_MOUNTPOINT`
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:1198``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring -> Enable IRQ monitoring
+
+   .. code-block:: none
+
+      Make the statistics collected by SCHED_IRQMONITOR readable from
+      user space through the procfs top-level file "irqs".  Disable
+      this if monitoring is consumed entirely in-kernel (panic on
+      latency threshold, tracing, DFX) and procfs is not mounted.
+
+.. option:: CONFIG_SCHED_LPNTHREADS
+
+   **Number of low-priority worker threads**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_LPWORK`
+   :Defaults: 1 if !:option:`CONFIG_FS_AIO`; 4 if :option:`CONFIG_FS_AIO`
+   :Defined at: ``sched/Kconfig:2250``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> Low priority (kernel) worker thread
+
+   .. code-block:: none
+
+      This options selects multiple, low-priority threads.  This is
+      essentially a "thread pool" that provides multi-threaded servicing
+      of the low-priority work queue.  This breaks the serialization
+      of the "queue" (hence, it is no longer a queue at all).
+
+      This options is required to support, for example, I/O operations
+      that stall waiting for input.  If there is only a single thread,
+      then the entire low-priority queue processing stalls in such cases.
+      Such behavior is necessary to support asynchronous I/O, AIO (for
+      example).
+
+      CAUTION: Some drivers may use the work queue to serialize
+      operations.  They may also use the low-priority work queue if it is
+      available.  If there are multiple low-priority worker threads, then
+      this can result in the loss of that serialization.  There may be
+      concurrent driver operations running on different LP threads and
+      this could lead to a failure.  You may need to visit the use of the
+      LP work queue on your configuration is you select
+      CONFIG_SCHED_LPNTHREADS > 1
+
+.. option:: CONFIG_SCHED_LPWORK
+
+   **Low priority (kernel) worker thread**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_WORKQUEUE`
+   :Defined at: ``sched/Kconfig:2238``
+   :Menu path: (Top) -> RTOS Features -> Work queue support
+
+   .. code-block:: none
+
+      If SCHED_LPWORK is defined then a lower-priority work queue will
+      be created.  This lower priority work queue is better suited for
+      more extended, application oriented processing (such as file system
+      clean-up operations or asynchronous I/O)
+
+.. option:: CONFIG_SCHED_LPWORKPRIOMAX
+
+   **Low priority worker thread maximum priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PRIORITY_INHERITANCE` && :option:`CONFIG_SCHED_LPWORK`
+   :Defaults: 176
+   :Defined at: ``sched/Kconfig:2303``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> Low priority (kernel) worker thread
+
+   .. code-block:: none
+
+      The maximum execution priority of the lower priority worker thread.
+
+      The lower priority worker thread is intended support application-
+      oriented functions.  The lower priority work queue runs at a lower
+      priority, of course, but has the added advantage that it supports
+      "priority inheritance" (if PRIORITY_INHERITANCE is also selected):
+      The priority of the lower priority worker thread can then be
+      adjusted to match the highest priority client.
+
+      The higher priority worker thread, on the other hand, is intended
+      to serve as the "bottom" half for device drivers.  As a consequence
+      it must run at a very high, fixed priority.  Typically, it should
+      be the highest priority thread in your system.
+
+      This value provides an upper limit on the priority of the lower
+      priority worker thread.  This would be necessary, for example, if
+      the higher priority worker thread were to defer work to the lower
+      priority thread.  Clearly, in such a case, you would want to limit
+      the maximum priority of the lower priority work thread.  Default:
+      176
+
+.. option:: CONFIG_SCHED_LPWORKPRIORITY
+
+   **Low priority worker thread priority**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_LPWORK`
+   :Defaults: 100
+   :Defined at: ``sched/Kconfig:2275``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> Low priority (kernel) worker thread
+
+   .. code-block:: none
+
+      The minimum execution priority of the lower priority worker thread.
+
+      The lower priority worker thread is intended support application-
+      oriented functions.  The lower priority work queue runs at a lower
+      priority, of course, but has the added advantage that it supports
+      "priority inheritance" (if PRIORITY_INHERITANCE is also selected):
+      The priority of the lower priority worker thread can then be
+      adjusted to match the highest priority client.  Default: 100
+
+      NOTE: This priority inheritance feature is not automatic.  The
+      lower priority worker thread will always a fixed priority unless
+      you implement logic that calls lpwork_boostpriority() to raise the
+      priority of the lower priority worker thread (typically called
+      before scheduling the work) and then call the matching
+      lpwork_restorepriority() when the work is completed (typically
+      called within the work handler at the completion of the work).
+      Currently, only the NuttX asynchronous I/O logic uses this dynamic
+      prioritization feature.
+
+      The higher priority worker thread, on the other hand, is intended
+      to serve as the "bottom" half for device drivers.  As a consequence
+      it must run at a very high, fixed priority.  Typically, it should
+      be the highest priority thread in your system.
+
+.. option:: CONFIG_SCHED_LPWORKSTACKSECTION
+
+   **The section where lpwork stack is located**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_SCHED_LPWORK`
+   :Defaults: ""
+   :Defined at: ``sched/Kconfig:2335``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> Low priority (kernel) worker thread
+
+   .. code-block:: none
+
+      The section where lpwork stack is located.
+
+.. option:: CONFIG_SCHED_LPWORKSTACKSIZE
+
+   **Low priority worker thread stack size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_LPWORK`
+   :Defaults: :option:`CONFIG_DEFAULT_TASK_STACKSIZE`
+   :Defined at: ``sched/Kconfig:2329``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> Low priority (kernel) worker thread
+
+   .. code-block:: none
+
+      The stack size allocated for the lower priority worker thread.  Default: 2K.
+
+.. option:: CONFIG_SCHED_NGROUPS
+
+   **Maximum supplementary group IDs**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_USER_IDENTITY`
+   :Defaults: 8
+   :Defined at: ``sched/Kconfig:1058``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support per-task User Identity
+
+   .. code-block:: none
+
+      Maximum number of supplementary group IDs per task group.  This
+      value becomes NGROUPS_MAX and sizes the getgroups()/setgroups()
+      list stored in each task group.  Set to 0 to disable supplementary
+      group storage (getgroups then always returns an empty list).
+      The effective GID is separate and available via getegid().
+
+.. option:: CONFIG_SCHED_PROCESS_GROUPS
+
+   **Process groups and sessions**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_HAVE_PARENT`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:983``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support parent/child task relationships
+
+   .. code-block:: none
+
+      Keep a process group ID and a session ID in each task group, as
+      POSIX job control defines them.  setpgid(), getpgid(), setsid()
+      and getsid() move from the C library to the kernel.  kill() with
+      a pid of 0 or less than -1, and killpg(), send the signal to each
+      process of the process group.  posix_spawn() supports
+      POSIX_SPAWN_SETPGROUP and POSIX_SPAWN_SETSID.  A terminal sends
+      SIGINT, SIGTSTP and SIGWINCH to its foreground process group.
+
+      A task that a user task starts gets the process group and the
+      session of that task, and exec() keeps them.  A task that the
+      kernel starts (for example the init task) is the leader of a new
+      session.
+
+      Without this option, a process group and a session contain one
+      process: their IDs are the process ID.
+
+.. option:: CONFIG_SCHED_PROFILE_TICKSPERSEC
+
+   **Profile sampling rate**
+
+   :Type: ``int``
+   :Defaults: 1000
+   :Defined at: ``sched/Kconfig:1475``
+   :Menu path: (Top) -> RTOS Features -> Performance Monitoring
+
+   .. code-block:: none
+
+      This is the frequency at which the profil function will sample the
+      running program. The default is 1000Hz.
+
+.. option:: CONFIG_SCHED_SPORADIC
+
+   **Support sporadic scheduling**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:802``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Build in additional logic to support sporadic scheduling
+      (SCHED_SPORADIC).
+
+.. option:: CONFIG_SCHED_SPORADIC_MAXREPL
+
+   **Maximum number of replenishments**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_SCHED_SPORADIC`
+   :Defaults: 4
+   :Defined at: ``sched/Kconfig:811``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support sporadic scheduling
+
+   .. code-block:: none
+
+      Controls the size of allocated replenishment structures and, hence,
+      also limits the maximum number of replenishments.
+
+.. option:: CONFIG_SCHED_STACK_RECORD
+
+   **Maximum stack backtrace to record**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:1686``
+   :Menu path: (Top) -> RTOS Features -> System Auto Instrumentation
+
+   .. code-block:: none
+
+      Specifies the maximum number of stack backtrace to record in the
+      TCB.  Useful if scheduler instrumentation is selected.  Set to zero
+      to disable.Through instrumentation, record the backtrace at
+      the deepest point in the stack.
+
+.. option:: CONFIG_SCHED_THREAD_LOCAL
+
+   **Support \_\_thread/thread\_local keyword**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_THREAD_LOCAL`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1082``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      This option enables architecture-specific TLS support (__thread/thread_local keyword)
+      Note: Toolchain must be compiled with '--enable-tls' enabled
+
+.. option:: CONFIG_SCHED_TICKLESS
+
+   **Support tick-less OS**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_TICKLESS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:82``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      By default, system time is driven by a periodic timer interrupt.  An
+      alternative configurations is a tick-less configuration in which
+      there is no periodic timer interrupt.  Instead an interval timer is
+      used to schedule the next OS time event.  This option selects that
+      tick-less OS option.  If the tick-less OS is selected, then there are
+      additional platform specific interfaces that must be provided as
+      defined in include/nuttx/arch.h
+
+.. option:: CONFIG_SCHED_TICKLESS_ALARM
+
+   **Tickless alarm**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_TICKLESS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:97``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers -> Support tick-less OS
+
+   .. code-block:: none
+
+      The tickless option can be supported either via a simple interval
+      timer (plus elapsed time) or via an alarm.  The interval timer allows
+      programming events to occur after an interval.  With the alarm,
+      you can set a time in the future and get an event when that alarm
+      goes off.  This option selects the use of an alarm.
+
+      The advantage of an alarm is that it avoids some small timing
+      errors; the advantage of the use of the interval timer is that
+      the hardware requirement may be less.
+
+.. option:: CONFIG_SCHED_TICKLESS_LIMIT_MAX_SLEEP
+
+   **Max sleep period (in microseconds)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_TICKLESS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:111``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers -> Support tick-less OS
+
+   .. code-block:: none
+
+      Enables use of the g_oneshot_maxticks variable. This variable is
+      initialized by platform-specific logic at runtime to the maximum
+      delay that the timer can wait (in configured clock ticks).  The
+      RTOS tickless logic will then limit all requested delays to this
+      value.
+
+.. option:: CONFIG_SCHED_USER_IDENTITY
+
+   **Support per-task User Identity**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1038``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Enable per-task-group POSIX user and group credentials.
+
+      When selected, each task group tracks real, effective, and saved-set
+      UID/GID values and provides getuid(), getgid(), geteuid(),
+      getegid(), setuid(), setgid(), seteuid(), and setegid().
+
+      Child tasks inherit all credential fields from the parent task
+      group.  setuid()/setgid() update real, effective, and saved-set
+      IDs when called with effective privileges; seteuid()/setegid()
+      implement the standard POSIX privilege transition rules.
+
+      If this option is not selected, stub root-only versions of these
+      interfaces are available instead.
+
+.. option:: CONFIG_SCHED_WAITPID
+
+   **Enable waitpid() API**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_HAVE_PARENT` || !:option:`CONFIG_BUILD_KERNEL`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:1004``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Enables the waitpid() interface in a default, non-standard mode
+      (non-standard in the sense that the waited for PID need not be child
+      of the caller).  If SCHED_HAVE_PARENT is also defined, then this
+      setting will modify the behavior or waitpid() (making more spec
+      compliant) and will enable the waitid() and wait() interfaces as
+      well. Note that SCHED_HAVE_PARENT must be defined in BUILD_KERNEL if
+      SCHED_WAITPID is needed.
+
+.. option:: CONFIG_SCHED_WORKQUEUE
+
+   **Enable worker thread**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2149``
+   :Menu path: (Top) -> RTOS Features -> Work queue support
+
+   .. code-block:: none
+
+      Create dedicated "worker" threads to handle delayed or asynchronous
+      processing.
+
+.. option:: CONFIG_SEM_PREALLOCHOLDERS
+
+   **Number of pre-allocated holders**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_PRIORITY_INHERITANCE`
+   :Defaults: 4 if :option:`CONFIG_DEFAULT_SMALL`; 8 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:1773``
+   :Menu path: (Top) -> RTOS Features -> Enable priority inheritance
+
+   .. code-block:: none
+
+      This setting is only used if priority inheritance is enabled.
+      It defines the maximum number of different threads (minus one) that
+      can take counts on a semaphore with priority inheritance support.
+      This may be set to zero if priority inheritance is disabled OR if you
+      are only using semaphores as mutexes (only one holder) OR if no more
+      than two threads participate using a counting semaphore.
+
+.. option:: CONFIG_SIG_ALLOC_ACTIONS
+
+   **Num of sigactions to allocate per time**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: 1
+   :Defined at: ``sched/Kconfig:1981``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration
+
+   .. code-block:: none
+
+      The number of sigactions to allocate per time. Note that
+      if this number is larger than 1, the allocation won't be
+      returned to the heap but kept in a free list for reuse.
+
+.. option:: CONFIG_SIG_DEFAULT
+
+   **Default signal actions**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2015``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration
+
+   .. code-block:: none
+
+      Enable to support default signal actions.
+
+.. option:: CONFIG_SIG_EVTHREAD
+
+   **Support SIGEV\_THREAD**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_BUILD_KERNEL` && :option:`CONFIG_SCHED_WORKQUEUE` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Selects: :option:`CONFIG_LIBC_USRWORK` if :option:`CONFIG_BUILD_PROTECTED`
+   :Defined at: ``sched/Kconfig:1989``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration
+
+   .. code-block:: none
+
+      Built in support for the SIGEV_THREAD signal deliver method.
+
+      NOTE: The current implementation uses a work queue to notify the
+      client.  This, however, would only work in the FLAT build.  A
+      different mechanism would need to be development to support this
+      feature on the PROTECTED or KERNEL build.
+
+.. option:: CONFIG_SIG_EVTHREAD_HPWORK
+
+   **SIGEV\_EVTHREAD use HPWORK**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_EVTHREAD` && :option:`CONFIG_SCHED_HPWORK` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2002``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Support SIGEV\_THREAD
+
+   .. code-block:: none
+
+      if selected, SIGEV_THREAD will use the high priority work queue.
+      If not, it will use the low priority work queue (if available).
+
+      REVISIT:  This solution is non-optimal.  Some notifications should
+      be high priority and others should be lower priority.  Ideally, you
+      should be able to determine which work queue is used on a
+      notification-by-notification basis.
+
+.. option:: CONFIG_SIG_PREALLOC_ACTIONS
+
+   **Number of pre-allocated sigactions**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: 4
+   :Defined at: ``sched/Kconfig:1975``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration
+
+   .. code-block:: none
+
+      The number of pre-allocated sigaction structures.
+
+.. option:: CONFIG_SIG_PREALLOC_IRQ_ACTIONS
+
+   **Number of pre-allocated irq actions**
+
+   :Type: ``int``
+   :Depends on: !:option:`CONFIG_DISABLE_ALL_SIGNALS`
+   :Defaults: 4 if :option:`CONFIG_DEFAULT_SMALL`; 8 if !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:1965``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration
+
+   .. code-block:: none
+
+      The number of pre-allocated irq action structures.
+
+.. option:: CONFIG_SIG_SIGALRM_ACTION
+
+   **SIGALRM SIGVTALRM**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2057``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGALRM AND SIGVTALRM(terminate the task)
+      Make sure that your applications are expecting this POSIX behavior.
+      Backward compatible behavior would require that the application use
+      sigaction() to ignore SIGALRM.
+
+.. option:: CONFIG_SIG_SIGKILL_ACTION
+
+   **Enable all SIGKILL signals**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:2025``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGHUP SIGILL SIGTRAP SIGABRT SIGBUS
+      SIGFPE SIGINT SIGKILL SIGSEGV SIGQUIT SIGTERM SIGXCPU  SIGXFSZ and
+      SIGSYS (terminate the task).
+
+.. option:: CONFIG_SIG_SIGPIPE_ACTION
+
+   **SIGPIPE**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2051``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGPIPE (terminate the task).
+
+.. option:: CONFIG_SIG_SIGPOLL_ACTION
+
+   **SIGPOLL**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_AIO` && :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2082``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGPOLL (terminate the task)
+      Make sure that your applications are expecting this POSIX behavior.
+      Backward compatible behavior would require that the application use
+      sigaction() to ignore SIGPOLL.
+
+.. option:: CONFIG_SIG_SIGPROF_ACTION
+
+   **SIGPROF**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2073``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGPROF (nxsig_abnormal_termination)
+      Make sure that your applications are expecting this POSIX behavior.
+      Backward compatible behavior would require that the application use
+      sigaction() to ignore SIGPROF.
+
+.. option:: CONFIG_SIG_SIGSTOP_ACTION
+
+   **SIGSTOP SIGTSTP SIGCONT SIGTTIN SIGTTOU**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: y
+   :Defined at: ``sched/Kconfig:2066``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGSTOP SIGTSTP SIGCONT SIGTTIN SIGTTOU
+      (suspend the task) and SIGCONT (resume the task).
+
+.. option:: CONFIG_SIG_SIGURG_ACTION
+
+   **SIGURG**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2092``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGURG (ignore the signal)
+      Make sure that your applications are expecting this POSIX behavior.
+      Backward compatible behavior would require that the application use
+      sigaction() to ignore SIGURG.
+
+.. option:: CONFIG_SIG_SIGUSR1_ACTION
+
+   **SIGUSR1**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2033``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGUSR1 (terminate the task)
+      Make sure that your applications are expecting this POSIX behavior.
+      Backward compatible behavior would require that the application use
+      sigaction() to ignore SIGUSR1.
+
+.. option:: CONFIG_SIG_SIGUSR2_ACTION
+
+   **SIGUSR2**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SIG_DEFAULT` && :option:`CONFIG_ENABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2042``
+   :Menu path: (Top) -> RTOS Features -> Signal Configuration -> Default signal actions
+
+   .. code-block:: none
+
+      Enable the default action for SIGUSR2 (terminate the task)
+      Make sure that your applications are expecting this POSIX behavior.
+      Backward compatible behavior would require that the application use
+      sigaction() to ignore SIGUSR2.
+
+.. option:: CONFIG_SMP
+
+   **Symmetric Multi-Processing (SMP)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_MULTICPU` && :option:`CONFIG_ARCH_INTERRUPTSTACK` != 0 && <choice>
+   :Selects: :option:`CONFIG_SPINLOCK`, :option:`CONFIG_IRQCOUNT`
+   :Defined at: ``sched/Kconfig:440``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Multi-Processing Support
+
+   .. code-block:: none
+
+      Enables support for Symmetric Multi-Processing (SMP) on a multi-CPU
+      platform.
+
+      N.B. SMP mode requires the use of ARCH_INTERRUPTSTACK:
+
+      CPU0 thread0  ->  IRQ enter -> add thread0 to block_list -> IRQ leave(crash)
+                                                              ||
+                                                              /\
+                                                             /  \
+      CPU1 thread1  ->  block_task -> take thread0 from block_list -> run thread0
+
+      CPU0 IRQ handler use thread0's stack, but thread0 may switch to CPU1, that
+      will caused IRQ handler stack corruption.
+
+.. option:: CONFIG_SMP_DEFAULT_CPUSET
+
+   **Default CPU bit set**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_SMP`
+   :Defaults: 0xffffffff
+   :Defined at: ``sched/Kconfig:536``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Set the Default CPU bits. The way to use the unset CPU is to call the
+      sched_setaffinity function to bind a task to the CPU. bit0 means CPU0.
+
+.. option:: CONFIG_SPINLOCK
+
+   **Support Spinlocks**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:303``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Enables support for spinlocks.  Spinlocks are used primarily for
+      synchronization in SMP configurations but are available for general
+      synchronization between CPUs.  Use in a single CPU configuration would
+      most likely be fatal.  Note, however, that this does not depend on
+      CONFIG_ARCH_HAVE_MULTICPU.  This permits the use of spinlocks in
+      other novel architectures.
+
+.. option:: CONFIG_SPINLOCK_BACKTRACE
+
+   **Enable spinlock backtrace**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SPINLOCK_DEBUG` && :option:`CONFIG_LIBC_BACKTRACE_DEPTH` > 0 && :option:`CONFIG_SPINLOCK`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:337``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support Spinlocks -> Support debugging safe use of spinlock
+
+   .. code-block:: none
+
+      Enable to record backtrace when a task holds a spinlock.
+
+.. option:: CONFIG_SPINLOCK_DEBUG
+
+   **Support debugging safe use of spinlock**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEBUG_FEATURES` && :option:`CONFIG_SPINLOCK`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:330``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support Spinlocks
+
+   .. code-block:: none
+
+      Enable to support debug tools for spinlock.
+
+.. option:: CONFIG_SPINLOCK_INLINE
+
+   **Inline spinlock helpers**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SPINLOCK`
+   :Defaults: !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``sched/Kconfig:344``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support Spinlocks
+
+   .. code-block:: none
+
+      Inline spinlock helper functions to improve performance.  Disable
+      this option to emit callable non-inline versions and reduce
+      header-inline code growth.
+
+.. option:: CONFIG_SPINWAIT_PM
+
+   **WFE/SEV wait (power saving)**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:366``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support Spinlocks -> Spinlock wait policy
+
+   .. code-block:: none
+
+      Spinlock waiters may sleep in the spin loop (WFE on Arm)
+      and unlocking sends a wake event (DSB+SEV).  Waiting CPUs
+      can enter a low-power state instead of hammering the
+      interconnect while a lock is held, at the cost of a more
+      expensive unlock.
+
+      On Arm, SEV is not ordered with memory accesses, so the
+      unlock needs a DSB before SEV to make the release store
+      visible before the event (ARM DDI 0406C, "Use of WFE and
+      SEV with Locks"); expect lower lock/unlock throughput.
+
+      On architectures without WFE/SEV semantics this policy
+      degrades to busy wait.
+
+.. option:: CONFIG_SPINWAIT_RELAX
+
+   **Relax hint wait**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:357``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support Spinlocks -> Spinlock wait policy
+
+   .. code-block:: none
+
+      Spinlock waiters poll the lock with the architecture relax
+      hint (PAUSE on x86_64, YIELD on arm64, armv7-a and armv7-r) and unlocking sends
+      no wake event.  The hint reduces bus and pipeline
+      contention without sleeping, and the unlock stays a plain
+      release store.
+
+.. option:: CONFIG_SPORADIC_INSTRUMENTATION
+
+   **Sporadic scheduler monitor hooks**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_SPORADIC`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:819``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support sporadic scheduling
+
+   .. code-block:: none
+
+      Enables instrumentation in the sporadic scheduler to monitor
+      scheduler behavior. If enabled, then the board-specific logic must
+      provide the following functions:
+
+              void arch_sporadic_start(FAR struct tcb_s *tcb);
+              void arch_sporadic_lowpriority(FAR struct tcb_s *tcb);
+              void arch_sporadic_suspend(FAR struct tcb_s *tcb);
+              void arch_sporadic_resume(FAR struct tcb_s *tcb);
+
+.. option:: CONFIG_START_DAY
+
+   **Start day**
+
+   :Type: ``int``
+   :Defaults: 1
+   :Defined at: ``sched/Kconfig:274``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+.. option:: CONFIG_START_MONTH
+
+   **Start month**
+
+   :Type: ``int``
+   :Defaults: 1
+   :Defined at: ``sched/Kconfig:269``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+.. option:: CONFIG_START_YEAR
+
+   **Start year**
+
+   :Type: ``int``
+   :Defaults: 2018
+   :Defined at: ``sched/Kconfig:261``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      NuttX uses an unsigned 32-bit integer for time_t which provides a
+      range from 1970 to 2106.
+
+.. option:: CONFIG_SYSTEMTICK_EXTCLK
+
+   **Use external clock**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_EXTCLK` && !:option:`CONFIG_SCHED_TICKLESS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:167``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      Use external clock for system tick. When enabled, the platform-specific
+      logic must start its own timer interrupt to make periodic calls to the
+      nxsched_process_timer() or the functions called within. The purpose is
+      to move the scheduling off the processor clock to allow entering low
+      power states that would disable that clock.
+
+.. option:: CONFIG_SYSTEMTICK_HOOK
+
+   **System timer hook**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_SCHED_TICKLESS`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:178``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      Enable a call to a user-provided, board-level function on each timer
+      tick.  This permits custom actions that may be performed on each
+      timer tick.  The form of the user-provided function is:
+
+              void board_timerhook(void);
+
+      (prototyped in include/nuttx/board.h).
+
+.. option:: CONFIG_TASK_ARG_MAX
+
+   **Maximum size of the arguments and environment of a new task**
+
+   :Type: ``int``
+   :Defaults: 4096
+   :Defined at: ``sched/Kconfig:845``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      _POSIX_ARG_MAX and ARG_MAX in limits.h, and sysconf(_SC_ARG_MAX): the
+      length in bytes of the arguments plus the environment that
+      programs may pass to exec() or posix_spawn().  POSIX requires at
+      least 4096.  Programs such as xargs size their command lines from
+      it.  exec() and posix_spawn() fail with E2BIG for a larger list.
+      The arguments are copied to the stack of the new task, so its
+      stack must be large enough for them (else also E2BIG).
+
+.. option:: CONFIG_TASK_MAX_ARGS
+
+   **Maximum number of arguments of a new task**
+
+   :Type: ``int``
+   :Defaults: 256
+   :Defined at: ``sched/Kconfig:858``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      The maximum number of arguments that a new task can get from
+      exec(), posix_spawn() or task_create().  A longer list fails with
+      E2BIG.
+
+.. option:: CONFIG_TASK_NAMEPOOL_SIZE
+
+   **Task name cache buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_TASK_NAME_SIZE` > 0
+   :Defaults: 256 if :option:`CONFIG_DRIVERS_NOTE`; 0
+   :Defined at: ``sched/Kconfig:867``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Value greater than 0 to enable task name caching functionality.
+      This provides a circular buffer to cache task names for PIDs,
+      useful for tracing and instrumentation when tasks may have been
+      destroyed. This allows multiple modules (trace, log, debug, etc.)
+      to retrieve task names for terminated processes.
+
+      The size of the circular buffer (in bytes) used to cache task names.
+      Larger values allow caching more task names but consume more memory.
+      Each task name entry uses approximately (sizeof(struct) + name_length)
+      bytes, aligned to sizeof(uintptr_t).
+
+.. option:: CONFIG_TASK_NAME_SIZE
+
+   **Maximum task name size**
+
+   :Type: ``int``
+   :Defaults: 15 if :option:`CONFIG_DEFAULT_SMALL`; 31
+   :Defined at: ``sched/Kconfig:834``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling
+
+   .. code-block:: none
+
+      Specifies the maximum size of a task name to save in the TCB.
+      Useful if scheduler instrumentation is selected.  Set to zero to
+      disable.  Excludes the NUL terminator; the actual allocated size
+      will be TASK_NAME_SIZE + 1.  The default of 31 then results in
+      a align-able 32-byte allocation.
+
+.. option:: CONFIG_TICKET_SPINLOCK
+
+   **Use ticket Spinlocks**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SPINLOCK`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:316``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Support Spinlocks
+
+   .. code-block:: none
+
+      Use ticket spinlock algorithm.
+
+.. option:: CONFIG_TIMER_ADJUST_NSEC
+
+   **System timer tick adjustment (nanoseconds)**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``sched/Kconfig:154``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      This value is subtracted from the hrtimer expiration time in
+      nanoseconds to compensate for interrupt latency in real-time
+      systems where the event required to be triggered on exact time.
+      The default value of 0 means that no adjustment is made. E.g.
+      5000 means for each timer being set will be fired 5 microseconds
+      earlier.
+
+.. option:: CONFIG_UP
+
+   **Uni-Processor/Single Processing as default**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``sched/Kconfig:437``
+   :Menu path: (Top) -> RTOS Features -> Tasks and Scheduling -> Multi-Processing Support
+
+.. option:: CONFIG_USEC_PER_TICK
+
+   **System timer tick period (microseconds)**
+
+   :Type: ``int``
+   :Defaults: 10000 if !:option:`CONFIG_SCHED_TICKLESS`; 100 if :option:`CONFIG_SCHED_TICKLESS`
+   :Defined at: ``sched/Kconfig:123``
+   :Menu path: (Top) -> RTOS Features -> Clocks and Timers
+
+   .. code-block:: none
+
+      In the "normal" configuration where system time is provided by a
+      periodic timer interrupt, the default system timer is expected to
+      run at 100Hz or USEC_PER_TICK=10000.  This setting must be defined
+      to inform of NuttX the interval that the processor hardware is
+      providing system timer interrupts to the OS.
+
+      If SCHED_TICKLESS is selected, then there are no system timer
+      interrupts.  In this case, USEC_PER_TICK does not control any timer
+      rates.  Rather, it only determines the resolution of time reported
+      by clock_systime_ticks() and the resolution of times that can be set for
+      certain delays including watchdog timers and delayed work.  In this
+      case there is a trade-off:  It is better to have the USEC_PER_TICK as
+      low as possible for higher timing resolution.  However, the time
+      is currently held in 'unsigned int' on some systems, this may be
+      16-bits but on most contemporary systems it will be 32-bits.  In
+      either case, smaller values of USEC_PER_TICK will reduce the range
+      of values that delays that can be represented.  So the trade-off is
+      between range and resolution (you could also modify the code to use
+      a 64-bit value if you really want both).
+
+      The default, 100 microseconds, will provide for a range of delays
+      up to 120 hours.
+
+      This value should never be less than the underlying resolution of
+      the timer.  Error may ensue.
+
+.. option:: CONFIG_WQUEUE_NOTIFIER
+
+   **Generic work notifier**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_SCHED_WORKQUEUE`
+   :Defaults: n
+   :Defined at: ``sched/Kconfig:2156``
+   :Menu path: (Top) -> RTOS Features -> Work queue support -> Enable worker thread
+
+   .. code-block:: none
+
+      Enable building of work queue notifier logic that will execute a
+      worker function an event occurs.  This is is a general purpose
+      notifier, but was developed specifically to support poll() logic
+      where the poll must wait for an resources to become available.

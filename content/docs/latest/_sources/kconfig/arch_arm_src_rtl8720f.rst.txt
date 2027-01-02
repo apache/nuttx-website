@@ -1,0 +1,113 @@
+:nosearch:
+
+Kconfig: arch/arm/src/rtl8720f
+==============================
+
+Configuration options defined under ``arch/arm/src/rtl8720f`` (6 symbols).
+
+.. option:: CONFIG_RTL8720F_FLASH_FS
+
+   **On-chip SPI NOR data filesystem (littlefs)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_ARM` && :option:`CONFIG_ARCH_ARM`
+   :Defaults: n
+   :Selects: :option:`CONFIG_MTD`, :option:`CONFIG_MTD_BYTE_WRITE`, :option:`CONFIG_FS_LITTLEFS`
+   :Defined at: ``arch/arm/src/rtl8720f/Kconfig:88``
+   :Menu path: (Top) -> System Type -> RTL8720F Storage
+
+   .. code-block:: none
+
+      Expose the SDK "VFS1" data partition (the last 128 KiB of the
+      on-chip SPI NOR flash, which does not overlap the NP/AP firmware
+      images) as a NuttX MTD device and mount a littlefs filesystem on it
+      at /data.  This provides persistent storage for application data and
+      backs the WiFi fast-connect / PMK key-value store (rt_kv_*).
+
+      The MTD backend wraps the SDK's dual-core-locked FLASH_xxx flash
+      primitives (ameba_flash_mtd.c).
+
+.. option:: CONFIG_RTL8720F_HEAP_SIZE
+
+   **NuttX reserved heap size (bytes)**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_ARM` && :option:`CONFIG_ARCH_ARM`
+   :Defaults: 0x10000
+   :Defined at: ``arch/arm/src/rtl8720f/Kconfig:42``
+   :Menu path: (Top) -> System Type -> RTL8720F Bring-up Options
+
+   .. code-block:: none
+
+      During bring-up NuttX runs as a guest on the Realtek SDK image and
+      must not touch RAM that the SDK owns.  Instead of claiming all SRAM
+      from the end of NuttX's BSS to the end of memory (which overlaps the
+      SDK heap), NuttX uses a self-contained, statically reserved heap of
+      this size placed in NuttX's own .bss.  up_allocate_heap() returns
+      this buffer.  Keep it within the 288KB KM4 SRAM budget after NuttX
+      text/data/bss.
+
+.. option:: CONFIG_RTL8720F_KM4
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_ARM` && :option:`CONFIG_ARCH_ARM`
+   :Defaults: y
+   :Defined at: ``arch/arm/src/rtl8720f/Kconfig:31``
+   :Menu path: (Top) -> System Type -> RTL8720F Chip Selection
+
+   .. code-block:: none
+
+      The Realtek RTL8720F KM4 application core
+      (ARMv8-M.main / Cortex-M33).
+
+.. option:: CONFIG_RTL8720F_LOGUART_RXBUFSIZE
+
+   **LOG-UART console RX buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_ARM` && :option:`CONFIG_ARCH_ARM`
+   :Defaults: 256
+   :Defined at: ``arch/arm/src/rtl8720f/Kconfig:54``
+   :Menu path: (Top) -> System Type -> RTL8720F Bring-up Options
+
+   .. code-block:: none
+
+      Size of the NuttX receive buffer for the LOG-UART console.
+
+.. option:: CONFIG_RTL8720F_LOGUART_TXBUFSIZE
+
+   **LOG-UART console TX buffer size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_ARM` && :option:`CONFIG_ARCH_ARM`
+   :Defaults: 256
+   :Defined at: ``arch/arm/src/rtl8720f/Kconfig:60``
+   :Menu path: (Top) -> System Type -> RTL8720F Bring-up Options
+
+   .. code-block:: none
+
+      Size of the NuttX transmit buffer for the LOG-UART console.
+
+.. option:: CONFIG_RTL8720F_WIFI
+
+   **WiFi (WHC host) support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_CHIP_RTL8720F` && :option:`CONFIG_ARCH_ARM` && :option:`CONFIG_ARCH_ARM`
+   :Defaults: n
+   :Defined at: ``arch/arm/src/rtl8720f/Kconfig:70``
+   :Menu path: (Top) -> System Type -> RTL8720F WiFi
+
+   .. code-block:: none
+
+      Link the Realtek WHC (WiFi Host Controller) host stack so the AP can
+      drive the WiFi MAC/PHY that runs on the NP network processor.  The
+      AP-side host WiFi control libraries (lib_wifi_whc_ap and friends)
+      are linked from the pinned SDK; the lwIP / event glue they expect is
+      provided by NuttX (arch/arm/src/common/ameba/wifi/), routing frames
+      into NuttX's native network stack instead of lwIP.
+
+      M3.1 brings up the control plane only (wifi_on + scan); the data
+      path and netdev/wireless-extension wiring follow.

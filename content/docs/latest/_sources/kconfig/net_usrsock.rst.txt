@@ -1,0 +1,184 @@
+:nosearch:
+
+Kconfig: net/usrsock
+====================
+
+Configuration options defined under ``net/usrsock`` (10 symbols).
+
+.. option:: CONFIG_NET_USRSOCK
+
+   **User-space networking stack API**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/usrsock/Kconfig:29``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API
+
+   .. code-block:: none
+
+      Enable or disable user-space networking stack support.
+
+      User-space networking stack API allows user-space daemon to
+      provide TCP/IP stack implementation for NuttX network.
+
+      Main use for this is to allow use and integration of
+      HW-provided TCP/IP stacks for NuttX.
+
+      For example, user-space daemon can translate /dev/usrsock API
+      requests to HW TCP/IP API requests while rest of the user-space
+      can access standard socket API, with socket descriptors that
+      can be used with NuttX system calls.
+
+.. option:: CONFIG_NET_USRSOCK_ALLOC_CONNS
+
+   **Dynamic usrsock connections allocation**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``net/usrsock/Kconfig:66``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+   .. code-block:: none
+
+      Dynamic memory allocations for usrsock.
+
+      When set to 0 all dynamic allocations are disabled.
+
+      When set to 1 a new connection will be allocated every time,
+      and it will be free'd when no longer needed.
+
+      Setting this to 2 or more will allocate the connections in
+      batches (with batch size equal to this config). When a
+      connection is no longer needed, it will be returned to the
+      free connections pool, and it will never be deallocated!
+
+.. option:: CONFIG_NET_USRSOCK_ICMP
+
+   **User-space daemon provides ICMP sockets**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NET_ICMP_NO_STACK`
+   :Defined at: ``net/usrsock/Kconfig:130``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+.. option:: CONFIG_NET_USRSOCK_ICMPv6
+
+   **User-space daemon provides ICMPv6 sockets**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NET_ICMPv6_NO_STACK`
+   :Defined at: ``net/usrsock/Kconfig:135``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+.. option:: CONFIG_NET_USRSOCK_MAX_CONNS
+
+   **Maximum number of usrsock connections**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_USRSOCK_ALLOC_CONNS` > 0 && :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``net/usrsock/Kconfig:82``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+   .. code-block:: none
+
+      If dynamic connections allocation is selected (NET_USRSOCK_ALLOC_CONNS > 0)
+      this will limit the number of connections that can be allocated.
+
+      This is useful in case the system is under very heavy load (or
+      under attack), ensuring that the heap will not be exhausted.
+
+.. option:: CONFIG_NET_USRSOCK_NIOVEC
+
+   **The maximum number of I/O vector for sendmsg**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: 4
+   :Defined at: ``net/usrsock/Kconfig:102``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+   .. code-block:: none
+
+      The maximum number of I/O vector (msg_iovlen) accepted by a
+      single sendmsg()/sendto() on a usrsock socket. The request
+      scatter/gather list is held in a fixed-size array on the stack,
+      so each additional entry costs sizeof(struct iovec) bytes of
+      stack. Calls carrying more entries fail with -EINVAL.
+
+      The default of 4 covers the in-tree senders, which pass one or
+      two entries except for the kvdb client at three.
+
+      Raise this if a caller passes longer vectors, for instance a
+      writev() whose iovcnt comes straight from an application, and
+      budget the stack accordingly: the upper bound of 32 already
+      puts the send path near 300 bytes, a seventh of the default
+      2048 byte task stack.
+
+.. option:: CONFIG_NET_USRSOCK_NPOLLWAITERS
+
+   **Number of usrsock poll waiters**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: 2
+   :Defined at: ``net/usrsock/Kconfig:93``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+   .. code-block:: none
+
+      The number of poll() calls and epoll sets that can wait on one
+      usrsock socket at the same time.  For one more, poll() returns
+      POLLERR at once.  A server with several threads that all wait on
+      the same listening socket needs one per thread.
+
+.. option:: CONFIG_NET_USRSOCK_PREALLOC_CONNS
+
+   **Preallocated usrsock connections**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: 6
+   :Defined at: ``net/usrsock/Kconfig:49``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+   .. code-block:: none
+
+      Number of usrsock connections (all tasks).
+
+      This number of connections will be pre-allocated during system boot.
+      If dynamic connections allocation is enabled, more connections may
+      be allocated at a later time, as the system needs them. Else this
+      will be the maximum number of connections available to the system
+      at all times.
+
+      Set to 0 to disable (and rely only on dynamic allocations).
+
+      Note: Usrsock daemon can impose additional restrictions for
+      maximum number of concurrent connections supported.
+
+.. option:: CONFIG_NET_USRSOCK_TCP
+
+   **User-space daemon provides TCP sockets**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/usrsock/Kconfig:126``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API
+
+.. option:: CONFIG_NET_USRSOCK_UDP
+
+   **User-space daemon provides UDP sockets**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_USRSOCK` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/usrsock/Kconfig:122``
+   :Menu path: (Top) -> Networking Support -> Networking support -> User-space networking stack API -> User-space networking stack API

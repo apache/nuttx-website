@@ -1,0 +1,146 @@
+:nosearch:
+
+Kconfig: net/pkt
+================
+
+Configuration options defined under ``net/pkt`` (7 symbols).
+
+.. option:: CONFIG_NET_PKT
+
+   **Socket packet socket support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NETDEV_IFINDEX`, :option:`CONFIG_NET_READAHEAD`
+   :Defined at: ``net/pkt/Kconfig:29``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Raw Socket Support
+
+   .. code-block:: none
+
+      Enable or disable support for packet sockets.
+
+      Packet sockets allow receiving and transmitting frames without
+      a transport protocol in between. Frames received are copied into
+      a packet socket tap before they enter the network. Data written into
+      a packet socket will bypass the network altogether and be placed in
+      the transmission buffer of the network interface driver.
+
+.. option:: CONFIG_NET_PKT_ALLOC_CONNS
+
+   **Dynamic packet connections allocation**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_PKT` && :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``net/pkt/Kconfig:71``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Raw Socket Support -> Socket packet socket support
+
+   .. code-block:: none
+
+      Dynamic memory allocations for packet sockets.
+
+      When set to 0 all dynamic allocations are disabled.
+
+      When set to 1 a new connection will be allocated every time,
+      and it will be free'd when no longer needed.
+
+      Setting this to 2 or more will allocate the connections in
+      batches (with batch size equal to this config). When a
+      connection is no longer needed, it will be returned to the
+      free connections pool, and it will never be deallocated!
+
+.. option:: CONFIG_NET_PKT_ETHERNET_ONLY
+
+   **Restrict packet socket processing to Ethernet-like devices**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_PKT` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Defined at: ``net/pkt/Kconfig:98``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Raw Socket Support -> Socket packet socket support
+
+   .. code-block:: none
+
+      When enabled, packet socket processing (pkt_input/pkt_loopback)
+      will only be invoked for Ethernet-like devices (NET_LL_ETHERNET,
+      NET_LL_IEEE80211, NET_LL_LOOPBACK). Other device types such as
+      CAN (NET_LL_CAN) and MBIM will skip packet socket processing.
+
+      This avoids unnecessary processing overhead for non-Ethernet
+      devices and prevents potential issues when AF_PACKET sockets
+      are used with incompatible device types.
+
+      Note: Enabling this option will prevent AF_PACKET sockets from
+      receiving frames on non-Ethernet devices. Only enable if you
+      do not need packet socket support on CAN, MBIM, or other
+      non-Ethernet network interfaces.
+
+.. option:: CONFIG_NET_PKT_MAX_CONNS
+
+   **Maximum number of packet connections**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_PKT_ALLOC_CONNS` > 0 && :option:`CONFIG_NET_PKT` && :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``net/pkt/Kconfig:87``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Raw Socket Support -> Socket packet socket support
+
+   .. code-block:: none
+
+      If dynamic connections allocation is selected (NET_PKT_ALLOC_CONNS > 0)
+      this will limit the number of connections that can be allocated.
+
+      This is useful in case the system is under very heavy load (or
+      under attack), ensuring that the heap will not be exhausted.
+
+.. option:: CONFIG_NET_PKT_NPOLLWAITERS
+
+   **Number of PKT poll waiters**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_PKT` && :option:`CONFIG_NET`
+   :Defaults: 2
+   :Defined at: ``net/pkt/Kconfig:116``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Raw Socket Support -> Socket packet socket support
+
+.. option:: CONFIG_NET_PKT_PREALLOC_CONNS
+
+   **Preallocated packet sockets**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET_PKT` && :option:`CONFIG_NET`
+   :Defaults: 1
+   :Defined at: ``net/pkt/Kconfig:57``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Raw Socket Support -> Socket packet socket support
+
+   .. code-block:: none
+
+      Number of packet connections (all tasks).
+
+      This number of connections will be pre-allocated during system boot.
+      If dynamic connections allocation is enabled, more connections may
+      be allocated at a later time, as the system needs them. Else this
+      will be the maximum number of connections available to the system
+      at all times.
+
+      Set to 0 to disable (and rely only on dynamic allocations).
+
+.. option:: CONFIG_NET_PKT_WRITE_BUFFERS
+
+   **Enable PKT write buffering**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_NET_PKT` && :option:`CONFIG_NET`
+   :Defaults: n
+   :Selects: :option:`CONFIG_NET_WRITE_BUFFERS`, :option:`CONFIG_NET_PKTPROTO_OPTIONS`
+   :Defined at: ``net/pkt/Kconfig:45``
+   :Menu path: (Top) -> Networking Support -> Networking support -> Raw Socket Support -> Socket packet socket support
+
+   .. code-block:: none
+
+      Write buffers allows buffering of ongoing PKT packets, providing
+      for higher performance, nonblocking output.
+
+      You might want to disable PKT write buffering on a highly memory
+      memory constrained system where there are no performance issues.

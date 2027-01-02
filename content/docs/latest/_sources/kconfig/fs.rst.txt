@@ -1,0 +1,573 @@
+:nosearch:
+
+Kconfig: fs
+===========
+
+Configuration options defined under ``fs`` (36 symbols).
+
+.. option:: CONFIG_BLOCK_MERGE
+
+   **Block merge inode helpers**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_BLOCK_DRIVER`
+   :Defaults: :option:`CONFIG_FS_BLOCK_DRIVER`
+   :Defined at: ``fs/Kconfig:63``
+   :Menu path: (Top) -> File Systems -> Block driver inode helpers
+
+   .. code-block:: none
+
+      Register a merged block driver inode (register_merge_blockdriver)
+      that presents multiple non-contiguous partitions as one contiguous
+      block device.  Disable to drop fs_blockmerge.c when the merge
+      helper is not needed.
+
+.. option:: CONFIG_BLOCK_PARTITION
+
+   **Block partition inode helpers**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_BLOCK_DRIVER`
+   :Defaults: :option:`CONFIG_FS_BLOCK_DRIVER`
+   :Defined at: ``fs/Kconfig:53``
+   :Menu path: (Top) -> File Systems -> Block driver inode helpers
+
+   .. code-block:: none
+
+      Register block partition driver inodes (register_blockpartition /
+      register_partition_with_inode) built on top of the block driver
+      inode helpers.  Disable to drop fs_blockpartition.c and
+      parse_block_partition() when block partitions are not needed.
+
+.. option:: CONFIG_DISABLE_DIRECTORY_OPERATIONS
+
+   **Disable directory operations**
+
+   :Type: ``bool``
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``fs/Kconfig:137``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Disable opening directories: opendir() and open() with O_DIRECTORY
+      fail with ENOSYS, so readdir(), seekdir() and friends are not
+      available either.  Useful for small systems that never list a
+      directory; the directory file layer is not built at all.
+
+.. option:: CONFIG_DISABLE_MOUNTPOINT
+
+   **Disable support for mount points**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:37``
+   :Menu path: (Top) -> File Systems
+
+.. option:: CONFIG_DISABLE_PSEUDOFS_OPERATIONS
+
+   **Disable pseudo-filesystem operations**
+
+   :Type: ``bool``
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``fs/Kconfig:127``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Disable certain operations on pseudo-file systems include mkdir,
+      rmdir, unlink, and rename.  These are necessary for the logical
+      completeness of the illusion created by the pseudo-filesystem.
+      However, in practical embedded system, they are seldom needed and
+      you can save a little FLASH space by disabling the capability.
+
+.. option:: CONFIG_FS_ALLOC_FILES
+
+   **File object pool expansion batch size**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:270``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Number of file objects allocated from fs_heap when the file pool is
+      empty. Set to zero to disable expansion. Expanded blocks are retained
+      for reuse, so heap use follows the peak number of open file objects.
+
+.. option:: CONFIG_FS_ALLOC_SOCKETS
+
+   **Dynamic socket objects allocation**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:297``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Number of socket objects added to the pool from fs_heap when it is
+      empty.  Zero disables growth; a fixed pool fails immediately when
+      empty.  Expanded storage remains allocated for reuse.
+
+.. option:: CONFIG_FS_AUTOMOUNTER
+
+   **Auto-mounter**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_MOUNTPOINT`
+   :Defaults: n
+   :Selects: :option:`CONFIG_SCHED_LPWORK`
+   :Defined at: ``fs/Kconfig:80``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      The automounter provides an OS-internal mechanism for automatically
+      mounting and unmounting removable media as the media is inserted and
+      removed.  See include/nuttx/fs/automout.h for interfacing details.
+
+.. option:: CONFIG_FS_AUTOMOUNTER_DEBUG
+
+   **Auto-mounter debug**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_AUTOMOUNTER` && :option:`CONFIG_DEBUG_FEATURES`
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:90``
+   :Menu path: (Top) -> File Systems -> Auto-mounter
+
+   .. code-block:: none
+
+      Normally, the auto-mounter will generate debug output when sub-system
+      level file system debug is enabled.  This option will select debug
+      output from the logic related to the auto-mount feature even when file
+      system debug is not enable.  This is useful primarily for in vivo
+      unit testing of the auto-mount feature.
+
+.. option:: CONFIG_FS_AUTOMOUNTER_DRIVER
+
+   **Auto-mounter driver**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_AUTOMOUNTER` && !:option:`CONFIG_DISABLE_ALL_SIGNALS`
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:101``
+   :Menu path: (Top) -> File Systems -> Auto-mounter
+
+   .. code-block:: none
+
+      Enabling this option will lead to registering of a character driver
+      on FS_AUTOMOUNTER_VFS_PATH + mount point path for auto-mounter.
+      Example: /var/mnt/sdcard0
+
+.. option:: CONFIG_FS_AUTOMOUNTER_VFS_PATH
+
+   **Path to auto-mounter driver**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_FS_AUTOMOUNTER_DRIVER`
+   :Defaults: "/var"
+   :Defined at: ``fs/Kconfig:110``
+   :Menu path: (Top) -> File Systems -> Auto-mounter -> Auto-mounter driver
+
+   .. code-block:: none
+
+      The path to where auto-mounter driver will exist in the VFS namespace.
+
+.. option:: CONFIG_FS_BLOCK_DRIVER
+
+   **Block driver inode helpers**
+
+   :Type: ``bool``
+   :Defaults: !:option:`CONFIG_DISABLE_MOUNTPOINT`
+   :Defined at: ``fs/Kconfig:44``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Build the block driver inode helpers (register_blockdriver(),
+      open_blockdriver(), ...) and the FTL layer over MTD.  Disable
+      to drop these helpers when only MTD or non-block filesystems
+      are needed, even with mount points enabled.
+
+.. option:: CONFIG_FS_CHROOT
+
+   **chroot() filesystem jail**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:175``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Enable POSIX chroot().  Each task group may pin a directory as its
+      root; absolute path lookup starts there so the group cannot see
+      files outside that tree.  This is a filesystem jail, not a
+      container (open file descriptors that already point outside the
+      tree remain usable).  Nested chroot() is relative to the current
+      root.  When SCHED_USER_IDENTITY is enabled, chroot() requires
+      effective UID 0.
+
+.. option:: CONFIG_FS_CWD_TRACKING
+
+   **Follow rename(), rmdir() and umount() of a current directory**
+
+   :Type: ``bool``
+   :Defaults: !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``fs/Kconfig:187``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      The kernel keeps the current directory of a task group as a path.
+      With this option, rename() of the directory or of a directory
+      above it gives the current directory the new name, rmdir() of it
+      makes getcwd() and relative paths fail with ENOENT, and umount()
+      of a file system that holds it fails with EBUSY.  Without it, the
+      current directory keeps its path: after rename() relative paths
+      use the old name, and after rmdir() and mkdir() of the same name
+      they use the new directory.  The option costs 1 to 2 KiB of code.
+      See Documentation/os/filesystem/current_directory.rst.
+
+.. option:: CONFIG_FS_HEAPBUF_SECTION
+
+   **FS heap use Userheap section**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_FS_HEAPSIZE` > 0
+   :Defaults: ""
+   :Defined at: ``fs/Kconfig:330``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Allocated fs heap from the specified section. If not
+      specified, it will alloc from kernel heap.
+
+.. option:: CONFIG_FS_HEAPLARGE_ONLY
+
+   **Reserve the FS heap for variable-size buffers**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_HEAPSIZE` > 0
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:338``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Use the independent FS heap for TMPFS file data and directory
+      entry arrays, pseudo-file contents, and flat-build SHM buffers.
+      Other filesystem allocations use the kernel heap. Selection is
+      by allocation purpose, not by a block-size threshold.
+      Leave disabled to keep all fs_heap allocations in the FS heap.
+
+.. option:: CONFIG_FS_HEAPSIZE
+
+   **Independent heap bytes**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_SHMFS` || :option:`CONFIG_FS_TMPFS` || :option:`CONFIG_PSEUDOFS_FILE`
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:315``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Support for shm/tmpfs/fs_pseudofile.c ram based fs memory.
+      default 0 to use kmm directly. independent heap disabled
+
+.. option:: CONFIG_FS_HEAP_MEMPOOL_INIT_CHUNK_SIZE
+
+   **FS heap mempool init chunk size**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_HEAPSIZE` > 0
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:323``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Size of the mempool allocated when fs heap init.
+
+.. option:: CONFIG_FS_IOCTL_FILEPATH
+
+   **Support FIOC\_FILEPATH ioctl and F\_GETPATH fcntl**
+
+   :Type: ``bool``
+   :Defaults: !:option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``fs/Kconfig:146``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Enable the FIOC_FILEPATH ioctl and F_GETPATH fcntl command to resolve
+      the path of an open file descriptor from its inode tree.
+      When disabled, file_ioctl(FIOC_FILEPATH) returns -ENOTTY, saving Flash
+      space on memory-constrained systems by eliminating path reconstruction
+      machinery (inode_getpath).
+
+.. option:: CONFIG_FS_LARGEFILE
+
+   **Large File Support**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:73``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Support files which's length is larger than 4GB:
+      https://www.opengroup.org/platform/lfs.html
+
+.. option:: CONFIG_FS_LINKS
+
+   **Pseudo-filesystem soft links**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_PSEUDOFS_OPERATIONS`
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:224``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Enable support for soft links in the pseudo file system.  Soft
+      links are not supported within mounted volumes by any NuttX file
+      system.  However, if this option is selected, then soft links
+      may be add in the pseudo file system.  This might be useful, for
+      to link a directory in the pseudo-file system, such as /bin, to
+      to a directory in a mounted volume, say /mnt/sdcard/bin.
+
+.. option:: CONFIG_FS_LOCK_BUCKET_SIZE
+
+   **Maximum number of hash bucket using file locks**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:123``
+   :Menu path: (Top) -> File Systems
+
+.. option:: CONFIG_FS_MAX_FILES
+
+   **Maximum number of file objects**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_ALLOC_FILES` > 0
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:279``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Maximum number of file objects that can be allocated.
+      0 means no limit.
+
+.. option:: CONFIG_FS_MAX_SOCKETS
+
+   **Maximum number of socket objects**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_ALLOC_SOCKETS` > 0
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:307``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Maximum number of socket objects that can be allocated.
+      0 means no limit.
+
+.. option:: CONFIG_FS_MTD_PROXY
+
+   **Auto-create FTL block device when mounting MTD**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_MTD` && :option:`CONFIG_FS_BLOCK_DRIVER` && (!:option:`CONFIG_DISABLE_MOUNTPOINT` || !:option:`CONFIG_DISABLE_PSEUDOFS_OPERATIONS`)
+   :Defaults: y
+   :Defined at: ``fs/Kconfig:349``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      When enabled, mount() and open_blockdriver() will automatically
+      create a temporary FTL block device for an MTD device that is
+      passed as the source.  Disable this to save code space when
+      the block device is created manually (e.g. via
+      ftl_initialize_by_path).
+
+.. option:: CONFIG_FS_NEPOLL_DESCRIPTORS
+
+   **Maximum number of default epoll descriptors for epoll\_create1(2)**
+
+   :Type: ``int``
+   :Defaults: 8
+   :Defined at: ``fs/Kconfig:117``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      The maximum number of default epoll descriptors for epoll_create1(2)
+
+.. option:: CONFIG_FS_PERMISSION
+
+   **Enable UNIX Filesystem Permission Support**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_PSEUDOFS_OPERATIONS` && :option:`CONFIG_SCHED_USER_IDENTITY` && :option:`CONFIG_PSEUDOFS_ATTRIBUTES`
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:201``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Enable filesystem ownership and permission metadata
+      support for pseudoFS inodes, and the POSIX permission
+      checks at run time: the VFS, tmpfs, littlefs (with
+      FS_LITTLEFS_ATTR_UPDATE), named semaphores, message
+      queues and shared memory objects fail with EACCES when
+      the mode bits do not allow the access.  See
+      Documentation/os/filesystem/file_permission.rst.
+
+      Requires SCHED_USER_IDENTITY and
+      PSEUDOFS_ATTRIBUTES for task credential tracking
+      and inode ownership/mode metadata support.
+
+.. option:: CONFIG_FS_PIN
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:164``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Selected by a file system that can pin a file's blocks in place and
+      hand out their media address, so that a module's read-only segment
+      can be executed where it already lies instead of being copied.
+
+      The pin is held for as long as the module is loaded and given back
+      when it is unloaded.
+
+.. option:: CONFIG_FS_PREALLOC_FILES
+
+   **Preallocated file objects**
+
+   :Type: ``int``
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:257``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Number of statically reserved struct file objects. If this or
+      FS_ALLOC_FILES is nonzero, file objects use a dedicated memory pool.
+      Otherwise they are allocated directly from fs_heap as before.
+
+      With FS_ALLOC_FILES set to zero, the pool has a fixed capacity and
+      allocation fails immediately when it is empty. Reserve enough objects
+      for system startup as well as all concurrently open files.
+
+.. option:: CONFIG_FS_PREALLOC_SOCKETS
+
+   **Preallocated socket objects**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NET`
+   :Defaults: 0
+   :Defined at: ``fs/Kconfig:287``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Number of socket objects reserved in a static pool.  If this or
+      FS_ALLOC_SOCKETS is positive, socket objects use a dedicated pool.
+      When both are zero, objects are allocated directly from fs_heap.
+
+.. option:: CONFIG_FS_PROFILER
+
+   **VFS Performance Profiler**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:29``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Enable nanosecond/microsecond-level profiling for the Virtual File
+      System (VFS) operations (open, close, read, write). The profile stats
+      can be read via /proc/fs/profile if PROCFS is enabled.
+
+.. option:: CONFIG_FS_UIO
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defined at: ``fs/Kconfig:41``
+   :Menu path: (Top) -> File Systems
+
+.. option:: CONFIG_PSEUDOFS_ATTRIBUTES
+
+   **Pseudo-filesystem attributes**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_PSEUDOFS_OPERATIONS`
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:156``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Enable owner, group and timestamp attributes in the pseudo file
+      system.  File mode bits are always retained.
+
+.. option:: CONFIG_PSEUDOFS_FILE
+
+   **Pseudo file support**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_PSEUDOFS_OPERATIONS`
+   :Defaults: n
+   :Defined at: ``fs/Kconfig:236``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Support to create a file on pseudo filesystem.
+
+.. option:: CONFIG_PSEUDOFS_FILE_READONLY
+
+   **Pseudo files are read-only**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_PSEUDOFS_FILE`
+   :Defaults: :option:`CONFIG_DEFAULT_SMALL`
+   :Defined at: ``fs/Kconfig:243``
+   :Menu path: (Top) -> File Systems -> Pseudo file support
+
+   .. code-block:: none
+
+      Reject write access to pseudo files and disable write, truncate,
+      and writable memory mapping operations.
+
+.. option:: CONFIG_SENDFILE_BUFSIZE
+
+   **sendfile() buffer size**
+
+   :Type: ``int``
+   :Defaults: 512
+   :Defined at: ``fs/Kconfig:251``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Size of the I/O buffer to allocate in sendfile().  Default: 512b

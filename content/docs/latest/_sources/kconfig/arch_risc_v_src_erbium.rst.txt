@@ -1,0 +1,62 @@
+:nosearch:
+
+Kconfig: arch/risc-v/src/erbium
+===============================
+
+Configuration options defined under ``arch/risc-v/src/erbium`` (3 symbols).
+
+.. option:: CONFIG_ERBIUM_MCODE_EMULATION
+
+   **Emulate the M-code floating-point instructions**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_FPU` && !:option:`CONFIG_ARCH_USE_S_MODE` && :option:`CONFIG_ARCH_CHIP_ERBIUM` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: y
+   :Defined at: ``arch/risc-v/src/erbium/Kconfig:43``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      ET-Minion has no hardware for FCVT.L.S, FCVT.LU.S, FCVT.S.L,
+      FCVT.S.LU, FDIV.S and FSQRT.S. They raise exception 30 (M-code
+      emulation). GCC emits the conversions for every conversion between
+      float and a 64-bit integer type (long, int64_t, size_t, time_t),
+      and prebuilt code, such as a toolchain's libm, contains FDIV.S and
+      FSQRT.S. With this option the trap handler performs them in
+      software, with the RISC-V rounding and flag rules and the
+      ET-Minion subnormal rules: a subnormal input reads as zero and
+      sets fflags bit 31, and a result that is tiny after rounding is
+      flushed to zero. Each instruction then costs a trap of a few
+      hundred instructions. Without this option they stop the system
+      with an "M-code emulation" exception report. FENCE.I, SFENCE.VMA
+      and the ET packed instructions are never emulated.
+
+.. option:: CONFIG_ERBIUM_MTIMER_FREQ
+
+   **Machine timer frequency (Hz)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_ERBIUM` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: 2000000
+   :Defined at: ``arch/risc-v/src/erbium/Kconfig:35``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      Machine timer frequency after the reference clock divider and
+      timer prescaler. The ET-platform emulator defaults to 2 MHz.
+
+.. option:: CONFIG_ERBIUM_UART_CLOCK
+
+   **UART input clock (Hz)**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_ARCH_CHIP_ERBIUM` && :option:`CONFIG_ARCH_RISCV` && :option:`CONFIG_ARCH_RISCV`
+   :Defaults: 6666667
+   :Defined at: ``arch/risc-v/src/erbium/Kconfig:27``
+   :Menu path: (Top) -> System Type
+
+   .. code-block:: none
+
+      UART peripheral clock after the Erbium divide-by-30 prescaler,
+      with a 200 MHz system clock.

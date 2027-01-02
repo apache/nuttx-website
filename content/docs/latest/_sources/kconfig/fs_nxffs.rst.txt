@@ -1,0 +1,182 @@
+:nosearch:
+
+Kconfig: fs/nxffs
+=================
+
+Configuration options defined under ``fs/nxffs`` (9 symbols).
+
+.. option:: CONFIG_FS_NXFFS
+
+   **NXFFS file system**
+
+   :Type: ``bool``
+   :Depends on: !:option:`CONFIG_DISABLE_MOUNTPOINT`
+   :Defaults: n
+   :Defined at: ``fs/nxffs/Kconfig:27``
+   :Menu path: (Top) -> File Systems
+
+   .. code-block:: none
+
+      Enable NuttX FLASH file system (NXFF) support.
+
+.. option:: CONFIG_NXFFS_ERASEDSTATE
+
+   **FLASH erased state**
+
+   :Type: ``hex``
+   :Depends on: :option:`CONFIG_FS_NXFFS`
+   :Defaults: 0xff
+   :Defined at: ``fs/nxffs/Kconfig:101``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      The erased state of FLASH.
+      This must have one of the values of 0xff or 0x00.
+      Default: 0xff.
+
+.. option:: CONFIG_NXFFS_MAXNAMLEN
+
+   **Maximum file name length**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_NXFFS`
+   :Defaults: 255
+   :Defined at: ``fs/nxffs/Kconfig:117``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      The maximum size of an NXFFS file name.
+      Default: 255.
+
+.. option:: CONFIG_NXFFS_NAND
+
+   **Enable NAND support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_EXPERIMENTAL` && :option:`CONFIG_FS_NXFFS`
+   :Defaults: n
+   :Defined at: ``fs/nxffs/Kconfig:56``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      NAND differs from other other FLASH types several ways.  For one
+      thing, NAND requires error correction (ECC) bytes that must be set
+      in order to work around bit failures.  This affects NXFFS in two
+      ways:
+
+      First, write failures are not fatal. Rather, they should be tried by
+      bad blocks and simply ignored.  This is because unrecoverable bit
+      failures will cause read failures when reading from NAND.  Setting
+      this option will enable this behavior.
+
+      Secondly, NXFFS will write a block many times.  It tries to keep
+      bits in the erased state and assumes that it can overwrite those
+      bits to change them from the erased to the non-erased state.  This
+      works will with NOR-like FLASH.  NAND behaves this way too.  But the
+      problem with NAND is that the ECC bits cannot be re-written in this
+      way.  So once a block has been written, it cannot be modified.  This
+      behavior has NOT been fixed in NXFFS.  Currently, NXFFS will attempt
+      to re-write the ECC bits causing the ECC to become corrupted because
+      the ECC bits cannot be overwritten without erasing the entire block.
+
+      This may prohibit NXFFS from ever being used with NAND.
+
+.. option:: CONFIG_NXFFS_PACKTHRESHOLD
+
+   **Re-packing threshold**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_NXFFS`
+   :Defaults: 32
+   :Defined at: ``fs/nxffs/Kconfig:109``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      When packing flash file data,
+      don't both with file chunks smaller than this number of data bytes.
+      Default: 32.
+
+.. option:: CONFIG_NXFFS_PREALLOCATED
+
+   **Single, preallocated volume**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_NXFFS`
+   :Defaults: y
+   :Defined at: ``fs/nxffs/Kconfig:93``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      If CONFIG_NXFSS_PREALLOCATED is defined, then this is the single, pre-
+      allocated NXFFS volume instance.  Currently required because full,
+      dynamic allocation of NXFFS volumes in not yet supported.
+
+.. option:: CONFIG_NXFFS_REFORMAT_THRESH
+
+   **Reformat percentage**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_NXFFS_SCAN_VOLUME` && :option:`CONFIG_FS_NXFFS`
+   :Defaults: 20
+   :Defined at: ``fs/nxffs/Kconfig:83``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      This defines the threshold for re-formatting.  Is less than this
+      percentage of good blocks are found, then the volume is re-
+      formatted.
+
+.. option:: CONFIG_NXFFS_SCAN_VOLUME
+
+   **Scan volume**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_FS_NXFFS`
+   :Defaults: n
+   :Defined at: ``fs/nxffs/Kconfig:36``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      Scan the media for bad blocks on start-up.  If too many bad or
+      unformatted blocks are found, then re-format the volume.  Otherwise,
+      the volume will be reformatted only if no NXFFS file system is
+      found.
+
+      Why might you want to do this?  If too many bad blocks accumulate
+      over time, then attempting to reformat my be the only way to
+      recover.  And what if you power down the device while formatting
+      the FLASH so that you have only a partially formatted device?
+      Scanning the volume can get you out of these situations.
+
+      The down side is that scanning the volume can adversely affect
+      your start-up time.  An option is to just erase the FLASH and
+      reboot in these cases.  That can be done with MDIOC_BULKERASE
+      IOCTL command.
+
+.. option:: CONFIG_NXFFS_TAILTHRESHOLD
+
+   **Tail threshold**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_FS_NXFFS`
+   :Defaults: 8192
+   :Defined at: ``fs/nxffs/Kconfig:124``
+   :Menu path: (Top) -> File Systems -> NXFFS file system
+
+   .. code-block:: none
+
+      Clean-up can either mean packing files together toward the end of
+      the file or, if files are deleted at the end of the file, clean up
+      can simply mean erasing the end of FLASH memory so that it can be
+      reused again.  However, doing this can also harm the life of the
+      FLASH part because it can mean that the tail end of the FLASH is
+      reused too often. This threshold determines if/when it is worth
+      erased the tail end of FLASH and making it available for reuse
+      (and possible over-wear). Default: 8192.

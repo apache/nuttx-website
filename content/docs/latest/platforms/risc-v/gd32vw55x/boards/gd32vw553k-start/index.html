@@ -231,6 +231,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../guides/index.html">Guides</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../os/index.html">OS Design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../reference/index.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../kconfig/index.html">Configuration Options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../applications/index.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../developing/index.html">Developing NuttX</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../about/index.html">About</a></li>
@@ -330,6 +331,15 @@ analog signal applied to it.</p>
 and uses them to show its state: LED1 comes on once NuttX has started, LED2
 joins it when the idle stack exists, and LED3 signals an assertion or a
 panic.  The two modes are mutually exclusive.</p>
+</section>
+<section id="button">
+<h2>Button<a class="headerlink" href="#button" title="Permalink to this heading"></a></h2>
+<p>The board only has the reset button. For an application, connect a button, or a
+wire, between <strong>PA5</strong> (J1) and GND: pressed is low, with the internal pull-up.
+Enable <code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_BUTTONS</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_IRQBUTTONS</span></code>, <code class="docutils literal notranslate"><span class="pre">CONFIG_INPUT</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CONFIG_INPUT_BUTTONS</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIG_INPUT_BUTTONS_LOWER</span></code> to get it as
+<code class="docutils literal notranslate"><span class="pre">/dev/buttons</span></code>. <code class="docutils literal notranslate"><span class="pre">CONFIG_INPUT_BUTTONS_DEBOUNCE_DELAY=20</span></code> removes the bounces of
+the contact.</p>
 </section>
 <section id="pin-headers">
 <h2>Pin headers<a class="headerlink" href="#pin-headers" title="Permalink to this heading"></a></h2>
@@ -565,6 +575,39 @@ network:</p>
 nsh&gt; date
 </pre></div>
 </div>
+</section>
+<section id="httpserver">
+<h3>httpserver<a class="headerlink" href="#httpserver" title="Permalink to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">wapi</span></code> plus the <a class="reference internal" href="../../../../../applications/examples/httpserver/index.html"><span class="doc">httpserver HTTP server</span></a> example, a web page
+with the tasks, the red LED, the button and the network of the board. Connect to
+the network as in <code class="docutils literal notranslate"><span class="pre">wapi</span></code>, and start the server:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; httpserver &amp;
+HTTP server on port 80
+</pre></div>
+</div>
+<p>Then open the address that <code class="docutils literal notranslate"><span class="pre">ifconfig</span></code> shows in a browser. The button is an
+external one, see <a class="reference internal" href="#button">Button</a>. The board works without it: the page shows it as
+released.</p>
+<p>The same data is available to <code class="docutils literal notranslate"><span class="pre">curl</span></code> on a PC. Here, the board has the address
+192.168.15.231:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>$ curl http://192.168.15.231/api/status
+{"board":"gd32vw553k-start","tasks":true,"io":true,"network":true,"scan":true}
+$ curl -X PUT "http://192.168.15.231/api/io?led=1"
+{"led":true,"button":{"pressed":false,"presses":0}}
+$ curl -X PUT "http://192.168.15.231/api/io?led=0"
+{"led":false,"button":{"pressed":false,"presses":0}}
+$ curl -X PUT "http://192.168.15.231/api/io?led=7"
+HTTP error 400
+</pre></div>
+</div>
+<p>The memory with the server running, after more than 200 requests:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; free
+      total       used       free    maxused    maxfree  nused  nfree name
+     226656      43664     182992      51584     159008     96      3 Umem
+</pre></div>
+</div>
+<p>The files and the shell of the page are disabled, because anyone in the network
+could use them. The page of the example shows how to enable them.</p>
 </section>
 <section id="periph">
 <h3>periph<a class="headerlink" href="#periph" title="Permalink to this heading"></a></h3>

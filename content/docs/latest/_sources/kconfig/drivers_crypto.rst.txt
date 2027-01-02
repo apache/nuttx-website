@@ -1,0 +1,382 @@
+:nosearch:
+
+Kconfig: drivers/crypto
+=======================
+
+Configuration options defined under ``drivers/crypto`` (26 symbols).
+
+.. option:: CONFIG_ARCH_HAVE_RNG
+
+   *Not User Assignable*
+
+   :Type: ``bool``
+   :Defined at: ``drivers/crypto/Kconfig:27``
+   :Menu path: (Top) -> Device Drivers
+
+.. option:: CONFIG_CRYPTO_RPMSG
+
+   **RPMSG Crypto Driver Client Support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RPMSG` && :option:`CONFIG_CRYPTO`
+   :Defaults: n
+   :Selects: :option:`CONFIG_CRYPTO_BACKENDS`
+   :Defined at: ``drivers/crypto/Kconfig:98``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Offload the NuttX crypto API to a remote core over rpmsg. The
+      client core registers the transport as a crypto driver and
+      forwards session and operation requests to the server core.
+
+.. option:: CONFIG_CRYPTO_RPMSG_CONNECT_TIMEOUT_MS
+
+   **Timeout (ms) waiting for rpmsg crypto server connection**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CRYPTO_RPMSG`
+   :Defaults: -1
+   :Defined at: ``drivers/crypto/Kconfig:134``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Maximum time in milliseconds to wait for the remote rpmsg crypto
+      server endpoint to bind before returning -ENOTCONN. A value of -1
+      means wait indefinitely (original behaviour).
+
+.. option:: CONFIG_CRYPTO_RPMSG_DATA_POOL_COUNT
+
+   **Number of pre-allocated server data blocks**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CRYPTO_RPMSG_SERVER`
+   :Defaults: 0
+   :Defined at: ``drivers/crypto/Kconfig:165``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Number of rpmsg_crypto_server_data_s blocks pre-allocated in the
+      static mempool. This pool eliminates runtime dynamic memory
+      allocation on the crypto hot path. Set to the maximum number of
+      concurrent crypto sessions plus in-flight async operations.
+
+.. option:: CONFIG_CRYPTO_RPMSG_REQUEST_TIMEOUT_MS
+
+   **Timeout (ms) waiting for an rpmsg crypto server response**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CRYPTO_RPMSG`
+   :Defaults: -1
+   :Defined at: ``drivers/crypto/Kconfig:143``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Maximum time in milliseconds a synchronous request (new/free
+      session, process, kprocess, keyprocess) waits for the server
+      response before returning -ETIMEDOUT. A value of -1 or 0 means
+      wait indefinitely (original behaviour). A response that arrives after
+      the timeout is dropped. Set this above the slowest operation's
+      round trip (e.g. RSA private key ops) so a slow server is not
+      mistaken for a lost reply.
+
+.. option:: CONFIG_CRYPTO_RPMSG_RSA_KEYBUF_SIZE
+
+   **RSA key buffer size for rpmsg crypto**
+
+   :Type: ``int``
+   :Defaults: 80
+   :Defined at: ``drivers/crypto/Kconfig:156``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Size of the RSA key DER buffer used for ASN1 key encoding.
+      This buffer holds DER-encoded key parameters. Recommended values:
+        80   - KeyID mode (4B per parameter + ASN1 overhead, 16-byte aligned)
+        1536 - Raw RSA-2048 CRT key (n+e+d+p+q+dp+dq+qp in plaintext)
+
+.. option:: CONFIG_CRYPTO_RPMSG_SERVER
+
+   **RPMSG Crypto Driver Server Support**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_RPMSG` && :option:`CONFIG_CRYPTO`
+   :Defaults: n
+   :Selects: :option:`CONFIG_CRYPTO_BACKENDS`
+   :Defined at: ``drivers/crypto/Kconfig:109``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Execute the NuttX crypto API on behalf of a remote client core.
+      The server core replays the requests received over the
+      "rpmsg-crypto" endpoint against the local crypto backends
+      (cryptosoft or hardware drivers).
+
+.. option:: CONFIG_CRYPTO_RPMSG_SESSIONS_NUM
+
+   **Number of pre-allocated rpmsg crypto session slots**
+
+   :Type: ``int``
+   :Depends on: :option:`CONFIG_CRYPTO_RPMSG`
+   :Defaults: 8
+   :Defined at: ``drivers/crypto/Kconfig:121``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Number of session slots pre-allocated at registration time for
+      the rpmsg crypto client. The slot array has a fixed size and is
+      never reallocated, because relocating it would move the embedded
+      per-session semaphore and dangle any in-flight waiter and response
+      handler cookie (use-after-free). Set this to the maximum number of
+      concurrent crypto sessions plus in-flight async operations. When
+      all slots are busy, new session requests fail with -ENOMEM.
+
+.. option:: CONFIG_DEV_ATECC608
+
+   **Enable Microchip ATECC608 secure element**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_I2C` && :option:`CONFIG_CRYPTO`
+   :Defaults: n
+   :Defined at: ``drivers/crypto/Kconfig:237``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Enable the /dev/atecc608 character device for the Microchip
+      ATECC608 secure element: keys, signatures, ECDH, data slots and
+      random numbers from its TRNG.
+
+.. option:: CONFIG_DEV_ATECC608_LOCK
+
+   **Allow to lock the ATECC608 zones**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_DEV_ATECC608`
+   :Defaults: n
+   :Defined at: ``drivers/crypto/Kconfig:246``
+   :Menu path: (Top) -> Device Drivers -> Enable Microchip ATECC608 secure element
+
+   .. code-block:: none
+
+      Enable SEIOC_LOCK to lock the config zone and the data zone of
+      the ATECC608.  A lock cannot be undone.  Only needed to provision
+      a new device.
+
+.. option:: CONFIG_DEV_RANDOM
+
+   **Enable /dev/random**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_RNG`
+   :Defaults: y
+   :Defined at: ``drivers/crypto/Kconfig:30``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Enable support for /dev/random provided by a hardware TRNG.
+
+.. option:: CONFIG_DEV_RNG90
+
+   **Enable Microchip RNG90 TRNG**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_I2C` && :option:`CONFIG_CRYPTO`
+   :Defaults: n
+   :Defined at: ``drivers/crypto/Kconfig:255``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Enable support for /dev/rng90 random number generator provided by
+      Microchip RNG90 TRNG.
+
+.. option:: CONFIG_DEV_SE05X
+
+   **Enable secure element (SE05X)**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_I2C` && :option:`CONFIG_CRYPTO`
+   :Defaults: n
+   :Defined at: ``drivers/crypto/Kconfig:175``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Enable support for /dev/se05x secure element provided by NXP SE050
+      or SE051
+
+.. option:: CONFIG_DEV_SE05X_PLAIN
+
+   **plain communication**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/crypto/Kconfig:197``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X) -> Channel communication interface
+
+.. option:: CONFIG_DEV_SE05X_SCP03
+
+   **SCP03 secure channel (TBI)**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Selects: :option:`CONFIG_CRYPTO_RANDOM_POOL`, :option:`CONFIG_CRYPTO_AES`
+   :Defined at: ``drivers/crypto/Kconfig:192``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X) -> Channel communication interface
+
+.. option:: CONFIG_DEV_SE05X_SCP03_KEY_FILE
+
+   **SCP03 keys**
+
+   :Type: ``string``
+   :Depends on: :option:`CONFIG_DEV_SE05X_SCP03` && :option:`CONFIG_DEV_SE05X`
+   :Defaults: "/host/path/to/key\_file"
+   :Defined at: ``drivers/crypto/Kconfig:202``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X)
+
+   .. code-block:: none
+
+      Specify file containing the keys needed with SCP03 channel authentication.
+      Location may be relative to the NuttX root folder. File should contain
+      the definitions for SCP03_ENC_KEY, SCP03_MAC_KEY and SCP03_DEK_KEY as
+      byte array initializers.
+
+.. option:: CONFIG_DEV_URANDOM
+
+   **Enable /dev/urandom**
+
+   :Type: ``bool``
+   :Defaults: n
+   :Defined at: ``drivers/crypto/Kconfig:37``
+   :Menu path: (Top) -> Device Drivers
+
+   .. code-block:: none
+
+      Enable support for /dev/urandom provided by either a hardware TRNG or
+      by a software PRNG implementation.
+
+      NOTE:  This option may not be cryptographially secure and should not
+      be enabled if you are concerned about cyptographically secure
+      pseudo-random numbers (CPRNG) and do not know the characteristics
+      of the software PRNG implementation!
+
+.. option:: CONFIG_DEV_URANDOM_ARCH
+
+   **Architecture-specific**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_ARCH_HAVE_RNG` && <choice>
+   :Defined at: ``drivers/crypto/Kconfig:81``
+   :Menu path: (Top) -> Device Drivers -> Enable /dev/urandom -> /dev/urandom algorithm
+
+   .. code-block:: none
+
+      The implementation of /dev/urandom is provided in archtecture-
+      specific logic using hardware TRNG logic.  architecture-specific
+      logic must provide the whole implementation in this case, including
+      the function devurandom_register().  In this case, /dev/urandom may
+      refer to the same driver as /dev/random.
+
+      NOTE: May or may not be cyptographically secure, depending upon the
+      implementation.
+
+.. option:: CONFIG_DEV_URANDOM_CONGRUENTIAL
+
+   **Congruential**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/crypto/Kconfig:64``
+   :Menu path: (Top) -> Device Drivers -> Enable /dev/urandom -> /dev/urandom algorithm
+
+   .. code-block:: none
+
+      Use the same PRNG used with srand()/rand().  Uses the system
+      random number generator (xorshift32).
+
+      NOTE: Not cryptographically secure
+
+.. option:: CONFIG_DEV_URANDOM_RANDOM_POOL
+
+   **Entropy pool**
+
+   :Type: ``bool``
+   :Depends on: :option:`CONFIG_CRYPTO_RANDOM_POOL` && <choice>
+   :Defined at: ``drivers/crypto/Kconfig:72``
+   :Menu path: (Top) -> Device Drivers -> Enable /dev/urandom -> /dev/urandom algorithm
+
+   .. code-block:: none
+
+      Use the entropy pool CPRNG output for urandom algorithm.
+
+      NOTE: May or may not be cyptographically secure, depending upon the
+      quality entropy available to entropy pool.
+
+.. option:: CONFIG_DEV_URANDOM_XORSHIFT128
+
+   **xorshift128**
+
+   :Type: ``bool``
+   :Depends on: <choice>
+   :Defined at: ``drivers/crypto/Kconfig:56``
+   :Menu path: (Top) -> Device Drivers -> Enable /dev/urandom -> /dev/urandom algorithm
+
+   .. code-block:: none
+
+      xorshift128 is a pseudorandom number generator that is simple,
+      portable, and can also be used on 8-bit and 16-bit MCUs.
+
+      NOTE: Not cyptographically secure
+
+.. option:: CONFIG_SE05X_LOG_DEBUG
+
+   **Debug**
+
+   :Type: ``bool``
+   :Depends on: <choice SE05X\_LOG\_LEVEL>
+   :Defined at: ``drivers/crypto/Kconfig:230``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X) -> SE05x debug log level
+
+.. option:: CONFIG_SE05X_LOG_ERROR
+
+   **Error**
+
+   :Type: ``bool``
+   :Depends on: <choice SE05X\_LOG\_LEVEL>
+   :Defined at: ``drivers/crypto/Kconfig:221``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X) -> SE05x debug log level
+
+.. option:: CONFIG_SE05X_LOG_INFO
+
+   **Info**
+
+   :Type: ``bool``
+   :Depends on: <choice SE05X\_LOG\_LEVEL>
+   :Defined at: ``drivers/crypto/Kconfig:227``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X) -> SE05x debug log level
+
+.. option:: CONFIG_SE05X_LOG_NONE
+
+   **No output**
+
+   :Type: ``bool``
+   :Depends on: <choice SE05X\_LOG\_LEVEL>
+   :Defined at: ``drivers/crypto/Kconfig:218``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X) -> SE05x debug log level
+
+.. option:: CONFIG_SE05X_LOG_WARNING
+
+   **Warning**
+
+   :Type: ``bool``
+   :Depends on: <choice SE05X\_LOG\_LEVEL>
+   :Defined at: ``drivers/crypto/Kconfig:224``
+   :Menu path: (Top) -> Device Drivers -> Enable secure element (SE05X) -> SE05x debug log level

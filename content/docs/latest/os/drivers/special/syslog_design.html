@@ -175,6 +175,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../reference/index.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kconfig/index.html">Configuration Options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../applications/index.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../developing/index.html">Developing NuttX</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../about/index.html">About</a></li>
@@ -305,13 +306,13 @@ and is intended to provide general information about the flow of program
 execution so that you can get an overview of the behavior of the program.
 <code class="docutils literal notranslate"><span class="pre">info()</span></code> is often very chatty and voluminous and usually more information
 than you may want to see. The <code class="docutils literal notranslate"><span class="pre">info()</span></code> macro is controlled via
-<code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG+subsystem+INFO</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG_&lt;subsystem&gt;_INFO</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">warn()</span></code>: The <code class="docutils literal notranslate"><span class="pre">warn()</span></code> macro has medium priority (<code class="docutils literal notranslate"><span class="pre">LOG_WARN</span></code>)
-and is controlled by <code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG+subsystem+WARN</span></code>. The <code class="docutils literal notranslate"><span class="pre">warn()</span></code> is
+and is controlled by <code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG_&lt;subsystem&gt;_WARN</span></code>. The <code class="docutils literal notranslate"><span class="pre">warn()</span></code> is
 intended to note exceptional or unexpected conditions that might be
 potential errors or, perhaps, minor errors that easily recovered.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">err()</span></code>: This is a high priority debug macro (<code class="docutils literal notranslate"><span class="pre">LOG_ERROR</span></code>)
-and controlled by <code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG+subsystem+ERROR</span></code>.
+and controlled by <code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG_&lt;subsystem&gt;_ERROR</span></code>.
 The <code class="docutils literal notranslate"><span class="pre">err()</span></code> is reserved to indicate important error conditions.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">alert()</span></code>: The highest priority debug macro (<code class="docutils literal notranslate"><span class="pre">LOG_EMERG</span></code>)
 and is controlled by <code class="docutils literal notranslate"><span class="pre">CONFIG_DEBUG_ALERT</span></code>. The <code class="docutils literal notranslate"><span class="pre">alert()</span></code> macro
@@ -461,12 +462,12 @@ When the interrupt buffer is enabled, you must also provide the size
 of the interrupt buffer with <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_INTBUFSIZE</span></code>.</p>
 <section id="low-level-serial-output">
 <h4>Low-Level Serial Output<a class="headerlink" href="#low-level-serial-output" title="Permalink to this heading"></a></h4>
-<p>If you are using a SYSLOG console channel (<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CONSOLE</span></code>)
-with a serial console (<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_SERIAL_CONSOLE</span></code>) and if the underlying
-architecture supports the low-level <code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> interface
-(<code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_LOWPUTC</span></code>), then the SYSLOG logic will direct the output
-to <code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> which is capable of generating the serial output
-within the context of an interrupt handler.</p>
+<p>If you are using the default SYSLOG channel (<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_DEFAULT</span></code>)
+and if the underlying architecture supports the low-level <code class="docutils literal notranslate"><span class="pre">up_putc()</span></code>
+interface (<code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_LOWPUTC</span></code>), then the SYSLOG logic will direct the
+output to <code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> which is capable of generating the serial output
+within the context of an interrupt handler. The SYSLOG console channel
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CONSOLE</span></code>) discards the output from interrupt handlers.</p>
 <p>There are a few issues in doing this however:</p>
 <ol class="arabic simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> is able to generate debug output in any context because
@@ -524,23 +525,10 @@ selected when a UART or USART is configured as the system console.
 There is no user selection.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CONSOLE</span></code>: This configuration option is manually selected
 from the SYSLOG menu. This is the option that actually enables the SYSLOG
-console device. It depends on <code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_CONSOLE</span></code> and it will
-automatically select <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_SERIAL_CONSOLE</span></code> if
-<code class="docutils literal notranslate"><span class="pre">CONFIG_SERIAL_CONSOLE</span></code> is selected.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_LOWPUTC</span></code>: This is an indication from the architecture
-configuration that the platform supports the <code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> interface.
-<code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> is a very low level UART interface that can even be used
-from interrupt handling.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_SERIAL_CONSOLE</span></code>: This enables certain features
-of the SYSLOG operation that depend on a serial console.
-If <code class="docutils literal notranslate"><span class="pre">CONFIG_ARCH_LOWPUTC</span></code> is also selected, for example,
-then <code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> will be used for the forced SYSLOG output.</p></li>
+console device. It depends on <code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_CONSOLE</span></code>.</p></li>
 </ul>
-<p>Interrupt level SYSLOG output will be lost unless:</p>
-<ol class="arabic simple">
-<li><p>The interrupt buffer is enabled to support serialization, or</p></li>
-<li><p>A serial console is used and <code class="docutils literal notranslate"><span class="pre">up_putc()</span></code> is supported.</p></li>
-</ol>
+<p>Interrupt level SYSLOG output will be lost unless the interrupt buffer is
+enabled to support serialization.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The console channel uses the fixed character device at
@@ -571,12 +559,12 @@ debug output <code class="docutils literal notranslate"><span class="pre">/dev/t
 <p>This SYSLOG device channel is selected with <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CHAR</span></code> and has
 no other dependencies. Differences from the SYSLOG console channel include:</p>
 <ol class="arabic simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_DEVPATH</span></code>: This configuration option string must be set
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CHAR_DEVPATH</span></code>: This configuration option string must be set
 provide the full path to the character device to be used.</p></li>
 <li><p>The forced SYSLOG output always goes to the bit-bucket.
 This means that interrupt level SYSLOG output will be lost unless
 the interrupt buffer is enabled to support serialization.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CHAR_CRLF</span></code>: If <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CHAR_CRLF</span></code> is selected,
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CRLF</span></code>: If <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CRLF</span></code> is selected,
 then inefeeds in the SYSLOG output will be expanded to
 Carriage Return + Linefeed. Since the character device is not a console
 device, the addition of carriage returns to line feeds would
@@ -671,41 +659,30 @@ It differs from a pipe in numerous details as needed to support logging.</p>
 <h4>dmesg<a class="headerlink" href="#dmesg" title="Permalink to this heading"></a></h4>
 <p>When the RAMLOG (with SYSLOG) is enabled, a new NuttShell (NSH) command
 will appear: <code class="docutils literal notranslate"><span class="pre">dmesg</span></code>. The dmsg command will dump the contents of the
-circular buffer to the console (and also clear the circular buffer).</p>
+circular buffer to the console. <code class="docutils literal notranslate"><span class="pre">dmesg</span> <span class="pre">-c</span></code> also clears the buffer after
+the dump.</p>
 </section>
 <section id="ramlog-configuration-options">
 <h4>RAMLOG Configuration options<a class="headerlink" href="#ramlog-configuration-options" title="Permalink to this heading"></a></h4>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG</span></code> - Enables the RAM logging feature.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_CONSOLE</span></code> - Use the RAM logging device as a system console.
-If this feature is enabled (along with <code class="docutils literal notranslate"><span class="pre">CONFIG_DEV_CONSOLE</span></code>),
-then all console output will be re-directed to a circular buffer in RAM.
-This might be useful, for example, if the only console is a Telnet console.
-Then in that case, console output from non-Telnet threads will go to the
-circular buffer and can be viewed using the NSH <code class="docutils literal notranslate"><span class="pre">dmesg</span></code> command.
-This optional is not useful in other scenarios.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_SYSLOG</span></code> - Use the RAM logging device for the syslogging
 interface. If this feature is enabled, then all debug output will be
 re-directed to the circular buffer in RAM. This RAM log can be viewed
 from NSH using the <code class="docutils literal notranslate"><span class="pre">dmesg</span></code> command.
 NOTE: Unlike the limited, generic character driver SYSLOG device,
 the RAMLOG can be used to capture debug output from interrupt level handlers.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_NPOLLWAITERS</span></code> - The number of threads than can be waiting
-for this driver on <code class="docutils literal notranslate"><span class="pre">poll()</span></code>. Default: 4.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_BUFSIZE</span></code> - The size of the circular buffer to
+use. Default: 1024 bytes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_DEVPATH</span></code> - The path of the RAMLOG SYSLOG device.
+Default: <code class="docutils literal notranslate"><span class="pre">/dev/kmsg</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_POLLTHRESHOLD</span></code> - <code class="docutils literal notranslate"><span class="pre">poll()</span></code> reports <code class="docutils literal notranslate"><span class="pre">POLLIN</span></code> when
+the buffer has more than this number of unread bytes. Default: 1.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_POLLTIMEOUT_MS</span></code> - If not 0, also notify the waiters
+of <code class="docutils literal notranslate"><span class="pre">poll()</span></code> after this time without new data. Default: 0.</p></li>
 </ul>
-<p>If <code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_CONSOLE</span></code> or <code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_SYSLOG</span></code> is selected,
-then the following must also be provided:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_BUFSIZE</span></code> - The size of the circular buffer to use.
-Default: 1024 bytes.</p></li>
-</ul>
-<p>Other miscellaneous settings:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_CRLF</span></code> - Prepend a carriage return before every linefeed
-that goes into the RAM log.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CONFIG_RAMLOG_NPOLLWAITERS</span></code> - The maximum number of threads that
-may be waiting on the poll method.</p></li>
-</ul>
+<p>The RAMLOG stores the text as it is written.  <code class="docutils literal notranslate"><span class="pre">CONFIG_SYSLOG_CRLF</span></code>
+converts linefeeds for all the SYSLOG channels.</p>
 </section>
 </section>
 </section>

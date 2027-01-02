@@ -145,6 +145,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../guides/index.html">Guides</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../os/index.html">OS Design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../reference/index.html">API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kconfig/index.html">Configuration Options</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../index.html">Applications</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="../../audioutils/index.html">Audio Utility libraries</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../boot/index.html">Bootloader Utilities</a></li>
@@ -255,21 +256,22 @@
 <h1><code class="docutils literal notranslate"><span class="pre">wcstol</span></code> - wcstol family test<a class="headerlink" href="#wcstol-wcstol-family-test" title="Permalink to this heading"></a></h1>
 <p><code class="docutils literal notranslate"><span class="pre">CONFIG_TESTING_WCSTOL=y</span></code></p>
 <p>Tests <code class="docutils literal notranslate"><span class="pre">wcstol()</span></code>, <code class="docutils literal notranslate"><span class="pre">wcstoul()</span></code>, <code class="docutils literal notranslate"><span class="pre">wcstoll()</span></code> and <code class="docutils literal notranslate"><span class="pre">wcstoull()</span></code>.  Each
-case gives a wide string and a base, and the test checks the value, where the
-conversion stops and <code class="docutils literal notranslate"><span class="pre">errno</span></code> against the values that glibc gives.  The
-cases cover several bases, leading white space, signs, characters that are
-not digits, an invalid base, and overflow with a 32-bit or 64-bit <code class="docutils literal notranslate"><span class="pre">long</span></code>.</p>
+case gives an ASCII string and a base.  The test turns the string into a wide
+string, calls the wide function and the matching narrow one (<code class="docutils literal notranslate"><span class="pre">strtol()</span></code> and
+so on), and checks that both give the same value, stop at the same character
+and set the same <code class="docutils literal notranslate"><span class="pre">errno</span></code>.  The cases cover each base, leading white space,
+signs, the <code class="docutils literal notranslate"><span class="pre">0x</span></code> and <code class="docutils literal notranslate"><span class="pre">0</span></code> prefixes, the limits of 32-bit and 64-bit types,
+overflow and an invalid base.  A few more cases use wide characters that are
+not digits and check the value directly.</p>
 <p>Usage:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>wcstol
 </pre></div>
 </div>
-<p>Each case prints <code class="docutils literal notranslate"><span class="pre">PASS</span></code> or <code class="docutils literal notranslate"><span class="pre">FAIL</span></code>.  The test ends with the number of
-errors and returns <code class="docutils literal notranslate"><span class="pre">EXIT_FAILURE</span></code> if there is any:</p>
+<p>Only a case that fails prints a line, starting with <code class="docutils literal notranslate"><span class="pre">FAIL</span></code>.  The test ends
+with the number of checks and errors, and returns <code class="docutils literal notranslate"><span class="pre">EXIT_FAILURE</span></code> if there is
+any error:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>nsh&gt; wcstol
-PASS: wcstol 0: 123
-PASS: wcstol 1: -42
-...
-wcstol: 0 errors
+wcstol: 152 checks, 0 errors
 </pre></div>
 </div>
 </section>
